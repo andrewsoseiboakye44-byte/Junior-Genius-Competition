@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Register — Junior Genius Competition</title>
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/register.css" rel="stylesheet">
+</head>
+
+<body>
+
+    <header id="siteNav"></header>
+
+    <section class="container my-4 my-lg-5" style="max-width:1080px;">
+
+        <!-- Loading -->
+        <div id="loading" class="text-center py-5">
+            <span class="spinner-sb" style="width:34px;height:34px;"></span>
+            <p class="text-muted-sb mt-3 mb-0">Loading competition details…</p>
+        </div>
+
+        <!-- Closed / not open yet -->
+        <div id="closedMsg" class="sb-alert sb-alert-danger d-none mx-auto" style="max-width:680px;">
+            <i class="bi bi-x-circle me-2"></i>
+            <strong>Registration is not open.</strong> Check back later.
+        </div>
+
+        <!-- Main content -->
+        <div id="mainWrap" class="d-none">
+
+            <div class="register-header-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <span id="compStatusPill" class="badge-open mb-2">Open</span>
+                        <h1 class="mb-2" id="compTitle">Loading…</h1>
+                    </div>
+                    <button type="button" class="btn btn-honey btn-sm d-lg-none d-none" id="mobileFlyerBtn">
+                        <i class="bi bi-image me-1"></i>View Flyer
+                    </button>
+                </div>
+                <div class="comp-meta-pills" id="compMeta"></div>
+            </div>
+
+            <div class="row g-4 align-items-start">
+
+                <!-- Main Steps Column -->
+                <div class="col-lg-7">
+                    <!-- Step indicator -->
+                    <div class="step-indicator" aria-label="Registration progress">
+                        <button type="button" class="step active" id="s1">
+                            <span class="step-num" id="s1Num">1</span>
+                            <span>Check Eligibility</span>
+                        </button>
+                        <div class="step" id="s2">
+                            <span class="step-num">2</span>
+                            <span>Registration Details</span>
+                        </div>
+                    </div>
+
+                    <!-- STEP 1: Eligibility gate -->
+                    <div class="sb-card sb-card-lg sb-card-accent" id="step1">
+                        <h4 class="mb-1">Step 1 — Check Eligibility</h4>
+                        <p class="text-muted-sb mb-3">
+                            Confirm your child's age and grade before filling the registration form.
+                        </p>
+                        <div id="eligRequirements" class="sb-alert sb-alert-info mb-4"></div>
+                        <form id="eligForm" novalidate>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="checkDob">Child's Date of Birth *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-calendar-heart"></i></span>
+                                        <input type="date" id="checkDob" class="form-control" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6" id="gradeSelectWrap">
+                                    <label class="form-label" for="checkGrade">Current Grade *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                                        <select id="checkGrade" class="form-select" required>
+                                            <option value="">Select grade…</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 d-none" id="gradeTextWrap">
+                                    <label class="form-label" for="checkGradeText">Current Grade / Class (optional)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                                        <input type="text" id="checkGradeText" class="form-control" placeholder="e.g. Grade 4 or Basic 5">
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="eligResult" class="mt-3" aria-live="polite"></div>
+                            <button type="submit" class="btn btn-honey btn-lg w-100 mt-4" id="checkBtn">
+                                Check Eligibility <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- STEP 2: Full registration form -->
+                    <div class="sb-card sb-card-lg sb-card-accent d-none" id="step2">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+                            <div>
+                                <h4 class="mb-1">Step 2 — Registration Details</h4>
+                                <p class="text-muted-sb mb-0" id="eligibleBanner"></p>
+                            </div>
+                            <button type="button" class="btn btn-outline-navy btn-sm" id="backToStep1Btn">
+                                <i class="bi bi-arrow-left me-1"></i>Change Age / Grade
+                            </button>
+                        </div>
+
+                        <form id="regForm" novalidate>
+                            <div class="form-section-title">
+                                <i class="bi bi-person-badge"></i> Contestant Information
+                            </div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-8">
+                                    <label class="form-label" for="contestantName">Full Name *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                        <input type="text" name="contestant_name" id="contestantName"
+                                            class="form-control" placeholder="Enter child's full name" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="gender">Gender</label>
+                                    <select name="gender" id="gender" class="form-select">
+                                        <option value="">—</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="school">School Name</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-building"></i></span>
+                                        <input type="text" name="school_name" id="school" class="form-control"
+                                            placeholder="Optional">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title">
+                                <i class="bi bi-shield-lock"></i> Guardian &amp; SMS Contact
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="guardianName">Guardian Full Name *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-person-check"></i></span>
+                                        <input type="text" name="guardian_name" id="guardianName" class="form-control"
+                                            placeholder="Parent or guardian name" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="guardianPhone">Phone (SMS confirmation) *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                        <input type="tel" name="guardian_phone" id="guardianPhone" class="form-control"
+                                            placeholder="0XX XXX XXXX" required>
+                                    </div>
+                                    <div class="small text-muted-sb mt-1">We'll send your registration number here.
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="guardianEmail">Email (optional)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                        <input type="email" name="guardian_email" id="guardianEmail"
+                                            class="form-control" placeholder="name@example.com">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="address">Residential Address</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                                        <input type="text" name="address" id="address" class="form-control"
+                                            placeholder="Optional">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-check mt-4">
+                                <input class="form-check-input" type="checkbox" id="consent" required>
+                                <label class="form-check-label" for="consent">
+                                    I confirm the information is accurate and consent to receive SMS notifications
+                                    about this registration.
+                                </label>
+                            </div>
+
+                            <div id="formError" class="sb-alert sb-alert-danger mt-3 d-none" aria-live="polite"></div>
+
+                            <button type="submit" class="btn btn-honey btn-lg w-100 mt-4" id="submitBtn">
+                                Complete Registration <i class="bi bi-check2-circle ms-1"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Side Column: Flyer + Quick Info -->
+                <div class="col-lg-5 register-side-sticky">
+                    <div class="sb-card flyer-card mb-3 d-none" id="flyerCard">
+                        <div class="flyer-img-wrap">
+                            <img id="compFlyerImg" class="flyer-img" alt="Competition flyer">
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                            <span class="small fw-semibold text-muted-sb">
+                                <i class="bi bi-image me-1 text-purple"></i>Official Flyer
+                            </span>
+                            <button type="button" class="btn btn-ghost btn-sm" id="zoomFlyerBtn">
+                                <i class="bi bi-arrows-fullscreen me-1"></i>View Full
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sb-card">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.06em;">
+                                Before You Submit
+                            </h6>
+                            <img src="assets/img/logo.png" alt="Junior Genius Competition"
+                                style="height:30px;width:auto;">
+                        </div>
+                        <ul class="list-unstyled small text-muted-sb mb-3 d-grid gap-2">
+                            <li class="d-flex gap-2">
+                                <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+                                <span>Each child receives a unique registration number and downloadable PDF slip.</span>
+                            </li>
+                            <li class="d-flex gap-2">
+                                <i class="bi bi-chat-dots-fill text-purple flex-shrink-0 mt-1"></i>
+                                <span>Confirmation &amp; approval alerts are sent via SMS to the guardian's
+                                    phone.</span>
+                            </li>
+                            <li class="d-flex gap-2">
+                                <i class="bi bi-cash-coin text-honey flex-shrink-0 mt-1"></i>
+                                <span>Entry fees are paid offline at the venue on event day unless stated
+                                    otherwise.</span>
+                            </li>
+                        </ul>
+                        <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">
+                            <i class="bi bi-search me-1"></i> Already registered? Find your slip
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <div id="siteFooter"></div>
+
+    <!-- Flyer Lightbox Modal -->
+    <div class="modal fade" id="flyerModal" tabindex="-1" aria-labelledby="flyerModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="flyerModalLabel">Competition Flyer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center bg-light">
+                    <img id="flyerModalImg" class="flyer-modal-img" alt="Full competition flyer">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/register.js"></script>
+</body>
+
+</html>

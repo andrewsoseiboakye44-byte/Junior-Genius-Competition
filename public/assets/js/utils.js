@@ -1,0 +1,496 @@
+/* ============================================================
+   utils.js — Shared utilities, layout shells, & PDF slip generator
+   Depends on: config.js (sb, FN_URL, SUPABASE_ANON_KEY, SITE_INFO)
+   ============================================================ */
+
+/* ===== HTML escaping ===== */
+function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ===== Debounce ===== */
+function debounce(fn, ms = 250) {
+    let t;
+    return (...args) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...args), ms);
+    };
+}
+
+/* ===== Clipboard helper ===== */
+async function copyText(text, successMsg = 'Copied to clipboard') {
+    const val = String(text ?? '');
+    if (!val) return;
+    try {
+        await navigator.clipboard.writeText(val);
+        showToast(successMsg, 'success');
+    } catch {
+        showToast(val, 'info');
+    }
+}
+
+/* ===== CSV export helper ===== */
+function exportToCsv(filename, headers, rowArrays) {
+    if (!rowArrays?.length) {
+        showToast('No records available to export.', 'warning');
+        return;
+    }
+    const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [headers.map(cell).join(','), ...rowArrays.map(r => r.map(cell).join(','))];
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+/* ===== Phone normalization ===== */
+// Accepts 0XXXXXXXXX, +233XXXXXXXXX, 233XXXXXXXXX, 9 digits
+// Returns normalized 233XXXXXXXXX or null
+function normalizePhone(input) {
+    const d = (input || '').replace(/\D/g, '');
+    if (!d) return null;
+    if (d.startsWith('233') && d.length === 12) return d;
+    if (d.startsWith('0') && d.length === 10) return '233' + d.slice(1);
+    if (d.length === 9) return '233' + d;
+    return null;
+}
+
+function formatPhoneDisplay(p) {
+    if (!p) return '';
+    const d = String(p).replace(/\D/g, '');
+    if (d.startsWith('233') && d.length === 12) {
+        return '+233 ' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8);
+    }
+    return String(p);
+}
+
+/* ===== Email validation ===== */
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+}
+
+/* ===== Date parsing & formatting ===== */
+function parseLocalDate(d) {
+    if (!d) return null;
+    if (d instanceof Date) return Number.isNaN(d.getTime()) ? null : d;
+    const match = String(d).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (match) {
+        const y = Number(match[1]);
+        const m = Number(match[2]);
+        const day = Number(match[3]);
+        const local = new Date(y, m - 1, day);
+        if (local.getFullYear() === y && local.getMonth() === m - 1 && local.getDate() === day) {
+            return local;
+        }
+        return null;
+    }
+    const parsed = new Date(d);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatDate(d) {
+    const dt = parseLocalDate(d);
+    if (!dt) return '';
+    return dt.toLocaleDateString('en-GB', {
+        day: 'numeric', month: 'short', year: 'numeric',
+    });
+}
+
+function formatDateTime(d) {
+    const dt = parseLocalDate(d);
+    if (!dt) return '';
+    return dt.toLocaleString('en-GB', {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+    });
+}
+
+/* ===== Shared Competition Helpers ===== */
+async function fetchActiveCompetition() {
+    if (!sb) return { data: null, error: new Error('Supabase is not configured yet.') };
+    return sb.from('competitions')
+        .select('*, min_grade:min_grade_id(label,sort_order), max_grade:max_grade_id(label,sort_order)')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+}
+
+function getCompetitionWindowState(comp) {
+    if (!comp || !comp.is_active) return { state: 'inactive', open: false };
+    const now = new Date();
+    const opensAt = new Date(comp.registration_opens_at);
+    const closesAt = new Date(comp.registration_closes_at);
+    if (now >= opensAt && now <= closesAt) return { state: 'open', open: true, opensAt, closesAt };
+    if (now < opensAt) return { state: 'scheduled', open: false, opensAt, closesAt };
+    return { state: 'closed', open: false, opensAt, closesAt };
+}
+
+function parseManualGrades(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return [];
+    const tokens = text.split(/[,\n;]+/).map(t => t.trim()).filter(Boolean);
+    const result = [];
+    const seen = new Set();
+    const pushUnique = (label) => {
+        const clean = label.trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            result.push(clean);
+        }
+    };
+
+    tokens.forEach(tok => {
+        const rangeMatch = tok.match(/^([a-zA-Z\s]*?)(\d+)\s*(?:to|-|–)\s*(?:([a-zA-Z\s]*?))?(\d+)$/i);
+        if (rangeMatch) {
+            const prefix1 = (rangeMatch[1] || '').trim();
+            const start = Number(rangeMatch[2]);
+            const prefix2 = (rangeMatch[3] || '').trim();
+            const end = Number(rangeMatch[4]);
+            const prefix = prefix1 || prefix2;
+            if (end >= start && (end - start) <= 20 && (!prefix2 || prefix1.toLowerCase() === prefix2.toLowerCase())) {
+                for (let i = start; i <= end; i++) {
+                    pushUnique(prefix ? `${prefix} ${i}` : String(i));
+                }
+                return;
+            }
+        }
+        pushUnique(tok);
+    });
+    return result;
+}
+
+function getGradeDisplay(reg) {
+    return reg?.grade_label || reg?.grade?.label || '—';
+}
+
+function formatEligibilitySummary(c) {
+    if (!c) return 'Open to all';
+    if (c.eligibility_note && String(c.eligibility_note).trim()) {
+        return String(c.eligibility_note).trim();
+    }
+    const parts = [];
+    if (c.min_age != null && c.max_age != null) {
+        parts.push(`Age ${c.min_age}–${c.max_age}`);
+    } else if (c.min_age != null) {
+        parts.push(`Age ${c.min_age}+`);
+    } else if (c.max_age != null) {
+        parts.push(`Up to age ${c.max_age}`);
+    }
+
+    const manualGrades = Array.isArray(c.eligible_grades)
+        ? c.eligible_grades.map(g => String(g).trim()).filter(Boolean)
+        : [];
+    if (manualGrades.length === 1) {
+        parts.push(manualGrades[0]);
+    } else if (manualGrades.length > 1 && manualGrades.length <= 3) {
+        parts.push(manualGrades.join(', '));
+    } else if (manualGrades.length > 3) {
+        parts.push(`${manualGrades[0]} to ${manualGrades[manualGrades.length - 1]}`);
+    } else if (c.min_grade?.label || c.max_grade?.label) {
+        if (c.min_grade?.label && c.max_grade?.label) {
+            parts.push(`${c.min_grade.label} to ${c.max_grade.label}`);
+        } else if (c.min_grade?.label) {
+            parts.push(`From ${c.min_grade.label} up`);
+        } else {
+            parts.push(`Up to ${c.max_grade.label}`);
+        }
+    }
+    return parts.length ? parts.join(' • ') : 'Open to all';
+}
+
+function getRegistrationStatusMeta(status) {
+    if (status === 'approved') {
+        return { label: 'Approved', badgeClass: 'badge-approved', pdfLabel: 'APPROVED', color: [16, 185, 129] };
+    }
+    if (status === 'rejected') {
+        return { label: 'Rejected', badgeClass: 'badge-rejected', pdfLabel: 'REJECTED', color: [239, 68, 68] };
+    }
+    return { label: 'Pending Review', badgeClass: 'badge-pending', pdfLabel: 'PENDING REVIEW', color: [245, 158, 11] };
+}
+
+/* ===== Shared Public Navbar & Unified Site Footer ===== */
+function renderPublicNav(activeHref = '') {
+    const mount = document.getElementById('siteNav');
+    if (!mount) return;
+
+    const links = [
+        { href: 'index.html', label: 'Home' },
+        { href: 'register.html', label: 'Register' },
+        { href: 'lookup.html', label: 'Find Registration' },
+    ];
+
+    mount.innerHTML = `
+    <nav class="sb-navbar navbar navbar-expand-lg">
+      <div class="container">
+        <a class="navbar-brand" href="index.html" aria-label="${escapeHtml(SITE_INFO?.brandName || 'Junior Genius Competition')}">
+          <span class="brand-logo-pill">
+            <img src="assets/img/logo.png" alt="${escapeHtml(SITE_INFO?.brandName || 'Junior Genius Competition')}" class="brand-logo">
+          </span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
+          aria-label="Toggle navigation">
+          <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+          <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+            ${links.map(l => `
+              <li class="nav-item">
+                <a class="nav-link ${l.href === activeHref ? 'active' : ''}" href="${l.href}">${escapeHtml(l.label)}</a>
+              </li>
+            `).join('')}
+            ${activeHref !== 'register.html' ? `
+              <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                <a class="btn btn-honey btn-sm px-3 py-2" href="register.html">
+                  Register Now <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+              </li>` : ''}
+          </ul>
+        </div>
+      </div>
+    </nav>`;
+}
+
+function renderSiteFooter(opts = {}) {
+    const root = opts.root || '';
+    const adminMode = Boolean(opts.adminMode);
+    const target = opts.target || document.getElementById('siteFooter') || document.body;
+    const brandName = SITE_INFO?.brandName || 'Junior Genius Competition';
+    const tagline = SITE_INFO?.tagline || 'Celebrating young spellers, building confidence — one word at a time.';
+    const hasContact = Boolean(SITE_INFO?.supportEmail || SITE_INFO?.supportPhone);
+
+    const footerHtml = `
+    <footer class="sb-footer${adminMode ? ' sb-footer-admin' : ''}">
+      <div class="sb-footer-accent"></div>
+      <div class="container">
+        <div class="row g-4 align-items-start">
+          <div class="col-lg-5 col-md-6">
+            <div class="mb-3">
+              <span class="brand-logo-pill">
+                <img src="${root}assets/img/logo.png" alt="${escapeHtml(brandName)}" class="brand-logo brand-logo-lg">
+              </span>
+            </div>
+            <p class="mb-0">${escapeHtml(tagline)}</p>
+          </div>
+          <div class="col-lg-3 col-md-3 col-6">
+            <h6>Registration Portal</h6>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              <li><a href="${root}index.html">Home</a></li>
+              <li><a href="${root}register.html">Register a Child</a></li>
+              <li><a href="${root}lookup.html">Find Registration</a></li>
+            </ul>
+          </div>
+          <div class="col-lg-4 col-md-3 col-6">
+            <h6>${hasContact ? 'Support &amp; Portal' : 'Quick Help'}</h6>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              ${SITE_INFO?.supportEmail ? `<li><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</li>` : ''}
+              ${SITE_INFO?.supportPhone ? `<li><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportPhone)}</li>` : ''}
+              <li><a href="${root}lookup.html"><i class="bi bi-file-earmark-pdf me-2 text-honey"></i>Re-download Slip</a></li>
+              <li><a href="${root}admin/login.html"><i class="bi bi-shield-lock me-2 text-honey"></i>Admin Portal</a></li>
+            </ul>
+          </div>
+        </div>
+        <hr>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+          <span>© ${new Date().getFullYear()} ${escapeHtml(brandName)}. All rights reserved.</span>
+          <span class="text-white-50">Official Competition Registration System</span>
+        </div>
+      </div>
+    </footer>`;
+
+    if (target.id === 'siteFooter') {
+        target.innerHTML = footerHtml;
+    } else {
+        target.insertAdjacentHTML('beforeend', footerHtml);
+    }
+}
+
+/* ===== Toast notifications ===== */
+function showToast(msg, type = 'info') {
+    let el = document.getElementById('sb-toast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'sb-toast';
+        el.className = 'sb-toast';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = 'sb-toast toast-' + type;
+    requestAnimationFrame(() => el.classList.add('show'));
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+/* ===== Edge Function caller ===== */
+async function callFunction(name, body, authToken = SUPABASE_ANON_KEY) {
+    if (typeof isSupabaseConfigured === 'function' && !isSupabaseConfigured()) {
+        throw new Error('Supabase is not configured yet. Update public/assets/js/config.js.');
+    }
+    const res = await fetch(`${FN_URL}/${name}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`,
+            'apikey': SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+}
+
+/* ===== Button loading state ===== */
+function setBtnLoading(btn, loading, label = null) {
+    if (!btn) return;
+    if (loading) {
+        if (!btn.dataset.originalHtml) {
+            btn.dataset.originalHtml = btn.innerHTML;
+        }
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-sb spinner-sb-light" style="margin-right:.5rem;"></span>${escapeHtml(label || 'Please wait…')}`;
+    } else {
+        btn.disabled = false;
+        if (btn.dataset.originalHtml) {
+            btn.innerHTML = btn.dataset.originalHtml;
+            delete btn.dataset.originalHtml;
+        }
+    }
+}
+
+/* ===== PDF slip generator ===== */
+function generateRegistrationPdf(reg) {
+    if (!window.jspdf?.jsPDF) {
+        showToast('PDF library failed to load. Please refresh and try again.', 'danger');
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const comp = reg.competition || {};
+    const grade = getGradeDisplay(reg);
+    const regNo = String(reg.reg_number || 'UNKNOWN');
+    const statusMeta = getRegistrationStatusMeta(reg.status);
+
+    /* --- Header band --- */
+    doc.setFillColor(30, 16, 60);
+    doc.rect(0, 0, 210, 32, 'F');
+    doc.setFillColor(245, 158, 11);
+    doc.rect(0, 32, 210, 3, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
+    doc.text('JUNIOR GENIUS', 15, 15);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Official Registration Slip', 15, 22);
+    doc.setFontSize(9);
+    const compHeaderLines = doc.splitTextToSize(String(comp.name || ''), 175);
+    doc.text(compHeaderLines[0] || '', 15, 28);
+
+    /* --- Reg number --- */
+    doc.setTextColor(30, 16, 60);
+    doc.setFontSize(24);
+    doc.setFont('helvetica', 'bold');
+    doc.text(regNo, 195, 55, { align: 'right' });
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text('REGISTRATION NUMBER', 195, 50, { align: 'right' });
+
+    /* --- Status badge --- */
+    doc.setFillColor(...statusMeta.color);
+    doc.roundedRect(15, 47, 45, 9, 2, 2, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text(statusMeta.pdfLabel, 37.5, 53, { align: 'center' });
+
+    const drawSection = (title, rows, startY) => {
+        doc.setTextColor(30, 16, 60);
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.text(title, 15, startY);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.line(15, startY + 2, 195, startY + 2);
+
+        let curY = startY + 10;
+        doc.setFontSize(10);
+        rows.forEach(([label, val]) => {
+            doc.setTextColor(100, 116, 139);
+            doc.setFont('helvetica', 'normal');
+            doc.text(label, 15, curY);
+            doc.setTextColor(15, 23, 42);
+            doc.setFont('helvetica', 'bold');
+            const wrapped = doc.splitTextToSize(String(val || '—'), 128);
+            doc.text(wrapped, 65, curY);
+            curY += Math.max(1, wrapped.length) * 5 + 2;
+        });
+        doc.setFont('helvetica', 'normal');
+        return curY + 5;
+    };
+
+    let y = drawSection('Contestant Details', [
+        ['Full Name', reg.contestant_name],
+        ['Date of Birth', formatDate(reg.dob) || '—'],
+        ['Gender', reg.gender || '—'],
+        ['Grade', grade],
+        ['School', reg.school_name || '—'],
+    ], 75);
+
+    y = drawSection('Guardian Details', [
+        ['Name', reg.guardian_name],
+        ['Phone', formatPhoneDisplay(reg.guardian_phone) || '—'],
+        ['Email', reg.guardian_email || '—'],
+        ['Address', reg.address || '—'],
+    ], y);
+
+    y = drawSection('Competition', [
+        ['Competition', comp.name || '—'],
+        ['Event Date', formatDate(comp.event_date) || '—'],
+        ['Venue', comp.venue || '—'],
+        ['Fee', 'GHS ' + (comp.fee_amount ?? 0)],
+    ], y);
+
+    if (comp.fee_note) {
+        y -= 2;
+        doc.setFontSize(9);
+        const noteLines = doc.splitTextToSize(String(comp.fee_note), 170);
+        const boxHeight = Math.max(14, 10 + noteLines.length * 4.5);
+        doc.setFillColor(255, 251, 235);
+        doc.setDrawColor(245, 158, 11);
+        doc.roundedRect(15, y, 180, boxHeight, 2, 2, 'FD');
+        doc.setTextColor(146, 64, 14);
+        doc.setFont('helvetica', 'bold');
+        doc.text('PAYMENT NOTE', 20, y + 5.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(noteLines, 20, y + 10.5);
+        y += boxHeight + 5;
+    }
+
+    if (reg.review_notes) {
+        doc.setTextColor(100, 116, 139);
+        doc.setFontSize(9);
+        const revLines = doc.splitTextToSize('Review note: ' + String(reg.review_notes), 180);
+        doc.text(revLines, 15, Math.min(y + 4, 265));
+    }
+
+    doc.setDrawColor(226, 232, 240);
+    doc.line(15, 275, 195, 275);
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(8);
+    doc.text('Generated ' + formatDateTime(new Date()), 15, 282);
+    doc.text('Present this slip at the venue', 195, 282, { align: 'right' });
+
+    doc.save(`registration-${regNo}.pdf`);
+}

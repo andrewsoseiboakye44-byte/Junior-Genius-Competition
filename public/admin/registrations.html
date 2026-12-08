@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Registrations — Junior Genius Admin</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="admin-body auth-checking">
+    <div class="admin-main">
+        <div class="admin-content">
+
+            <div class="admin-page-header">
+                <div>
+                    <h3>Registrations</h3>
+                    <p class="text-muted-sb small mb-0">Filter, inspect contestant profiles, export records, and approve or reject entries</p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-muted-sb me-1" id="resultCount"></span>
+                    <button type="button" class="btn btn-ghost btn-sm border" id="refreshBtn" title="Refresh list">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                    </button>
+                    <button type="button" class="btn btn-outline-navy btn-sm" id="exportCsvBtn">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Filter Pills & Controls -->
+            <div class="sb-card mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div class="filter-pills" id="statusTabs">
+                        <button type="button" class="filter-pill active" data-status="">All <span class="pill-count" id="cntAll">0</span></button>
+                        <button type="button" class="filter-pill" data-status="pending_review">Pending <span class="pill-count" id="cntPending">0</span></button>
+                        <button type="button" class="filter-pill" data-status="approved">Approved <span class="pill-count" id="cntApproved">0</span></button>
+                        <button type="button" class="filter-pill" data-status="rejected">Rejected <span class="pill-count" id="cntRejected">0</span></button>
+                    </div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-5">
+                        <select id="filterComp" class="form-select">
+                            <option value="">All competitions</option>
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input id="search" class="form-control" placeholder="Search contestant, guardian, reg no., or phone…">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk Action Bar -->
+            <div id="bulkBar" class="sb-card mb-3 d-none" style="background:var(--sb-purple-soft);border-color:#c4b5fd;">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge-inactive" id="selCount">0 selected</span>
+                    <span class="small text-muted-sb">Apply action to selected registrations:</span>
+                    <div class="ms-auto d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-icon btn-approve" id="bulkApproveBtn">
+                            <i class="bi bi-check-lg"></i>Approve &amp; SMS
+                        </button>
+                        <button type="button" class="btn btn-icon btn-reject" id="bulkRejectBtn">
+                            <i class="bi bi-x-lg"></i>Reject
+                        </button>
+                        <button type="button" class="btn btn-icon btn-ghost" id="clearSel">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="sb-card p-0 overflow-hidden">
+                <div class="table-responsive">
+                    <table class="sb-table">
+                        <thead>
+                            <tr>
+                                <th style="width:36px;"><input type="checkbox" id="selAll" aria-label="Select all visible rows"></th>
+                                <th>Reg No.</th>
+                                <th>Contestant</th>
+                                <th>Grade &amp; Event</th>
+                                <th>Guardian</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listBody">
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted-sb">Loading…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer d-none" id="pagerBar">
+                    <div id="pagerInfo">Showing 0 of 0</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-ghost btn-sm border" id="prevPageBtn">
+                            <i class="bi bi-chevron-left"></i> Prev
+                        </button>
+                        <span class="fw-semibold" id="pageIndicator">Page 1 / 1</span>
+                        <button type="button" class="btn btn-ghost btn-sm border" id="nextPageBtn">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Detail modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detailTitle">Registration Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="detailBody"></div>
+                <div class="modal-footer flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-navy me-auto" id="detailPdfBtn">
+                        <i class="bi bi-download me-1"></i>Download PDF
+                    </button>
+                    <button type="button" class="btn btn-icon btn-reject" id="detailRejectBtn">
+                        <i class="bi bi-x-lg"></i>Reject
+                    </button>
+                    <button type="button" class="btn btn-icon btn-approve" id="detailApproveBtn">
+                        <i class="bi bi-check-lg"></i>Approve
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review modal -->
+    <div class="modal fade" id="reviewModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="reviewTitle">Review Registration</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="reviewInfo" class="mb-3"></div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="sendSms" checked>
+                        <label class="form-check-label" for="sendSms">Send SMS notification to guardian</label>
+                    </div>
+                    <div class="form-check mb-2" id="reasonWrap">
+                        <input class="form-check-input" type="checkbox" id="includeReason">
+                        <label class="form-check-label" for="includeReason">Include reason in SMS (for rejections)</label>
+                    </div>
+                    <div id="reasonBox" class="d-none">
+                        <label class="form-label small" for="reasonText">Reason</label>
+                        <textarea class="form-control" id="reasonText" rows="2" placeholder="Optional explanation"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-honey" id="confirmReviewBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        const PAGE_SIZE = 25;
+        let rows = [];
+        let selected = new Set();
+        let currentStatus = '';
+        let currentPage = 1;
+        let reviewModal;
+        let detailModal;
+        let currentAction = null;
+        let currentTargets = [];
+        let activeDetailRow = null;
+
+        (async function () {
+            const ctx = await requireAdmin(); if (!ctx) return;
+            renderShell('registrations.html', ctx.admin);
+            reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
+            detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+
+            const params = new URLSearchParams(location.search);
+            const initStatus = params.get('status');
+            if (initStatus && ['pending_review', 'approved', 'rejected'].includes(initStatus)) {
+                currentStatus = initStatus;
+                document.querySelectorAll('#statusTabs .filter-pill').forEach(p =>
+                    p.classList.toggle('active', p.dataset.status === currentStatus));
+            }
+
+            const { data: comps, error: compErr } = await sb.from('competitions').select('id,name').order('created_at', { ascending: false });
+            if (compErr) showToast(compErr.message, 'danger');
+            comps?.forEach(c => document.getElementById('filterComp').insertAdjacentHTML('beforeend',
+                `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`));
+
+            const initComp = params.get('comp');
+            if (initComp) document.getElementById('filterComp').value = initComp;
+
+            document.getElementById('statusTabs').addEventListener('click', (e) => {
+                const pill = e.target.closest('button[data-status]');
+                if (!pill) return;
+                currentStatus = pill.dataset.status;
+                document.querySelectorAll('#statusTabs .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+                currentPage = 1;
+                load();
+            });
+
+            document.getElementById('filterComp').addEventListener('change', () => { currentPage = 1; load(); });
+            document.getElementById('search').addEventListener('input', debounce(() => { currentPage = 1; load(); }, 250));
+            document.getElementById('refreshBtn').addEventListener('click', () => load());
+            document.getElementById('selAll').addEventListener('change', toggleAll);
+            document.getElementById('clearSel').addEventListener('click', () => {
+                selected.clear();
+                render();
+            });
+            document.getElementById('bulkApproveBtn').addEventListener('click', () => openReview('approve', [...selected]));
+            document.getElementById('bulkRejectBtn').addEventListener('click', () => openReview('reject', [...selected]));
+            document.getElementById('includeReason').addEventListener('change', e =>
+                document.getElementById('reasonBox').classList.toggle('d-none', !e.target.checked));
+            document.getElementById('confirmReviewBtn').addEventListener('click', doReview);
+            document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+            document.getElementById('prevPageBtn').addEventListener('click', () => {
+                if (currentPage > 1) { currentPage--; render(); }
+            });
+            document.getElementById('nextPageBtn').addEventListener('click', () => {
+                const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+                if (currentPage < totalPages) { currentPage++; render(); }
+            });
+
+            document.getElementById('listBody').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const id = btn.dataset.id;
+                const action = btn.dataset.action;
+                if (action === 'view') openDetail(id);
+                else if (action === 'approve' || action === 'reject') openReview(action, [id]);
+            });
+
+            document.getElementById('detailPdfBtn').addEventListener('click', () => {
+                if (activeDetailRow) generateRegistrationPdf(activeDetailRow);
+            });
+            document.getElementById('detailApproveBtn').addEventListener('click', () => {
+                if (!activeDetailRow) return;
+                detailModal.hide();
+                openReview('approve', [activeDetailRow.id]);
+            });
+            document.getElementById('detailRejectBtn').addEventListener('click', () => {
+                if (!activeDetailRow) return;
+                detailModal.hide();
+                openReview('reject', [activeDetailRow.id]);
+            });
+
+            load();
+        })();
+
+        async function refreshStatusCounts() {
+            const comp = document.getElementById('filterComp').value;
+            const build = (st) => {
+                let q = sb.from('registrations').select('*', { count: 'exact', head: true });
+                if (comp) q = q.eq('competition_id', comp);
+                if (st) q = q.eq('status', st);
+                return q;
+            };
+            const [a, p, ap, r] = await Promise.all([
+                build(''), build('pending_review'), build('approved'), build('rejected'),
+            ]);
+            document.getElementById('cntAll').textContent = a.count ?? 0;
+            document.getElementById('cntPending').textContent = p.count ?? 0;
+            document.getElementById('cntApproved').textContent = ap.count ?? 0;
+            document.getElementById('cntRejected').textContent = r.count ?? 0;
+        }
+
+        async function load() {
+            const comp = document.getElementById('filterComp').value;
+            const search = sanitizeSearchTerm(document.getElementById('search').value);
+
+            let q = sb.from('registrations').select(`
+        id,reg_number,contestant_name,dob,gender,school_name,grade_label,
+        guardian_name,guardian_phone,guardian_email,address,
+        status,review_notes,reviewed_at,created_at,
+        grade:grade_id(label),
+        competition:competition_id(name,event_date,venue,fee_amount,fee_note)
+      `, { count: 'exact' }).order('created_at', { ascending: false }).limit(500);
+
+            if (comp) q = q.eq('competition_id', comp);
+            if (currentStatus) q = q.eq('status', currentStatus);
+            if (search) {
+                const filters = [
+                    `contestant_name.ilike.%${search}%`,
+                    `reg_number.ilike.%${search}%`,
+                    `guardian_phone.ilike.%${search}%`,
+                    `guardian_name.ilike.%${search}%`,
+                ];
+                phoneSearchVariants(search).forEach(v => {
+                    filters.push(`guardian_phone.ilike.%${v}%`);
+                });
+                q = q.or(filters.join(','));
+            }
+
+            const [{ data, count, error }] = await Promise.all([q, refreshStatusCounts()]);
+            if (error) { showToast(error.message, 'danger'); return; }
+            rows = data || [];
+            selected.clear();
+            const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const countEl = document.getElementById('resultCount');
+            countEl.textContent = count != null
+                ? (count > rows.length ? `Showing ${rows.length} of ${count}` : `${count} total`)
+                : '';
+            render();
+        }
+
+        function getPageSlice() {
+            const start = (currentPage - 1) * PAGE_SIZE;
+            return rows.slice(start, start + PAGE_SIZE);
+        }
+
+        function render() {
+            const slice = getPageSlice();
+            const startIdx = rows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
+            const endIdx = (currentPage - 1) * PAGE_SIZE + slice.length;
+            const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+
+            document.getElementById('listBody').innerHTML = slice.map(r => `
+        <tr>
+          <td><input type="checkbox" class="rowChk" data-id="${escapeHtml(r.id)}" ${selected.has(r.id) ? 'checked' : ''} aria-label="Select ${escapeHtml(r.reg_number)}"></td>
+          <td><span class="reg-code-pill">${escapeHtml(r.reg_number)}</span></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="avatar-initials">${escapeHtml(initialsFromName(r.contestant_name))}</span>
+              <div>
+                <div class="fw-semibold">${escapeHtml(r.contestant_name)}</div>
+                <div class="small text-muted-sb">${escapeHtml(r.school_name || 'No school listed')}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="fw-semibold small">${escapeHtml(getGradeDisplay(r))}</div>
+            <div class="small text-muted-sb">${escapeHtml(r.competition?.name || '')}</div>
+          </td>
+          <td>
+            <div class="small fw-semibold">${escapeHtml(r.guardian_name)}</div>
+            <div class="small text-muted-sb">${escapeHtml(formatPhoneDisplay(r.guardian_phone))}</div>
+          </td>
+          <td>
+            ${statusBadge(r.status)}
+            ${r.review_notes ? `<i class="bi bi-chat-left-text text-muted-sb ms-1" title="${escapeHtml(r.review_notes)}"></i>` : ''}
+          </td>
+          <td class="text-muted-sb small text-nowrap">${escapeHtml(formatDate(r.created_at))}</td>
+          <td class="text-end text-nowrap">
+            <button type="button" class="btn-icon btn-ghost sm" data-action="view" data-id="${escapeHtml(r.id)}" title="View Details"><i class="bi bi-eye"></i></button>
+            <button type="button" class="btn-icon btn-approve sm" data-action="approve" data-id="${escapeHtml(r.id)}" title="Approve"><i class="bi bi-check-lg"></i></button>
+            <button type="button" class="btn-icon btn-reject sm" data-action="reject" data-id="${escapeHtml(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>
+          </td>
+        </tr>`).join('') || `
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+              <div class="fw-semibold mb-1">No matching registrations</div>
+              <div class="small">Adjust your status pill, competition filter, or search term.</div>
+            </div>
+          </td>
+        </tr>`;
+
+            const pagerBar = document.getElementById('pagerBar');
+            if (rows.length > 0) {
+                pagerBar.classList.remove('d-none');
+                document.getElementById('pagerInfo').textContent = `Showing ${startIdx}–${endIdx} of ${rows.length}`;
+                document.getElementById('pageIndicator').textContent = `Page ${currentPage} / ${totalPages}`;
+                document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+                document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+            } else {
+                pagerBar.classList.add('d-none');
+            }
+
+            document.querySelectorAll('.rowChk').forEach(cb => cb.addEventListener('change', e => {
+                const id = e.target.dataset.id;
+                e.target.checked ? selected.add(id) : selected.delete(id);
+                updateBulkBar();
+            }));
+            updateBulkBar();
+        }
+
+        function toggleAll(e) {
+            document.querySelectorAll('.rowChk').forEach(cb => {
+                cb.checked = e.target.checked;
+                e.target.checked ? selected.add(cb.dataset.id) : selected.delete(cb.dataset.id);
+            });
+            updateBulkBar();
+        }
+
+        function updateBulkBar() {
+            const bar = document.getElementById('bulkBar');
+            const selAll = document.getElementById('selAll');
+            const visibleCheckboxes = document.querySelectorAll('.rowChk');
+            const checkedVisible = [...visibleCheckboxes].filter(c => c.checked).length;
+
+            selAll.checked = visibleCheckboxes.length > 0 && checkedVisible === visibleCheckboxes.length;
+            selAll.indeterminate = checkedVisible > 0 && checkedVisible < visibleCheckboxes.length;
+
+            if (selected.size > 0) {
+                bar.classList.remove('d-none');
+                document.getElementById('selCount').textContent = `${selected.size} selected`;
+            } else {
+                bar.classList.add('d-none');
+            }
+        }
+
+        function openDetail(id) {
+            const r = rows.find(x => String(x.id) === String(id));
+            if (!r) return;
+            activeDetailRow = r;
+            document.getElementById('detailTitle').textContent = `${r.reg_number} — ${r.contestant_name}`;
+            document.getElementById('detailBody').innerHTML = `
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-3 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            ${statusBadge(r.status)}
+            <span class="reg-code-pill">${escapeHtml(r.reg_number)}</span>
+            <button type="button" class="btn btn-ghost btn-sm border" id="copyDetailRegBtn" title="Copy registration number">
+              <i class="bi bi-clipboard"></i>
+            </button>
+          </div>
+          <small class="text-muted-sb">Submitted ${escapeHtml(formatDateTime(r.created_at))}</small>
+        </div>
+        <div class="row g-3 detail-grid">
+          <div class="col-sm-6"><div class="detail-label">Contestant</div><div class="detail-value">${escapeHtml(r.contestant_name)}</div></div>
+          <div class="col-sm-3"><div class="detail-label">Date of Birth</div><div class="detail-value">${escapeHtml(formatDate(r.dob) || '—')}</div></div>
+          <div class="col-sm-3"><div class="detail-label">Gender</div><div class="detail-value">${escapeHtml(r.gender || '—')}</div></div>
+          <div class="col-sm-6"><div class="detail-label">Grade</div><div class="detail-value">${escapeHtml(getGradeDisplay(r))}</div></div>
+          <div class="col-sm-6"><div class="detail-label">School</div><div class="detail-value">${escapeHtml(r.school_name || '—')}</div></div>
+          <div class="col-sm-6"><div class="detail-label">Guardian Name</div><div class="detail-value">${escapeHtml(r.guardian_name)}</div></div>
+          <div class="col-sm-6"><div class="detail-label">Guardian Phone</div><div class="detail-value">${escapeHtml(formatPhoneDisplay(r.guardian_phone))}</div></div>
+          <div class="col-sm-6"><div class="detail-label">Guardian Email</div><div class="detail-value">${escapeHtml(r.guardian_email || '—')}</div></div>
+          <div class="col-sm-6"><div class="detail-label">Address</div><div class="detail-value">${escapeHtml(r.address || '—')}</div></div>
+          <div class="col-12"><div class="detail-label">Competition</div><div class="detail-value">${escapeHtml(r.competition?.name || '—')} (${escapeHtml(formatDate(r.competition?.event_date) || '—')})</div></div>
+          ${r.review_notes ? `<div class="col-12"><div class="sb-alert sb-alert-info mb-0"><strong>Review Note:</strong> ${escapeHtml(r.review_notes)}</div></div>` : ''}
+        </div>`;
+
+            document.getElementById('copyDetailRegBtn')?.addEventListener('click', () => {
+                copyText(r.reg_number, 'Registration number copied');
+            });
+            detailModal.show();
+        }
+
+        function openReview(action, ids) {
+            if (!ids.length) return;
+            currentAction = action;
+            currentTargets = ids;
+            document.getElementById('reviewTitle').textContent =
+                (action === 'approve' ? 'Approve' : 'Reject') + ` ${ids.length} registration${ids.length > 1 ? 's' : ''}`;
+            document.getElementById('reviewInfo').innerHTML =
+                `<div class="sb-alert sb-alert-info">${ids.length} registration(s) will be marked as <strong>${action === 'approve' ? 'approved' : 'rejected'}</strong>.</div>`;
+            document.getElementById('sendSms').checked = action === 'approve';
+            document.getElementById('reasonWrap').classList.toggle('d-none', action === 'approve');
+            document.getElementById('includeReason').checked = false;
+            document.getElementById('reasonBox').classList.add('d-none');
+            document.getElementById('reasonText').value = '';
+            reviewModal.show();
+        }
+
+        async function doReview() {
+            const btn = document.getElementById('confirmReviewBtn');
+            const send_sms = document.getElementById('sendSms').checked;
+            const include_reason = currentAction === 'reject' && document.getElementById('includeReason').checked;
+            const reason = include_reason ? document.getElementById('reasonText').value.trim() : null;
+
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                if (currentTargets.length === 1) {
+                    await adminCall('review-registration', {
+                        registration_id: currentTargets[0], action: currentAction, send_sms, include_reason, reason,
+                    });
+                } else {
+                    await adminCall('bulk-review', {
+                        registration_ids: currentTargets, action: currentAction, send_sms, include_reason, reason,
+                    });
+                }
+                showToast('Reviewed successfully', 'success');
+                reviewModal.hide();
+                await Promise.all([load(), refreshPendingBadge()]);
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        function exportCsv() {
+            exportToCsv(
+                `registrations-${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                    'Reg Number', 'Contestant', 'DOB', 'Gender', 'Grade', 'School',
+                    'Guardian Name', 'Guardian Phone', 'Guardian Email', 'Address',
+                    'Competition', 'Status', 'Review Notes', 'Created At',
+                ],
+                rows.map(r => [
+                    r.reg_number, r.contestant_name, r.dob, r.gender || '', getGradeDisplay(r),
+                    r.school_name || '', r.guardian_name, formatPhoneDisplay(r.guardian_phone),
+                    r.guardian_email || '', r.address || '', r.competition?.name || '',
+                    r.status, r.review_notes || '', r.created_at,
+                ]),
+            );
+        }
+    </script>
+</body>
+
+</html>

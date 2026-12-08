@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Settings — Junior Genius Admin</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="admin-body auth-checking">
+    <div class="admin-main">
+        <div class="admin-content">
+            <div class="admin-page-header">
+                <div>
+                    <h3>Settings</h3>
+                    <p class="text-muted-sb small mb-0">Manage mNotify SMS gateway credentials and automated
+                        notification templates</p>
+                </div>
+                <span id="gatewayStatusBadge" class="badge-inactive">Checking status…</span>
+            </div>
+
+            <div class="row g-4 align-items-start">
+                <!-- Left: Provider Config -->
+                <div class="col-lg-5">
+                    <div class="sb-card sb-card-accent">
+                        <h5 class="mb-1"><i class="bi bi-chat-square-text me-2 text-purple"></i>SMS Gateway</h5>
+                        <p class="text-muted-sb small mb-3">Configure your mNotify sender identity and API key.</p>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="provider">Provider</label>
+                            <select id="provider" class="form-select">
+                                <option value="mnotify">mNotify</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <label class="form-label" for="sender">Sender ID</label>
+                                <span class="small text-muted-sb"><span id="senderLen">0</span>/11</span>
+                            </div>
+                            <input id="sender" class="form-control" maxlength="11" placeholder="e.g. JUNIORGEN">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="apiKey">API Key</label>
+                            <div class="input-group">
+                                <input id="apiKey" type="password" class="form-control"
+                                    placeholder="Leave blank to keep existing">
+                                <button type="button" class="btn btn-outline-secondary" id="toggleApiKey"
+                                    aria-label="Show API key">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="small text-muted-sb mt-1" id="keyStatus">Loading…</div>
+                        </div>
+
+                        <div class="p-3 rounded border mb-3" style="background:#faf9fd;">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="isActive">
+                                <label class="form-check-label fw-semibold" for="isActive">SMS sending is active</label>
+                            </div>
+                            <div class="small text-muted-sb mt-1">Turn off to pause live SMS while keeping
+                                configurations saved.</div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-honey" id="saveBtn">
+                                <i class="bi bi-check2-circle me-1"></i>Save Configuration
+                            </button>
+                            <button type="button" class="btn btn-outline-navy" id="testBtn">
+                                <i class="bi bi-send me-1"></i>Send Test SMS
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: SMS Templates -->
+                <div class="col-lg-7">
+                    <div class="sb-card">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 class="mb-0"><i class="bi bi-file-text me-2 text-purple"></i>Automated SMS Templates
+                                </h5>
+                                <div class="small text-muted-sb">Variables: <code>{guardian_name}</code>
+                                    <code>{contestant_name}</code> <code>{reg_number}</code>
+                                    <code>{competition_name}</code> <code>{event_date}</code> <code>{venue}</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="templates"><span class="text-muted-sb">Loading…</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test SMS modal -->
+    <div class="modal fade" id="testModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Send Test SMS</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="testPhone">Phone Number</label>
+                    <input id="testPhone" type="tel" class="form-control" placeholder="0XX XXX XXXX">
+                    <div class="small text-muted-sb mt-1">Uses your saved Sender ID &amp; API Key and logs the result in
+                        SMS Logs.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-honey" id="sendTestBtn">Send Test SMS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        let testModal;
+
+        (async function () {
+            const ctx = await requireAdmin(); if (!ctx) return;
+            renderShell('settings.html', ctx.admin);
+            testModal = new bootstrap.Modal(document.getElementById('testModal'));
+
+            document.getElementById('saveBtn').addEventListener('click', save);
+            document.getElementById('testBtn').addEventListener('click', () => testModal.show());
+            document.getElementById('sendTestBtn').addEventListener('click', sendTest);
+            document.getElementById('sender').addEventListener('input', (e) => {
+                document.getElementById('senderLen').textContent = e.target.value.length;
+            });
+            document.getElementById('toggleApiKey').addEventListener('click', () => {
+                const input = document.getElementById('apiKey');
+                const icon = document.querySelector('#toggleApiKey i');
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+
+            await load();
+        })();
+
+        async function load() {
+            try {
+                const { settings } = await adminCall('admin-settings', { action: 'get' });
+                if (settings) {
+                    document.getElementById('provider').value = settings.provider || 'mnotify';
+                    document.getElementById('sender').value = settings.sender_id || '';
+                    document.getElementById('senderLen').textContent = (settings.sender_id || '').length;
+                    document.getElementById('isActive').checked = Boolean(settings.is_active);
+                    document.getElementById('keyStatus').innerHTML = settings.api_key_set
+                        ? `Current key: <code>${escapeHtml(settings.api_key_masked)}</code>`
+                        : '<span class="text-danger">No API key set</span>';
+
+                    const statusBadge = document.getElementById('gatewayStatusBadge');
+                    if (settings.is_active && settings.api_key_set && settings.sender_id) {
+                        statusBadge.className = 'badge-open';
+                        statusBadge.textContent = 'Gateway Active';
+                    } else if (settings.api_key_set) {
+                        statusBadge.className = 'badge-scheduled';
+                        statusBadge.textContent = 'Configured (Paused)';
+                    } else {
+                        statusBadge.className = 'badge-inactive';
+                        statusBadge.textContent = 'Not Configured';
+                    }
+                }
+            } catch (e) { showToast(e.message, 'danger'); }
+
+            const { data: tpls, error: tplErr } = await sb.from('sms_templates').select('*').order('key');
+            const container = document.getElementById('templates');
+            if (tplErr) {
+                container.innerHTML = `<div class="sb-alert sb-alert-danger mb-0">${escapeHtml(tplErr.message)}</div>`;
+                return;
+            }
+            if (!tpls?.length) {
+                container.innerHTML = '<p class="text-muted-sb mb-0">No SMS templates configured.</p>';
+                return;
+            }
+
+            container.innerHTML = `<div class="d-grid gap-3">${tpls.map(t => `
+        <div class="tpl-card" data-key="${escapeHtml(t.key)}">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label text-capitalize mb-0 fs-6">${escapeHtml(t.key)} SMS</label>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input tpl-enabled" type="checkbox" ${t.is_enabled ? 'checked' : ''} aria-label="Enable ${escapeHtml(t.key)} template">
+            </div>
+          </div>
+          ${t.description ? `<div class="small text-muted-sb mb-2">${escapeHtml(t.description)}</div>` : ''}
+          <textarea class="form-control tpl-body" rows="3">${escapeHtml(t.body)}</textarea>
+          <div class="d-flex justify-content-between align-items-center small text-muted-sb mt-1">
+            <span class="tpl-chars">${(t.body || '').length} chars • ${Math.max(1, Math.ceil((t.body || '').length / 160))} SMS</span>
+          </div>
+        </div>`).join('')}</div>
+        <button type="button" class="btn btn-navy mt-3" id="saveTpl">
+          <i class="bi bi-save me-1"></i>Save All Templates
+        </button>`;
+
+            container.querySelectorAll('.tpl-body').forEach(ta => {
+                ta.addEventListener('input', () => {
+                    const countEl = ta.closest('.tpl-card').querySelector('.tpl-chars');
+                    const len = ta.value.length;
+                    countEl.textContent = `${len} chars • ${len === 0 ? 0 : Math.ceil(len / 160)} SMS`;
+                });
+            });
+            document.getElementById('saveTpl').addEventListener('click', saveTemplates);
+        }
+
+        async function save() {
+            const btn = document.getElementById('saveBtn');
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                const body = {
+                    action: 'update',
+                    provider: document.getElementById('provider').value,
+                    sender_id: document.getElementById('sender').value.trim(),
+                    is_active: document.getElementById('isActive').checked,
+                };
+                const key = document.getElementById('apiKey').value.trim();
+                if (key) body.api_key = key;
+                await adminCall('admin-settings', body);
+                document.getElementById('apiKey').value = '';
+                showToast('Saved', 'success');
+                await load();
+            } catch (e) { showToast(e.message, 'danger'); }
+            finally { setBtnLoading(btn, false); }
+        }
+
+        async function saveTemplates() {
+            const btn = document.getElementById('saveTpl');
+            const updates = [];
+            document.querySelectorAll('#templates .tpl-card[data-key]').forEach(el => {
+                updates.push({
+                    key: el.dataset.key,
+                    body: el.querySelector('.tpl-body').value.trim(),
+                    is_enabled: el.querySelector('.tpl-enabled').checked,
+                });
+            });
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                const { error } = await sb.from('sms_templates').upsert(updates, { onConflict: 'key' });
+                if (error) showToast(error.message, 'danger');
+                else showToast('Templates saved', 'success');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        async function sendTest() {
+            const phone = normalizePhone(document.getElementById('testPhone').value);
+            if (!phone) {
+                showToast('Please enter a valid Ghana phone number.', 'danger');
+                return;
+            }
+            const btn = document.getElementById('sendTestBtn');
+            setBtnLoading(btn, true, 'Sending…');
+            try {
+                const res = await adminCall('test-sms', { phone });
+                if (res.ok) {
+                    showToast('Test SMS sent', 'success');
+                    testModal.hide();
+                } else {
+                    showToast(res.error || 'Send failed — check logs', 'danger');
+                }
+            } catch (e) { showToast(e.message, 'danger'); }
+            finally { setBtnLoading(btn, false); }
+        }
+    </script>
+</body>
+
+</html>

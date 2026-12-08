@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Admin Login — Junior Genius Competition</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/login.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="login-shell">
+        <!-- Left Brand Showcase -->
+        <div class="login-brand-panel">
+            <div class="login-brand-inner">
+                <div class="mb-4">
+                    <span class="brand-logo-pill">
+                        <img src="../assets/img/logo.png" alt="Junior Genius Competition" style="height:64px;width:auto;">
+                    </span>
+                </div>
+                <h2 class="mb-3">Competition Operations &amp; Registration Hub</h2>
+                <p class="mb-0">
+                    Manage active competitions, review contestant entries, verify slips, and broadcast mNotify SMS alerts from one secure dashboard.
+                </p>
+                <div class="login-highlights">
+                    <div class="login-highlight-item">
+                        <i class="bi bi-trophy-fill"></i>
+                        <span>Configure competition dates, flyers &amp; eligibility rules</span>
+                    </div>
+                    <div class="login-highlight-item">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Approve or reject registrations individually or in bulk</span>
+                    </div>
+                    <div class="login-highlight-item">
+                        <i class="bi bi-chat-dots-fill"></i>
+                        <span>Automated &amp; broadcast SMS tracking via mNotify</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Form Panel -->
+        <div class="login-form-panel">
+            <div class="login-card">
+                <div class="text-center mb-4">
+                    <img src="../assets/img/logo.png" alt="Junior Genius Competition" class="login-logo-img d-lg-none">
+                    <h4 class="mb-1">Admin Sign In</h4>
+                    <p class="text-muted-sb small mb-0">Enter your administrator credentials to continue</p>
+                </div>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                            <input type="email" id="email" class="form-control" placeholder="admin@example.com" required autocomplete="username">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" id="password" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+                            <button type="button" class="btn btn-outline-secondary" id="togglePwd" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="err" class="sb-alert sb-alert-danger d-none mb-3" aria-live="polite"></div>
+                    <button class="btn btn-navy w-100 py-2 mt-1" id="loginBtn" type="submit">
+                        Sign In <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+                <div class="text-center mt-4 pt-3 border-top">
+                    <a href="../index.html" class="small text-muted-sb text-decoration-none">
+                        <i class="bi bi-arrow-left me-1"></i>Back to public registration site
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="siteFooter"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script>
+        renderSiteFooter({ root: '../', adminMode: true });
+        (async function checkExistingSession() {
+            const err = document.getElementById('err');
+            if (!sb) {
+                err.textContent = 'Supabase is not configured yet. Update public/assets/js/config.js.';
+                err.classList.remove('d-none');
+                document.getElementById('loginBtn').disabled = true;
+                return;
+            }
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session) return;
+            const { data: admin } = await sb.from('admins')
+                .select('id').eq('id', session.user.id).maybeSingle();
+            if (admin) {
+                location.href = 'index.html';
+            } else {
+                await sb.auth.signOut().catch(() => {});
+            }
+        })();
+
+        document.getElementById('togglePwd').addEventListener('click', () => {
+            const pwd = document.getElementById('password');
+            const icon = document.querySelector('#togglePwd i');
+            const show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const err = document.getElementById('err');
+            err.classList.add('d-none');
+
+            if (!sb) {
+                err.textContent = 'Supabase is not configured yet. Update public/assets/js/config.js.';
+                err.classList.remove('d-none');
+                return;
+            }
+
+            setBtnLoading(btn, true, 'Signing in…');
+
+            try {
+                const { data: signData, error } = await sb.auth.signInWithPassword({
+                    email: document.getElementById('email').value.trim(),
+                    password: document.getElementById('password').value,
+                });
+
+                if (error) {
+                    err.textContent = error.message;
+                    err.classList.remove('d-none');
+                    return;
+                }
+
+                const userId = signData?.user?.id;
+                const { data: admin, error: adminErr } = await sb.from('admins')
+                    .select('id').eq('id', userId).maybeSingle();
+
+                if (adminErr) {
+                    await sb.auth.signOut().catch(() => {});
+                    err.textContent = adminErr.message;
+                    err.classList.remove('d-none');
+                    return;
+                }
+
+                if (!admin) {
+                    await sb.auth.signOut().catch(() => {});
+                    err.textContent = 'This account is not an admin.';
+                    err.classList.remove('d-none');
+                    return;
+                }
+
+                location.href = 'index.html';
+            } catch (ex) {
+                err.textContent = ex.message || 'Unable to sign in.';
+                err.classList.remove('d-none');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        });
+    </script>
+</body>
+
+</html>

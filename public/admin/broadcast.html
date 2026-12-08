@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Broadcast SMS — Junior Genius Admin</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="admin-body auth-checking">
+    <div class="admin-main">
+        <div class="admin-content">
+            <div class="admin-page-header">
+                <div>
+                    <h3>Broadcast SMS</h3>
+                    <p class="text-muted-sb small mb-0">Compose personalized updates and send reminders to targeted competition registrants</p>
+                </div>
+                <a href="sms-logs.html" class="btn btn-outline-navy btn-sm">
+                    <i class="bi bi-chat-dots me-1"></i>View SMS Logs
+                </a>
+            </div>
+
+            <div class="row g-4 align-items-start">
+                <!-- Composer Column -->
+                <div class="col-lg-7">
+                    <div class="sb-card sb-card-accent">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-7">
+                                <label class="form-label" for="comp">Competition</label>
+                                <select id="comp" class="form-select">
+                                    <option value="">Select competition…</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="audience">Audience</label>
+                                <select id="audience" class="form-select">
+                                    <option value="approved">Approved only</option>
+                                    <option value="pending">Pending only</option>
+                                    <option value="approved_pending">Approved + Pending</option>
+                                    <option value="all">All registrants</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                <label class="form-label mb-0" for="message">Message</label>
+                                <div class="d-flex flex-wrap gap-1" id="presetBtns">
+                                    <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="reminder">Event Reminder</button>
+                                    <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="venue">Venue Notice</button>
+                                    <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="slip">Slip &amp; Fee</button>
+                                </div>
+                            </div>
+                            <textarea id="message" class="form-control" rows="5" maxlength="480"
+                                placeholder="Type your reminder or choose a preset above. Click any placeholder below to insert it."></textarea>
+                            <div class="d-flex justify-content-between align-items-center small text-muted-sb mt-1">
+                                <span><span id="msgCount">0</span>/480 characters</span>
+                                <span id="smsSegmentsWrap"><span id="smsSegments">0</span> SMS segment(s)</span>
+                            </div>
+                        </div>
+
+                        <div class="sb-alert sb-alert-info">
+                            <div class="small fw-semibold mb-2">Click to insert placeholder:</div>
+                            <div class="d-flex flex-wrap gap-1" id="placeholderChips">
+                                <button type="button" class="placeholder-chip" data-ph="{guardian_name}">{guardian_name}</button>
+                                <button type="button" class="placeholder-chip" data-ph="{contestant_name}">{contestant_name}</button>
+                                <button type="button" class="placeholder-chip" data-ph="{reg_number}">{reg_number}</button>
+                                <button type="button" class="placeholder-chip" data-ph="{competition_name}">{competition_name}</button>
+                                <button type="button" class="placeholder-chip" data-ph="{event_date}">{event_date}</button>
+                                <button type="button" class="placeholder-chip" data-ph="{venue}">{venue}</button>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-honey btn-lg w-100 mt-3" id="sendBtn">
+                            <i class="bi bi-send me-2"></i>Review &amp; Send Broadcast
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Phone Mockup Preview Column -->
+                <div class="col-lg-5">
+                    <div class="sb-card mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0">Device Preview</h6>
+                            <span class="badge-inactive">Sample Recipient</span>
+                        </div>
+                        <div class="phone-mockup">
+                            <div class="phone-mockup-screen">
+                                <div class="phone-mockup-bar">
+                                    <span class="phone-mockup-avatar">JG</span>
+                                    <div>
+                                        <div class="small fw-bold lh-sm">Junior Genius</div>
+                                        <div class="text-muted-sb" style="font-size:.7rem;">SMS Message</div>
+                                    </div>
+                                </div>
+                                <div class="phone-mockup-body">
+                                    <div id="preview" class="broadcast-preview">Preview will appear here…</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center small text-muted-sb">
+                            <span>Matching Recipients</span>
+                            <strong class="fs-5 text-purple" id="recipCount">—</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Broadcast Modal -->
+    <div class="modal fade" id="confirmBroadcastModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Broadcast SMS</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="sb-alert sb-alert-info mb-3" id="confirmBroadcastSummary"></div>
+                    <div class="small fw-semibold text-muted-sb mb-1">Sample Personalized Message</div>
+                    <div class="broadcast-preview" id="confirmBroadcastSample"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-honey" id="confirmSendBtn">
+                        <i class="bi bi-send me-1"></i>Send Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        const PRESETS = {
+            reminder: 'Dear {guardian_name}, reminder that {contestant_name} ({reg_number}) is scheduled for {competition_name} on {event_date} at {venue}. Please arrive 30 minutes early.',
+            venue: 'Hello {guardian_name}, venue update for {competition_name} ({event_date}): {venue}. Keep {contestant_name}\'s slip ({reg_number}) ready for check-in.',
+            slip: 'Dear {guardian_name}, please remember to bring {contestant_name}\'s printed or digital PDF slip ({reg_number}) to {venue} on {event_date}.',
+        };
+
+        let competitions = [];
+        let lastRecipCount = null;
+        let previewSeq = 0;
+        let confirmModal;
+
+        (async function () {
+            const ctx = await requireAdmin(); if (!ctx) return;
+            renderShell('broadcast.html', ctx.admin);
+            confirmModal = new bootstrap.Modal(document.getElementById('confirmBroadcastModal'));
+
+            const { data: comps, error } = await sb.from('competitions')
+                .select('id,name,event_date,venue').order('created_at', { ascending: false });
+            if (error) showToast(error.message, 'danger');
+            competitions = comps || [];
+            competitions.forEach(c => document.getElementById('comp').insertAdjacentHTML('beforeend',
+                `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`));
+
+            document.getElementById('message').addEventListener('input', updatePreview);
+            document.getElementById('audience').addEventListener('change', updatePreview);
+            document.getElementById('comp').addEventListener('change', updatePreview);
+            document.getElementById('sendBtn').addEventListener('click', openConfirmModal);
+            document.getElementById('confirmSendBtn').addEventListener('click', send);
+
+            document.getElementById('placeholderChips').addEventListener('click', (e) => {
+                const chip = e.target.closest('button[data-ph]');
+                if (!chip) return;
+                insertAtCursor(document.getElementById('message'), chip.dataset.ph);
+                updatePreview();
+            });
+
+            document.getElementById('presetBtns').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-preset]');
+                if (!btn) return;
+                const tpl = PRESETS[btn.dataset.preset];
+                if (!tpl) return;
+                document.getElementById('message').value = tpl;
+                updatePreview();
+            });
+
+            updatePreview();
+        })();
+
+        function insertAtCursor(textarea, text) {
+            const start = textarea.selectionStart ?? textarea.value.length;
+            const end = textarea.selectionEnd ?? textarea.value.length;
+            textarea.value = textarea.value.slice(0, start) + text + textarea.value.slice(end);
+            textarea.focus();
+            const nextPos = start + text.length;
+            textarea.setSelectionRange(nextPos, nextPos);
+        }
+
+        function buildSamplePreview(msg, selectedComp) {
+            return msg
+                .replace(/{guardian_name}/g, 'Mr. Mensah')
+                .replace(/{contestant_name}/g, 'Ama Mensah')
+                .replace(/{reg_number}/g, 'JG2026-0001')
+                .replace(/{competition_name}/g, selectedComp?.name || 'Junior Genius National Spelling Bee')
+                .replace(/{event_date}/g, selectedComp ? formatDate(selectedComp.event_date) : '12 Dec 2026')
+                .replace(/{venue}/g, selectedComp?.venue || 'Accra Conference Centre');
+        }
+
+        async function updatePreview() {
+            const msg = document.getElementById('message').value || '';
+            document.getElementById('msgCount').textContent = msg.length;
+            document.getElementById('smsSegments').textContent = msg.length === 0 ? 0 : Math.ceil(msg.length / 160);
+
+            const compId = document.getElementById('comp').value;
+            const audience = document.getElementById('audience').value;
+            const selectedComp = competitions.find(c => String(c.id) === String(compId));
+
+            const preview = buildSamplePreview(msg, selectedComp);
+            document.getElementById('preview').textContent = preview || 'Preview will appear here…';
+
+            if (!compId) {
+                lastRecipCount = null;
+                document.getElementById('recipCount').textContent = '—';
+                return;
+            }
+
+            const seq = ++previewSeq;
+            let q = sb.from('registrations').select('*', { count: 'exact', head: true }).eq('competition_id', compId);
+            if (audience === 'approved') q = q.eq('status', 'approved');
+            else if (audience === 'pending') q = q.eq('status', 'pending_review');
+            else if (audience === 'approved_pending') q = q.in('status', ['approved', 'pending_review']);
+            const { count, error } = await q;
+            if (seq !== previewSeq) return;
+            if (error) {
+                showToast(error.message, 'danger');
+                return;
+            }
+            lastRecipCount = count ?? 0;
+            document.getElementById('recipCount').textContent = lastRecipCount;
+        }
+
+        function openConfirmModal() {
+            const compId = document.getElementById('comp').value;
+            const audienceSel = document.getElementById('audience');
+            const message = document.getElementById('message').value.trim();
+            if (!compId) return showToast('Select a competition', 'danger');
+            if (!message) return showToast('Enter a message', 'danger');
+            if (lastRecipCount === 0) return showToast('No recipients match the selected audience', 'warning');
+
+            const selectedComp = competitions.find(c => String(c.id) === String(compId));
+            const countText = lastRecipCount != null ? lastRecipCount : document.getElementById('recipCount').textContent;
+            document.getElementById('confirmBroadcastSummary').innerHTML =
+                `You are about to send an SMS to <strong>${escapeHtml(countText)}</strong> recipient(s) (` +
+                `<strong>${escapeHtml(audienceSel.options[audienceSel.selectedIndex].text)}</strong>) for ` +
+                `<strong>${escapeHtml(selectedComp?.name || '')}</strong>.`;
+            document.getElementById('confirmBroadcastSample').textContent = buildSamplePreview(message, selectedComp);
+            confirmModal.show();
+        }
+
+        async function send() {
+            const comp = document.getElementById('comp').value;
+            const audience = document.getElementById('audience').value;
+            const message = document.getElementById('message').value.trim();
+            const btn = document.getElementById('confirmSendBtn');
+
+            setBtnLoading(btn, true, 'Sending…');
+            try {
+                const res = await adminCall('send-bulk-sms', {
+                    competition_id: comp, audience, message,
+                });
+                confirmModal.hide();
+                showToast(`Sent: ${res.sent}, Failed: ${res.failed}`, res.failed > 0 ? 'danger' : 'success');
+            } catch (e) {
+                showToast(e.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+    </script>
+</body>
+
+</html>

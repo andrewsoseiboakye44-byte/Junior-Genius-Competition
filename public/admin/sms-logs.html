@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>SMS Logs — Junior Genius Admin</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="admin-body auth-checking">
+    <div class="admin-main">
+        <div class="admin-content">
+            <div class="admin-page-header">
+                <div>
+                    <h3>SMS Logs</h3>
+                    <p class="text-muted-sb small mb-0">Delivery audit trail and error diagnostics for every outgoing
+                        message</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm border" id="refreshBtn">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                </button>
+            </div>
+
+            <!-- Mini KPI Stats -->
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-3">
+                    <div class="stat-card accent-navy">
+                        <div class="stat-value" id="kpiTotal">—</div>
+                        <div class="stat-label">Logs Matched</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card accent-success">
+                        <div class="stat-value" id="kpiSent">—</div>
+                        <div class="stat-label">Delivered</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card accent-danger">
+                        <div class="stat-value" id="kpiFailed">—</div>
+                        <div class="stat-label">Failed</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card accent-sky">
+                        <div class="stat-value" id="kpiRate">—</div>
+                        <div class="stat-label">Delivery Rate</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="sb-card mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div class="filter-pills" id="statusTabs">
+                        <button type="button" class="filter-pill active" data-status="">All</button>
+                        <button type="button" class="filter-pill" data-status="sent">Sent</button>
+                        <button type="button" class="filter-pill" data-status="failed">Failed</button>
+                    </div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <select id="fType" class="form-select">
+                            <option value="">All message types</option>
+                            <option value="confirmation">Confirmation</option>
+                            <option value="approval">Approval</option>
+                            <option value="rejection">Rejection</option>
+                            <option value="reminder">Reminder</option>
+                            <option value="test">Test</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input id="search" class="form-control" placeholder="Search phone number or message text…">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="sb-card p-0 overflow-hidden">
+                <div class="table-responsive">
+                    <table class="sb-table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Recipient</th>
+                                <th>Message</th>
+                                <th>Status</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listBody">
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted-sb">Loading…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer d-none" id="pagerBar">
+                    <div id="pagerInfo">Showing 0 of 0</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-ghost btn-sm border" id="prevPageBtn">
+                            <i class="bi bi-chevron-left"></i> Prev
+                        </button>
+                        <span class="fw-semibold" id="pageIndicator">Page 1 / 1</span>
+                        <button type="button" class="btn btn-ghost btn-sm border" id="nextPageBtn">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        const PAGE_SIZE = 25;
+        let logs = [];
+        let statusFilter = '';
+        let currentPage = 1;
+
+        (async function () {
+            const ctx = await requireAdmin(); if (!ctx) return;
+            renderShell('sms-logs.html', ctx.admin);
+
+            document.getElementById('statusTabs').addEventListener('click', (e) => {
+                const pill = e.target.closest('button[data-status]');
+                if (!pill) return;
+                statusFilter = pill.dataset.status;
+                document.querySelectorAll('#statusTabs .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+                currentPage = 1;
+                load();
+            });
+            document.getElementById('fType').addEventListener('change', () => { currentPage = 1; load(); });
+            document.getElementById('search').addEventListener('input', debounce(() => { currentPage = 1; load(); }, 300));
+            document.getElementById('refreshBtn').addEventListener('click', () => load());
+
+            document.getElementById('prevPageBtn').addEventListener('click', () => {
+                if (currentPage > 1) { currentPage--; render(); }
+            });
+            document.getElementById('nextPageBtn').addEventListener('click', () => {
+                const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+                if (currentPage < totalPages) { currentPage++; render(); }
+            });
+
+            load();
+        })();
+
+        async function load() {
+            let q = sb.from('sms_logs').select('*').order('created_at', { ascending: false }).limit(250);
+            const type = document.getElementById('fType').value;
+            const s = sanitizeSearchTerm(document.getElementById('search').value);
+            if (type) q = q.eq('type', type);
+            if (statusFilter) q = q.eq('status', statusFilter);
+            if (s) {
+                const filters = [`phone.ilike.%${s}%`, `message.ilike.%${s}%`];
+                phoneSearchVariants(s).forEach(v => filters.push(`phone.ilike.%${v}%`));
+                q = q.or(filters.join(','));
+            }
+
+            const { data, error } = await q;
+            if (error) { showToast(error.message, 'danger'); return; }
+            logs = data || [];
+            const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const sentCount = logs.filter(l => l.status === 'sent').length;
+            const failedCount = logs.filter(l => l.status === 'failed').length;
+            document.getElementById('kpiTotal').textContent = logs.length;
+            document.getElementById('kpiSent').textContent = sentCount;
+            document.getElementById('kpiFailed').textContent = failedCount;
+            document.getElementById('kpiRate').textContent = logs.length ? `${Math.round((sentCount / logs.length) * 100)}%` : '—';
+
+            render();
+        }
+
+        function render() {
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const slice = logs.slice(start, start + PAGE_SIZE);
+            const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+
+            document.getElementById('listBody').innerHTML = slice.map(l => `
+        <tr>
+          <td><span class="badge-inactive text-capitalize">${escapeHtml(l.type)}</span></td>
+          <td class="text-nowrap fw-semibold">${escapeHtml(formatPhoneDisplay(l.phone))}</td>
+          <td class="small" style="min-width:260px;">
+            <div>${escapeHtml(l.message)}</div>
+            ${l.error_message ? `<div class="text-danger mt-1"><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(l.error_message)}</div>` : ''}
+          </td>
+          <td>${l.status === 'sent' ? '<span class="badge-approved">Sent</span>' : '<span class="badge-rejected">Failed</span>'}</td>
+          <td class="small text-muted-sb text-nowrap">${escapeHtml(formatDateTime(l.created_at))}</td>
+        </tr>`).join('') || `
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <div class="empty-state-icon"><i class="bi bi-chat-dots"></i></div>
+              <div class="fw-semibold mb-1">No SMS logs found</div>
+              <div class="small">Outgoing confirmation, review, broadcast, and test SMS records appear here.</div>
+            </div>
+          </td>
+        </tr>`;
+
+            const pagerBar = document.getElementById('pagerBar');
+            if (logs.length > 0) {
+                pagerBar.classList.remove('d-none');
+                document.getElementById('pagerInfo').textContent = `Showing ${start + 1}–${start + slice.length} of ${logs.length}`;
+                document.getElementById('pageIndicator').textContent = `Page ${currentPage} / ${totalPages}`;
+                document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+                document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+            } else {
+                pagerBar.classList.add('d-none');
+            }
+        }
+    </script>
+</body>
+
+</html>

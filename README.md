@@ -1,0 +1,89 @@
+# Junior Genius Competition
+
+Registration portal and admin dashboard for the Junior Genius spelling bee competition, powered by static HTML/CSS/JS, Supabase (PostgreSQL, Auth, Row-Level Security, Edge Functions), and mNotify SMS.
+
+## Project Structure
+
+```
+junior-genius-competition/
+├── README.md
+├── public/
+│   ├── index.html                  # Public landing page & live competition details
+│   ├── register.html               # 2-step eligibility check & contestant registration
+│   ├── success.html                # Registration summary & PDF slip download
+│   ├── lookup.html                 # Public registration status & slip lookup
+│   ├── assets/
+│   │   ├── css/
+│   │   │   ├── theme.css           # Shared design tokens, cards, buttons, tables, alerts
+│   │   │   ├── home.css            # Landing page hero, features, FAQ accordion
+│   │   │   ├── register.css        # Step indicator & registration form styles
+│   │   │   ├── success.css         # Confirmation badge & summary grid
+│   │   │   └── lookup.css          # Lookup card & input formatting
+│   │   └── js/
+│   │       ├── config.js           # Supabase URL & anon key configuration
+│   │       ├── utils.js            # Phone/date helpers, Edge Function caller, PDF generator
+│   │       ├── home.js
+│   │       ├── register.js
+│   │       ├── success.js
+│   │       └── lookup.js
+│   └── admin/
+│       ├── login.html
+│       ├── index.html              # Dashboard KPIs & active competition summary
+│       ├── competitions.html       # Create & edit competitions and eligibility rules
+│       ├── registrations.html      # Filter, inspect, approve/reject, bulk review
+│       ├── broadcast.html          # Bulk SMS reminders by competition & audience
+│       ├── sms-logs.html           # Delivery status & error audit trail
+│       ├── settings.html           # mNotify credentials & SMS template management
+│       └── assets/
+│           ├── css/
+│           │   ├── admin.css
+│           │   └── login.css
+│           └── js/
+│               └── admin.js
+└── supabase/
+    ├── migrations/
+    │   └── 001_initial.sql         # Tables, sequences, triggers, RLS policies, seeds
+    └── functions/
+        ├── _shared/
+        │   ├── cors.ts
+        │   └── sms.ts
+        ├── submit-registration/index.ts
+        ├── verify-reg/index.ts
+        ├── review-registration/index.ts
+        ├── bulk-review/index.ts
+        ├── send-bulk-sms/index.ts
+        ├── test-sms/index.ts
+        └── admin-settings/index.ts
+```
+
+## Setup
+
+### 1. Database Migration
+Run `supabase/migrations/001_initial.sql` in your Supabase SQL Editor (or via `supabase db push`).
+This creates all tables (`admins`, `grade_levels`, `competitions`, `reg_counters`, `registrations`, `sms_settings`, `sms_templates`, `sms_logs`), row-level security policies, the atomic `next_reg_number` sequence function, and initial grade levels + SMS templates.
+
+### 2. Create First Admin User
+1. Create a user in **Supabase Dashboard → Authentication → Users**.
+2. Grant admin access in SQL:
+   ```sql
+   INSERT INTO public.admins (id, email, full_name)
+   VALUES ('<AUTH_USER_UUID>', 'admin@example.com', 'Competition Admin');
+   ```
+
+### 3. Deploy Edge Functions
+Deploy all functions in `supabase/functions/`:
+- `submit-registration` (public)
+- `verify-reg` (public)
+- `review-registration` (admin JWT verified)
+- `bulk-review` (admin JWT verified)
+- `send-bulk-sms` (admin JWT verified)
+- `test-sms` (admin JWT verified)
+- `admin-settings` (admin JWT verified)
+
+### 4. Configure Frontend
+Edit `public/assets/js/config.js` and set `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+
+### 5. Configure SMS & Competition
+1. Sign in at `public/admin/login.html`.
+2. Open **Settings** to configure your mNotify Sender ID, API key, and SMS templates, then test delivery with **Send Test SMS**.
+3. Open **Competitions** to create and activate your first competition.

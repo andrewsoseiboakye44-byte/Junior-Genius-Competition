@@ -1,0 +1,73 @@
+/* ============================================================
+   lookup.css — Styles for lookup.html
+   Depends on: theme.css
+   ============================================================ */
+
+.lookup-hero-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--sb-purple-soft) 0%, var(--sb-cream) 100%);
+    color: var(--sb-purple);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    margin-bottom: 1rem;
+    border: 1px solid #ddd6fe;
+}
+
+/* ===== Lookup result card ===== */
+#result .sb-card {
+    border-top: 4px solid var(--sb-honey);
+}
+
+#result h4 {
+    font-size: 1.45rem;
+    letter-spacing: -.01em;
+}
+
+/* ===== Result detail grid ===== */
+#result .row>div {
+    padding: .55rem 0;
+    border-bottom: 1px solid var(--sb-gray-light);
+}
+
+#result .row>div:nth-last-child(-n+2) {
+    border-bottom: none;
+}
+
+#result .text-muted-sb.small {
+    font-size: .74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: .15rem;
+}
+
+#regNo {
+    font-family: 'Inter', monospace;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+#regNo::placeholder {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+}
+
+@media (max-width: 576px) {
+    #result .row>div:nth-last-child(2) {
+        border-bottom: 1px solid var(--sb-gray-light);
+    }
+
+    #result .row>div:last-child {
+        border-bottom: none;
+    }
+
+    #result h4 {
+        font-size: 1.2rem;
+    }
+}

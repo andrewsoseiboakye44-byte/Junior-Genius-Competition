@@ -1,0 +1,112 @@
+/* ============================================================
+   login.css — Split-screen modern auth layout for admin/login.html
+   Depends on: theme.css
+   ============================================================ */
+
+.login-shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    background: var(--sb-bg);
+}
+
+.login-brand-panel {
+    background:
+        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, .24), transparent 44%),
+        radial-gradient(circle at 15% 85%, rgba(236, 72, 153, .18), transparent 42%),
+        linear-gradient(145deg, #1b0e36 0%, #341763 55%, #4c1d95 100%);
+    color: var(--sb-white);
+    padding: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-brand-inner {
+    max-width: 440px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+}
+
+.login-brand-panel .brand-logo-pill {
+    padding: .7rem 1.2rem;
+    border-radius: 16px;
+}
+
+.login-brand-panel h2 {
+    color: var(--sb-white);
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
+.login-brand-panel p {
+    color: rgba(255, 255, 255, .82);
+}
+
+.login-highlights {
+    display: grid;
+    gap: .85rem;
+    margin-top: 2rem;
+}
+
+.login-highlight-item {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 12px;
+    padding: .85rem 1rem;
+    font-size: .92rem;
+}
+
+.login-highlight-item i {
+    color: var(--sb-honey-light);
+    font-size: 1.15rem;
+}
+
+.login-form-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+}
+
+.login-card {
+    background: var(--sb-white);
+    border: 1px solid var(--sb-gray-light);
+    border-radius: var(--sb-radius);
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 430px;
+    box-shadow: var(--sb-shadow-lg);
+}
+
+.login-logo-img {
+    display: inline-block;
+    max-height: 82px;
+    max-width: 100%;
+    width: auto;
+    object-fit: contain;
+    margin-bottom: .75rem;
+}
+
+@media (max-width: 991px) {
+    .login-shell {
+        grid-template-columns: 1fr;
+        background:
+            radial-gradient(circle at 90% 10%, rgba(245, 158, 11, .2), transparent 44%),
+            linear-gradient(145deg, #1b0e36 0%, #3b1d6e 100%);
+    }
+
+    .login-brand-panel {
+        display: none;
+    }
+
+    .login-card {
+        padding: 2rem 1.5rem;
+    }
+}

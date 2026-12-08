@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Competitions — Junior Genius Admin</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="admin-body auth-checking">
+    <div class="admin-main">
+        <div class="admin-content">
+            <div class="admin-page-header">
+                <div>
+                    <h3>Competitions</h3>
+                    <p class="text-muted-sb small mb-0">Create events, manage registration windows, flyers, and eligibility criteria</p>
+                </div>
+                <button type="button" class="btn btn-honey" id="newBtn">
+                    <i class="bi bi-plus-lg me-1"></i>New Competition
+                </button>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div class="filter-pills" id="statusTabs">
+                    <button type="button" class="filter-pill active" data-state="all">All <span class="pill-count" id="cntAll">0</span></button>
+                    <button type="button" class="filter-pill" data-state="open">Open <span class="pill-count" id="cntOpen">0</span></button>
+                    <button type="button" class="filter-pill" data-state="scheduled">Scheduled <span class="pill-count" id="cntScheduled">0</span></button>
+                    <button type="button" class="filter-pill" data-state="closed">Closed <span class="pill-count" id="cntClosed">0</span></button>
+                    <button type="button" class="filter-pill" data-state="inactive">Inactive <span class="pill-count" id="cntInactive">0</span></button>
+                </div>
+                <div class="input-group" style="max-width:300px;">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" id="compSearch" class="form-control" placeholder="Search competition or venue…">
+                </div>
+            </div>
+
+            <div class="sb-card p-0 overflow-hidden">
+                <div class="table-responsive">
+                    <table class="sb-table">
+                        <thead>
+                            <tr>
+                                <th>Competition</th>
+                                <th>Event &amp; Fee</th>
+                                <th>Registration Window</th>
+                                <th>Entries</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listBody">
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted-sb">Loading…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create / Edit Modal -->
+    <div class="modal fade" id="compModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <form id="compForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalTitle">Competition</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="id">
+
+                        <div class="small fw-bold text-uppercase text-purple mb-2" style="letter-spacing:.06em;">1. Event Overview</div>
+                        <div class="mb-3">
+                            <label class="form-label">Competition Name *</label>
+                            <input class="form-control" name="name" placeholder="e.g. Junior Genius National Spelling Bee 2026" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="2" placeholder="Displayed on the homepage hero banner"></textarea>
+                        </div>
+
+                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">2. Schedule, Venue &amp; Fee</div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Registration Opens *</label>
+                                <input type="datetime-local" class="form-control" name="registration_opens_at" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Registration Closes *</label>
+                                <input type="datetime-local" class="form-control" name="registration_closes_at" required>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Event Date *</label>
+                                <input type="date" class="form-control" name="event_date" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Venue</label>
+                                <input class="form-control" name="venue" placeholder="Event venue">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Fee (GHS)</label>
+                                <input type="number" min="0" step="0.01" class="form-control" name="fee_amount" value="0">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Fee Note</label>
+                            <input class="form-control" name="fee_note" placeholder="e.g. Payable at venue on event day">
+                        </div>
+
+                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">3. Competition Flyer</div>
+                        <div class="mb-3 p-3 rounded border" style="background:var(--sb-purple-soft);border-color:#ddd6fe !important;">
+                            <label class="form-label" for="flyerFile">
+                                <i class="bi bi-image me-1 text-purple"></i>Upload Flyer Image (shown on registration page)
+                            </label>
+                            <input type="file" id="flyerFile" class="form-control mb-2"
+                                accept="image/jpeg,image/png,image/webp,image/gif">
+                            <input type="url" class="form-control" name="flyer_url" id="flyerUrl"
+                                placeholder="Or paste image URL (https://...)">
+                            <div class="small text-muted-sb mt-1">PNG, JPG, WebP, or GIF up to 5 MB.</div>
+                            <div id="flyerPreviewWrap" class="mt-3 d-none">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small fw-semibold text-muted-sb">Flyer Preview</span>
+                                    <button type="button" class="btn btn-icon btn-reject sm" id="removeFlyerBtn">
+                                        <i class="bi bi-trash"></i>Remove Flyer
+                                    </button>
+                                </div>
+                                <img id="flyerPreviewImg" alt="Competition flyer preview"
+                                    style="max-height:220px;max-width:100%;object-fit:contain;border-radius:10px;border:1px solid var(--sb-gray-light);background:#fff;">
+                            </div>
+                        </div>
+
+                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">4. Eligibility Rules (manual &amp; flexible)</div>
+                        <div class="p-3 rounded border mb-3" style="background:#faf9fd;">
+                            <div class="row g-3 mb-3">
+                                <div class="col-6 col-md-4">
+                                    <label class="form-label small" for="minAgeInput">Min Age (optional)</label>
+                                    <input type="number" min="0" id="minAgeInput" class="form-control" name="min_age" placeholder="Any age">
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label class="form-label small" for="maxAgeInput">Max Age (optional)</label>
+                                    <input type="number" min="0" id="maxAgeInput" class="form-control" name="max_age" placeholder="Any age">
+                                </div>
+                                <div class="col-12 col-md-4 d-flex align-items-end">
+                                    <div class="small text-muted-sb">Leave age blank for wide or open age ranges.</div>
+                                </div>
+                            </div>
+
+                            <div class="mb-2">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0" for="eligibleGradesInput">Eligible Grades / Classes (optional)</label>
+                                    <div class="d-flex flex-wrap gap-1" id="gradePresets">
+                                        <button type="button" class="placeholder-chip" data-grades="Grade 1 to 5">Grade 1–5</button>
+                                        <button type="button" class="placeholder-chip" data-grades="Primary 1 to 6">Primary 1–6</button>
+                                        <button type="button" class="placeholder-chip" data-grades="JHS 1 to 3">JHS 1–3</button>
+                                        <button type="button" class="placeholder-chip" data-grades="">Clear (Any)</button>
+                                    </div>
+                                </div>
+                                <input type="text" id="eligibleGradesInput" class="form-control" name="eligible_grades_raw"
+                                    placeholder="e.g. Grade 1 to 5  or  Grade 1, Grade 2, Grade 3  (leave blank for all grades)">
+                                <div class="small text-muted-sb mt-1">Type a range like <code>Grade 1 to 5</code> or comma-separated grades/classes.</div>
+                                <div id="eligibleGradesPreview" class="grade-chip-preview mt-2"></div>
+                            </div>
+
+                            <div class="mt-3">
+                                <label class="form-label small" for="eligibilityNoteInput">Custom Display Note (optional)</label>
+                                <input type="text" id="eligibilityNoteInput" class="form-control" name="eligibility_note"
+                                    placeholder="e.g. Open to Grade 1–5 or ages 6 to 15">
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="isActive">
+                            <label class="form-check-label fw-semibold" for="isActive">Active (visible to public)</label>
+                        </div>
+
+                        <div id="compError" class="sb-alert sb-alert-danger mt-3 d-none" aria-live="polite"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-honey" id="saveBtn">Save Competition</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        let competitions = [];
+        let legacyGrades = [];
+        let modal;
+        let activePreviewObjUrl = null;
+        let stateFilter = 'all';
+
+        (async function () {
+            const ctx = await requireAdmin(); if (!ctx) return;
+            renderShell('competitions.html', ctx.admin);
+            modal = new bootstrap.Modal(document.getElementById('compModal'));
+
+            const { data: g } = await sb.from('grade_levels').select('*').eq('is_active', true).order('sort_order');
+            legacyGrades = g || [];
+
+            document.getElementById('newBtn').addEventListener('click', () => openForm());
+            document.getElementById('compForm').addEventListener('submit', save);
+            document.getElementById('flyerFile').addEventListener('change', onFlyerFileChange);
+            document.getElementById('flyerUrl').addEventListener('input', onFlyerUrlInput);
+            document.getElementById('removeFlyerBtn').addEventListener('click', clearFlyer);
+            document.getElementById('compSearch').addEventListener('input', renderTable);
+            document.getElementById('eligibleGradesInput').addEventListener('input', renderGradeChips);
+            document.getElementById('gradePresets').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-grades]');
+                if (!btn) return;
+                document.getElementById('eligibleGradesInput').value = btn.dataset.grades;
+                renderGradeChips();
+            });
+
+            document.getElementById('statusTabs').addEventListener('click', (e) => {
+                const pill = e.target.closest('button[data-state]');
+                if (!pill) return;
+                stateFilter = pill.dataset.state;
+                document.querySelectorAll('#statusTabs .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+                renderTable();
+            });
+
+            document.getElementById('listBody').addEventListener('click', async (e) => {
+                const editBtn = e.target.closest('button[data-edit-id]');
+                if (editBtn) {
+                    const comp = competitions.find(x => String(x.id) === editBtn.dataset.editId);
+                    if (comp) openForm(comp);
+                    return;
+                }
+                const toggleBtn = e.target.closest('button[data-toggle-id]');
+                if (toggleBtn) {
+                    const comp = competitions.find(x => String(x.id) === toggleBtn.dataset.toggleId);
+                    if (comp) await toggleActive(comp, toggleBtn);
+                }
+            });
+
+            load();
+        })();
+
+        function getCompBadge(state) {
+            if (state === 'open') return '<span class="badge-open">Open</span>';
+            if (state === 'scheduled') return '<span class="badge-scheduled">Scheduled</span>';
+            if (state === 'closed') return '<span class="badge-closed">Closed</span>';
+            return '<span class="badge-inactive">Inactive</span>';
+        }
+
+        async function load() {
+            const { data, error } = await sb.from('competitions')
+                .select('*, min_grade:min_grade_id(label), max_grade:max_grade_id(label), registrations(count)')
+                .order('created_at', { ascending: false });
+            if (error) {
+                showToast(error.message, 'danger');
+                return;
+            }
+            competitions = data || [];
+            updateCounts();
+            renderTable();
+        }
+
+        function updateCounts() {
+            const counts = { all: competitions.length, open: 0, scheduled: 0, closed: 0, inactive: 0 };
+            competitions.forEach(c => { counts[getCompetitionWindowState(c).state]++; });
+            document.getElementById('cntAll').textContent = counts.all;
+            document.getElementById('cntOpen').textContent = counts.open;
+            document.getElementById('cntScheduled').textContent = counts.scheduled;
+            document.getElementById('cntClosed').textContent = counts.closed;
+            document.getElementById('cntInactive').textContent = counts.inactive;
+        }
+
+        function renderTable() {
+            const q = document.getElementById('compSearch').value.trim().toLowerCase();
+            const filtered = competitions.filter(c => {
+                const state = getCompetitionWindowState(c).state;
+                if (stateFilter !== 'all' && state !== stateFilter) return false;
+                if (q && !`${c.name} ${c.venue || ''}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            document.getElementById('listBody').innerHTML = filtered.map(c => {
+                const state = getCompetitionWindowState(c).state;
+                const regCount = Array.isArray(c.registrations) ? (c.registrations[0]?.count ?? 0) : 0;
+                const hasFlyer = /^https?:\/\//i.test(c.flyer_url || '');
+                return `
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-3">
+              ${hasFlyer
+                ? `<img src="${escapeHtml(c.flyer_url)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--sb-gray-light);flex-shrink:0;" onerror="this.remove()">`
+                : `<div class="avatar-initials" style="width:44px;height:44px;border-radius:10px;"><i class="bi bi-trophy"></i></div>`}
+              <div>
+                <div class="fw-bold">${escapeHtml(c.name)}</div>
+                <div class="small text-muted-sb">${escapeHtml(formatEligibilitySummary(c))}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="fw-semibold">${escapeHtml(formatDate(c.event_date))}</div>
+            <div class="small text-muted-sb">${escapeHtml(c.venue || 'TBA')} • GHS ${escapeHtml(c.fee_amount ?? 0)}</div>
+          </td>
+          <td class="small text-muted-sb">
+            <div>Opens: ${escapeHtml(formatDateTime(c.registration_opens_at))}</div>
+            <div>Closes: ${escapeHtml(formatDateTime(c.registration_closes_at))}</div>
+          </td>
+          <td>
+            <a href="registrations.html?comp=${encodeURIComponent(c.id)}" class="reg-code-pill text-decoration-none">
+              ${regCount} ${regCount === 1 ? 'entry' : 'entries'}
+            </a>
+          </td>
+          <td>${getCompBadge(state)}</td>
+          <td class="text-end text-nowrap">
+            <button type="button" class="btn-icon btn-ghost sm" data-toggle-id="${escapeHtml(c.id)}"
+              title="${c.is_active ? 'Deactivate' : 'Activate'}">
+              <i class="bi bi-${c.is_active ? 'pause-circle' : 'play-circle'}"></i>
+            </button>
+            <button type="button" class="btn-icon btn-ghost sm" data-edit-id="${escapeHtml(c.id)}" title="Edit competition">
+              <i class="bi bi-pencil"></i> Edit
+            </button>
+          </td>
+        </tr>`;
+            }).join('') || `
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-state-icon"><i class="bi bi-trophy"></i></div>
+              <div class="fw-semibold mb-1">No matching competitions</div>
+              <div class="small">Try adjusting your filters or create a new competition.</div>
+            </div>
+          </td>
+        </tr>`;
+        }
+
+        async function toggleActive(comp, btn) {
+            setBtnLoading(btn, true, '');
+            try {
+                const { error } = await sb.from('competitions')
+                    .update({ is_active: !comp.is_active })
+                    .eq('id', comp.id);
+                if (error) {
+                    showToast(error.message, 'danger');
+                    return;
+                }
+                showToast(comp.is_active ? 'Competition deactivated' : 'Competition activated', 'success');
+                await load();
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        function setFlyerPreview(src) {
+            const wrap = document.getElementById('flyerPreviewWrap');
+            const img = document.getElementById('flyerPreviewImg');
+            if (!src) {
+                wrap.classList.add('d-none');
+                img.removeAttribute('src');
+                return;
+            }
+            img.src = src;
+            wrap.classList.remove('d-none');
+        }
+
+        function revokePreviewObjUrl() {
+            if (activePreviewObjUrl) {
+                URL.revokeObjectURL(activePreviewObjUrl);
+                activePreviewObjUrl = null;
+            }
+        }
+
+        function onFlyerFileChange(e) {
+            const file = e.target.files?.[0];
+            const errEl = document.getElementById('compError');
+            errEl.classList.add('d-none');
+            revokePreviewObjUrl();
+
+            if (!file) {
+                setFlyerPreview(document.getElementById('flyerUrl').value.trim());
+                return;
+            }
+            if (!file.type.startsWith('image/')) {
+                e.target.value = '';
+                errEl.textContent = 'Please choose an image file (PNG, JPG, WebP, or GIF).';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                e.target.value = '';
+                errEl.textContent = 'Flyer image must be 5 MB or smaller.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            activePreviewObjUrl = URL.createObjectURL(file);
+            setFlyerPreview(activePreviewObjUrl);
+        }
+
+        function onFlyerUrlInput(e) {
+            const val = e.target.value.trim();
+            document.getElementById('flyerFile').value = '';
+            revokePreviewObjUrl();
+            if (/^https?:\/\//i.test(val)) setFlyerPreview(val);
+            else setFlyerPreview('');
+        }
+
+        function clearFlyer() {
+            document.getElementById('flyerFile').value = '';
+            document.getElementById('flyerUrl').value = '';
+            revokePreviewObjUrl();
+            setFlyerPreview('');
+        }
+
+        function renderGradeChips() {
+            const raw = document.getElementById('eligibleGradesInput').value;
+            const parsed = parseManualGrades(raw);
+            const preview = document.getElementById('eligibleGradesPreview');
+            if (!parsed.length) {
+                preview.innerHTML = '<span class="small text-muted-sb"><i class="bi bi-check-circle me-1 text-success"></i>Open to any grade / class</span>';
+                return;
+            }
+            preview.innerHTML = parsed.map(g => `<span class="grade-chip">${escapeHtml(g)}</span>`).join('');
+        }
+
+        function legacyGradeRangeText(c) {
+            if (!c || (!c.min_grade_id && !c.max_grade_id) || !legacyGrades.length) return '';
+            const minG = legacyGrades.find(x => String(x.id) === String(c.min_grade_id));
+            const maxG = legacyGrades.find(x => String(x.id) === String(c.max_grade_id));
+            const minOrder = minG ? minG.sort_order : -Infinity;
+            const maxOrder = maxG ? maxG.sort_order : Infinity;
+            return legacyGrades
+                .filter(x => x.sort_order >= minOrder && x.sort_order <= maxOrder)
+                .map(x => x.label)
+                .join(', ');
+        }
+
+        function openForm(c = null) {
+            const f = document.getElementById('compForm');
+            const errEl = document.getElementById('compError');
+            errEl.classList.add('d-none');
+            revokePreviewObjUrl();
+            f.reset();
+            f.id.value = c?.id || '';
+            document.getElementById('modalTitle').textContent = c ? 'Edit Competition' : 'New Competition';
+            if (c) {
+                f.name.value = c.name;
+                f.description.value = c.description || '';
+                f.registration_opens_at.value = toLocal(c.registration_opens_at);
+                f.registration_closes_at.value = toLocal(c.registration_closes_at);
+                f.event_date.value = String(c.event_date || '').slice(0, 10);
+                f.venue.value = c.venue || '';
+                f.fee_amount.value = c.fee_amount ?? 0;
+                f.fee_note.value = c.fee_note || '';
+                f.flyer_url.value = c.flyer_url || '';
+                f.min_age.value = c.min_age ?? '';
+                f.max_age.value = c.max_age ?? '';
+                const manualList = Array.isArray(c.eligible_grades) && c.eligible_grades.length
+                    ? c.eligible_grades.join(', ')
+                    : legacyGradeRangeText(c);
+                f.eligible_grades_raw.value = manualList;
+                f.eligibility_note.value = c.eligibility_note || '';
+                f.is_active.checked = Boolean(c.is_active);
+                setFlyerPreview(c.flyer_url || '');
+            } else {
+                f.is_active.checked = true;
+                setFlyerPreview('');
+            }
+            renderGradeChips();
+            modal.show();
+        }
+
+        async function save(e) {
+            e.preventDefault();
+            const f = e.target;
+            const btn = document.getElementById('saveBtn');
+            const errEl = document.getElementById('compError');
+            errEl.classList.add('d-none');
+
+            const name = f.name.value.trim();
+            const opensAt = new Date(f.registration_opens_at.value);
+            const closesAt = new Date(f.registration_closes_at.value);
+            const feeAmount = Number(f.fee_amount.value || 0);
+            const minAge = f.min_age.value !== '' ? Number(f.min_age.value) : null;
+            const maxAge = f.max_age.value !== '' ? Number(f.max_age.value) : null;
+            const eligibleGrades = parseManualGrades(f.eligible_grades_raw.value);
+            const eligibilityNote = f.eligibility_note.value.trim() || null;
+
+            const showErr = (msg) => {
+                errEl.textContent = msg;
+                errEl.classList.remove('d-none');
+            };
+
+            if (!name) return showErr('Competition name is required.');
+            if (Number.isNaN(opensAt.getTime()) || Number.isNaN(closesAt.getTime())) {
+                return showErr('Please enter valid registration open and close dates.');
+            }
+            if (closesAt <= opensAt) {
+                return showErr('Registration close time must be after the open time.');
+            }
+            if (!f.event_date.value) {
+                return showErr('Event date is required.');
+            }
+            if (feeAmount < 0) {
+                return showErr('Fee amount cannot be negative.');
+            }
+            if (minAge !== null && minAge < 0) {
+                return showErr('Min age cannot be negative.');
+            }
+            if (minAge !== null && maxAge !== null && minAge > maxAge) {
+                return showErr('Min age cannot exceed max age.');
+            }
+
+            let flyerUrl = f.flyer_url.value.trim() || null;
+            if (flyerUrl && !/^https?:\/\//i.test(flyerUrl)) {
+                return showErr('Flyer URL must start with http:// or https://.');
+            }
+
+            const flyerFile = document.getElementById('flyerFile').files?.[0];
+            const prevComp = f.id.value ? competitions.find(x => String(x.id) === String(f.id.value)) : null;
+
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                if (flyerFile) {
+                    const extMatch = flyerFile.name.match(/\.([a-zA-Z0-9]+)$/);
+                    const ext = extMatch ? extMatch[1].toLowerCase() : 'png';
+                    const filePath = `flyers/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                    const { error: upErr } = await sb.storage
+                        .from('competition-flyers')
+                        .upload(filePath, flyerFile, { cacheControl: '3600', upsert: false });
+
+                    if (upErr) {
+                        showErr(`Flyer upload failed: ${upErr.message}. Ensure the public "competition-flyers" bucket and upload policy exist in Supabase Storage, or paste an image URL instead.`);
+                        return;
+                    }
+                    const { data: pubData } = sb.storage.from('competition-flyers').getPublicUrl(filePath);
+                    flyerUrl = pubData.publicUrl;
+                }
+
+                const payload = {
+                    name,
+                    description: f.description.value.trim() || null,
+                    registration_opens_at: opensAt.toISOString(),
+                    registration_closes_at: closesAt.toISOString(),
+                    event_date: f.event_date.value,
+                    venue: f.venue.value.trim() || null,
+                    fee_amount: feeAmount,
+                    fee_note: f.fee_note.value.trim() || null,
+                    flyer_url: flyerUrl,
+                    min_age: minAge,
+                    max_age: maxAge,
+                    min_grade_id: null,
+                    max_grade_id: null,
+                    eligible_grades: eligibleGrades.length ? eligibleGrades : null,
+                    eligibility_note: eligibilityNote,
+                    is_active: f.is_active.checked,
+                };
+
+                const { error } = f.id.value
+                    ? await sb.from('competitions').update(payload).eq('id', f.id.value)
+                    : await sb.from('competitions').insert(payload);
+
+                if (error) {
+                    showErr(error.message);
+                    return;
+                }
+
+                const oldUrl = prevComp?.flyer_url || '';
+                const marker = '/storage/v1/object/public/competition-flyers/';
+                if (oldUrl && oldUrl !== flyerUrl && oldUrl.includes(marker)) {
+                    const oldPath = oldUrl.split(marker)[1];
+                    if (oldPath) await sb.storage.from('competition-flyers').remove([decodeURIComponent(oldPath)]).catch(() => {});
+                }
+
+                revokePreviewObjUrl();
+                showToast('Saved', 'success');
+                modal.hide();
+                load();
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        function toLocal(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            const off = d.getTimezoneOffset();
+            const local = new Date(d.getTime() - off * 60000);
+            return local.toISOString().slice(0, 16);
+        }
+    </script>
+</body>
+
+</html>

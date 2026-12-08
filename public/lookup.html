@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Find Registration — Junior Genius Competition</title>
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/lookup.css" rel="stylesheet">
+</head>
+
+<body>
+
+    <header id="siteNav"></header>
+
+    <section class="container my-5" style="max-width:620px;">
+
+        <div class="text-center mb-4">
+            <div class="lookup-hero-icon"><i class="bi bi-search"></i></div>
+            <h1>Find Your Registration</h1>
+            <p class="text-muted-sb mb-0">
+                Enter your registration number and guardian phone to check status or download your slip.
+            </p>
+        </div>
+
+        <div class="sb-card sb-card-lg sb-card-accent" id="formCard">
+            <form id="lookupForm" novalidate>
+                <div class="mb-3">
+                    <label class="form-label" for="regNo">Registration Number</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                        <input type="text" id="regNo" class="form-control" placeholder="e.g. JG2026-0001" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="phone">Guardian Phone</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                        <input type="tel" id="phone" class="form-control" placeholder="0XX XXX XXXX" required>
+                    </div>
+                    <div class="small text-muted-sb mt-1">Accepts local format (024…) or international (+233…).</div>
+                </div>
+                <div id="err" class="sb-alert sb-alert-danger d-none mb-3" aria-live="polite"></div>
+                <button class="btn btn-honey btn-lg w-100 mt-2" id="lookupBtn" type="submit">
+                    Find Registration <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+        </div>
+
+        <div id="result" class="d-none"></div>
+
+    </section>
+
+    <div id="siteFooter"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/lookup.js"></script>
+</body>
+
+</html>

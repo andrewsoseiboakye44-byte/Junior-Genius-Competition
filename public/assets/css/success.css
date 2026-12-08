@@ -1,0 +1,87 @@
+/* ============================================================
+   success.css — Styles for success.html
+   Depends on: theme.css
+   ============================================================ */
+
+/* ===== Success check circle ===== */
+.success-circle {
+    width: 78px;
+    height: 78px;
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    border: 4px solid #ecfdf5;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    box-shadow: 0 8px 22px rgba(16, 185, 129, .2);
+}
+
+.success-circle i {
+    font-size: 2.35rem;
+    color: var(--sb-success);
+}
+
+/* ===== Registration Ticket Banner ===== */
+.reg-ticket-box {
+    background: linear-gradient(135deg, var(--sb-purple-soft) 0%, var(--sb-cream) 100%);
+    border: 1.5px dashed #c4b5fd;
+    border-radius: var(--sb-radius-sm);
+    padding: 1.35rem 1rem;
+}
+
+.reg-number-display {
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--sb-navy);
+    line-height: 1.15;
+    margin-top: .25rem;
+}
+
+/* ===== Summary grid (label above value) ===== */
+#summary>div {
+    padding: .72rem 0;
+    border-bottom: 1px solid var(--sb-gray-light);
+}
+
+#summary>div:nth-last-child(-n+2) {
+    border-bottom: none;
+}
+
+#summary .text-muted-sb {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: .15rem;
+}
+
+#summary strong {
+    color: var(--sb-ink);
+    font-size: .95rem;
+}
+
+/* ===== Mobile tweaks ===== */
+@media (max-width: 576px) {
+    #summary>div:nth-last-child(2) {
+        border-bottom: 1px solid var(--sb-gray-light);
+    }
+
+    #summary>div:last-child {
+        border-bottom: none;
+    }
+
+    .reg-number-display {
+        font-size: 1.8rem;
+    }
+
+    .success-circle {
+        width: 64px;
+        height: 64px;
+    }
+
+    .success-circle i {
+        font-size: 2rem;
+    }
+}

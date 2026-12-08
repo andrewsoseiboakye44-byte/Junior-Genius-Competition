@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Registration Successful — Junior Genius Competition</title>
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/success.css" rel="stylesheet">
+</head>
+
+<body>
+
+    <header id="siteNav"></header>
+
+    <section class="container my-5" style="max-width:740px;">
+
+        <div id="loading" class="text-center py-5">
+            <span class="spinner-sb" style="width:32px;height:32px;"></span>
+            <p class="text-muted-sb mt-3 mb-0">Retrieving your registration…</p>
+        </div>
+
+        <div id="errorState" class="sb-card sb-card-lg text-center d-none">
+            <div class="sb-alert sb-alert-danger mb-3" id="errorText"></div>
+            <a class="btn btn-honey" href="lookup.html">Go to Find Registration</a>
+        </div>
+
+        <div id="content" class="d-none">
+
+            <div class="text-center mb-4">
+                <div class="success-circle" id="statusCircle">
+                    <i class="bi bi-check-lg" id="statusIcon"></i>
+                </div>
+                <h1 id="pageTitle">Registration Submitted!</h1>
+                <p class="text-muted-sb mb-0" id="statusSubtitle">
+                    A confirmation SMS has been sent to the guardian's phone.
+                </p>
+            </div>
+
+            <div class="sb-card sb-card-lg sb-card-accent">
+
+                <div class="reg-ticket-box text-center mb-4">
+                    <div class="text-muted-sb small text-uppercase fw-bold" style="letter-spacing:.08em;">
+                        Registration Number
+                    </div>
+                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap mt-1">
+                        <div class="reg-number-display m-0" id="regNo">—</div>
+                        <button type="button" class="btn btn-ghost btn-sm border" id="copyRegBtn"
+                            title="Copy registration number">
+                            <i class="bi bi-clipboard"></i> Copy
+                        </button>
+                    </div>
+                    <div id="regStatusBadge" class="badge-pending mt-2 d-inline-flex">Pending Review</div>
+                </div>
+
+                <div class="row g-3 mb-3" id="summary"></div>
+
+                <div class="sb-alert sb-alert-info mb-4" id="nextStepsBox">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <strong>What happens next?</strong> Your registration will be reviewed by the
+                    Junior Genius team. You'll receive an <strong>SMS</strong> once it's approved
+                    or rejected. Keep your registration number safe.
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-honey btn-lg" id="downloadBtn">
+                        <i class="bi bi-download me-2"></i>Download Registration Slip (PDF)
+                    </button>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <a class="btn btn-outline-navy w-100" href="register.html" id="anotherBtn">
+                                <i class="bi bi-person-plus me-1"></i> Register Another Child
+                            </a>
+                        </div>
+                        <div class="col-sm-6">
+                            <a class="btn btn-ghost border w-100" href="lookup.html">
+                                <i class="bi bi-search me-1"></i> Find Registration
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+    <div id="siteFooter"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/success.js"></script>
+</body>
+
+</html>

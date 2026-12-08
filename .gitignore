@@ -1,0 +1,11 @@
+# Secrets & local tool state
+.env
+.env.*
+.vercel
+.supabase/
+node_modules/
+
+# OS & stray files
+.DS_Store
+Thumbs.db
+0.26.0
