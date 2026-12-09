@@ -17,14 +17,21 @@
 <body class="admin-body auth-checking">
     <div class="admin-main">
         <div class="admin-content">
-            <div class="admin-page-header">
-                <div>
-                    <h3>Competitions</h3>
-                    <p class="text-muted-sb small mb-0">Create events, configure Grade/Age rules, stages &amp; fees, and inspect entries by grade</p>
+            <div class="sb-page-banner">
+                <div class="sb-page-banner-row">
+                    <div>
+                        <span class="sb-page-banner-eyebrow">
+                            <i class="bi bi-trophy"></i> Competition Management
+                        </span>
+                        <h2>Competitions</h2>
+                        <p class="sb-page-banner-sub">Create events, configure Grade/Age rules, stages &amp; fees, edit details, and inspect entries by grade</p>
+                    </div>
+                    <div class="sb-page-banner-actions">
+                        <button type="button" class="btn btn-honey" id="newBtn">
+                            <i class="bi bi-plus-lg me-1"></i>New Competition
+                        </button>
+                    </div>
                 </div>
-                <button type="button" class="btn btn-honey" id="newBtn">
-                    <i class="bi bi-plus-lg me-1"></i>New Competition
-                </button>
             </div>
 
             <!-- Filter Bar -->
@@ -196,15 +203,15 @@
                                                 <option value="KG">KG (1 to 2)</option>
                                             </select>
                                         </div>
-                                        <div class="col-5 col-sm-3">
+                                        <div class="col-4 col-sm-3">
                                             <label class="form-label small mb-1" for="rangeFromNum">From</label>
                                             <input type="number" min="1" max="20" id="rangeFromNum" class="form-control" value="1">
                                         </div>
-                                        <div class="col-5 col-sm-3">
+                                        <div class="col-4 col-sm-3">
                                             <label class="form-label small mb-1" for="rangeToNum">To</label>
                                             <input type="number" min="1" max="20" id="rangeToNum" class="form-control" value="8">
                                         </div>
-                                        <div class="col-2 d-grid">
+                                        <div class="col-4 col-sm-2 d-grid">
                                             <button type="button" class="btn btn-outline-navy" id="applyRangeBtn" title="Apply grade range">Apply</button>
                                         </div>
                                     </div>

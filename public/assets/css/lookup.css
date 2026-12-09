@@ -17,6 +17,24 @@
     border: 1px solid #ddd6fe;
 }
 
+/* ===== Tracker Stage List ===== */
+.stage-track-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .65rem;
+    padding: .75rem .9rem;
+    border: 1px solid var(--sb-gray-light);
+    border-radius: var(--sb-radius-sm);
+    background: #faf9fd;
+}
+
+.stage-track-item.is-current {
+    border-color: #c4b5fd;
+    background: var(--sb-purple-soft);
+}
+
 /* ===== Lookup result card ===== */
 #result .sb-card {
     border-top: 4px solid var(--sb-honey);

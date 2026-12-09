@@ -357,69 +357,34 @@ function renderSiteFooter(opts = {}) {
     const target = opts.target || document.getElementById('siteFooter') || document.body;
     const brandName = SITE_INFO?.brandName || 'Junior Genius Competition';
     const tagline = SITE_INFO?.tagline || 'Celebrating young spellers, building confidence — one word at a time.';
-    const hasContact = Boolean(SITE_INFO?.supportEmail || SITE_INFO?.supportPhone);
-
-    const middleCol = adminMode
-        ? `
-          <div class="col-lg-3 col-md-3 col-6">
-            <h6>Admin Tools</h6>
-            <ul class="list-unstyled d-grid gap-2 mb-0">
-              <li><a href="${root}admin/index.html">Dashboard</a></li>
-              <li><a href="${root}admin/competitions.html">Competitions</a></li>
-              <li><a href="${root}admin/registrations.html">Registrations</a></li>
-            </ul>
-          </div>`
-        : `
-          <div class="col-lg-3 col-md-3 col-6">
-            <h6>Registration Portal</h6>
-            <ul class="list-unstyled d-grid gap-2 mb-0">
-              <li><a href="${root}index.html">Home</a></li>
-              <li><a href="${root}register.html">Register a Child</a></li>
-              <li><a href="${root}lookup.html">Find Registration</a></li>
-            </ul>
-          </div>`;
-
-    const rightCol = adminMode
-        ? `
-          <div class="col-lg-4 col-md-3 col-6">
-            <h6>Messaging &amp; Public</h6>
-            <ul class="list-unstyled d-grid gap-2 mb-0">
-              <li><a href="${root}admin/broadcast.html"><i class="bi bi-broadcast me-2 text-honey"></i>Broadcast SMS</a></li>
-              <li><a href="${root}admin/settings.html"><i class="bi bi-gear me-2 text-honey"></i>SMS Settings</a></li>
-              <li><a href="${root}index.html"><i class="bi bi-globe me-2 text-honey"></i>Public Site</a></li>
-            </ul>
-          </div>`
-        : `
-          <div class="col-lg-4 col-md-3 col-6">
-            <h6>${hasContact ? 'Support &amp; Help' : 'Quick Help'}</h6>
-            <ul class="list-unstyled d-grid gap-2 mb-0">
-              ${SITE_INFO?.supportEmail ? `<li><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</li>` : ''}
-              ${SITE_INFO?.supportPhone ? `<li><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportPhone)}</li>` : ''}
-              <li><a href="${root}lookup.html"><i class="bi bi-file-earmark-pdf me-2 text-honey"></i>Re-download Slip</a></li>
-              <li><a href="${root}index.html#faqSection"><i class="bi bi-question-circle me-2 text-honey"></i>FAQs &amp; Event Info</a></li>
-            </ul>
-          </div>`;
 
     const footerHtml = `
     <footer class="sb-footer${adminMode ? ' sb-footer-admin' : ''}">
       <div class="sb-footer-accent"></div>
       <div class="container">
-        <div class="row g-4 align-items-start">
-          <div class="col-lg-5 col-md-6">
-            <div class="mb-3">
+        <div class="row g-3 align-items-center justify-content-between">
+          <div class="col-lg-7 col-md-7">
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
               <span class="brand-logo-pill">
                 <img src="${root}assets/img/logo.png" alt="${escapeHtml(brandName)}" class="brand-logo brand-logo-lg">
               </span>
+              <div>
+                <div class="fw-bold text-white">${escapeHtml(brandName)}</div>
+                <div class="small text-white-50">${adminMode ? 'Competition Administration System' : 'Official Competition Registration System'}</div>
+              </div>
             </div>
-            <p class="mb-0">${escapeHtml(tagline)}</p>
+            <p class="mb-0 small text-white-50">${escapeHtml(tagline)}</p>
           </div>
-          ${middleCol}
-          ${rightCol}
+          <div class="col-lg-5 col-md-5 text-md-end small text-white-50">
+            ${SITE_INFO?.supportEmail ? `<div><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</div>` : ''}
+            ${SITE_INFO?.supportPhone ? `<div><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportPhone)}</div>` : ''}
+            <div><i class="bi bi-patch-check-fill me-2 text-honey"></i>Verified Slip &amp; SMS Notifications</div>
+          </div>
         </div>
         <hr>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
           <span>© ${new Date().getFullYear()} ${escapeHtml(brandName)}. All rights reserved.</span>
-          <span class="text-white-50">Official Competition Registration System</span>
+          <span class="text-white-50">${adminMode ? 'Admin Portal' : 'Official Registration Portal'}</span>
         </div>
       </div>
     </footer>`;
@@ -507,24 +472,41 @@ function setBtnLoading(btn, loading, label = null) {
 }
 
 /* ===== PDF slip generator ===== */
+function pdfSafe(val, fallback = 'N/A') {
+    const raw = String(val ?? '').trim();
+    if (!raw) return fallback;
+    return raw
+        .replace(/[\u2013\u2014]/g, '-')
+        .replace(/\u2022/g, '*')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"');
+}
+
 function generateRegistrationPdf(reg) {
     if (!window.jspdf?.jsPDF) {
         showToast('PDF library failed to load. Please refresh and try again.', 'danger');
+        return;
+    }
+    if (!reg || !reg.reg_number) {
+        showToast('Registration details are still loading. Please try again.', 'warning');
         return;
     }
 
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const comp = reg.competition || {};
-    const grade = getGradeDisplay(reg);
-    const regNo = String(reg.reg_number || 'UNKNOWN');
+    const grade = pdfSafe(getGradeDisplay(reg) === '—' ? '' : getGradeDisplay(reg), 'Not specified');
+    const regNo = pdfSafe(reg.reg_number, 'UNKNOWN');
     const statusMeta = getRegistrationStatusMeta(reg.status);
+    const showStage = Boolean(comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1));
+    const stageName = pdfSafe(reg.stage?.name || `Stage ${reg.stage_number || 1}`);
+    const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
 
     /* --- Header band --- */
     doc.setFillColor(30, 16, 60);
-    doc.rect(0, 0, 210, 32, 'F');
+    doc.rect(0, 0, 210, 34, 'F');
     doc.setFillColor(245, 158, 11);
-    doc.rect(0, 32, 210, 3, 'F');
+    doc.rect(0, 34, 210, 3, 'F');
 
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(20);
@@ -532,91 +514,111 @@ function generateRegistrationPdf(reg) {
     doc.text('JUNIOR GENIUS', 15, 15);
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text('Official Registration Slip', 15, 22);
+    doc.text(showStage ? `Official Registration Slip - ${stageName}` : 'Official Registration Slip', 15, 22);
     doc.setFontSize(9);
-    const compHeaderLines = doc.splitTextToSize(String(comp.name || ''), 175);
-    doc.text(compHeaderLines[0] || '', 15, 28);
+    const compHeaderLines = doc.splitTextToSize(pdfSafe(comp.name, ''), 175);
+    doc.text(compHeaderLines[0] || '', 15, 29);
 
     /* --- Reg number --- */
     doc.setTextColor(30, 16, 60);
-    doc.setFontSize(24);
+    doc.setFontSize(21);
     doc.setFont('helvetica', 'bold');
-    doc.text(regNo, 195, 55, { align: 'right' });
-    doc.setFontSize(9);
+    doc.text(regNo, 195, 57, { align: 'right' });
+    doc.setFontSize(8.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(100, 116, 139);
-    doc.text('REGISTRATION NUMBER', 195, 50, { align: 'right' });
+    doc.text('REGISTRATION ID', 195, 50, { align: 'right' });
 
     /* --- Status badge --- */
     doc.setFillColor(...statusMeta.color);
-    doc.roundedRect(15, 47, 45, 9, 2, 2, 'F');
+    doc.roundedRect(15, 48, 46, 9, 2, 2, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
-    doc.text(statusMeta.pdfLabel, 37.5, 53, { align: 'center' });
+    doc.text(statusMeta.pdfLabel, 38, 54, { align: 'center' });
+
+    const ensureSpace = (curY, needed = 28) => {
+        if (curY + needed > 268) {
+            doc.addPage();
+            return 22;
+        }
+        return curY;
+    };
 
     const drawSection = (title, rows, startY) => {
+        let curY = ensureSpace(startY, 32);
         doc.setTextColor(30, 16, 60);
         doc.setFontSize(12);
         doc.setFont('helvetica', 'bold');
-        doc.text(title, 15, startY);
+        doc.text(title, 15, curY);
         doc.setDrawColor(226, 232, 240);
         doc.setLineWidth(0.3);
-        doc.line(15, startY + 2, 195, startY + 2);
+        doc.line(15, curY + 2, 195, curY + 2);
 
-        let curY = startY + 10;
+        curY += 10;
         doc.setFontSize(10);
         rows.forEach(([label, val]) => {
+            curY = ensureSpace(curY, 10);
             doc.setTextColor(100, 116, 139);
             doc.setFont('helvetica', 'normal');
-            doc.text(label, 15, curY);
+            doc.text(pdfSafe(label, ''), 15, curY);
             doc.setTextColor(15, 23, 42);
             doc.setFont('helvetica', 'bold');
-            const wrapped = doc.splitTextToSize(String(val || '—'), 128);
-            doc.text(wrapped, 65, curY);
+            const wrapped = doc.splitTextToSize(pdfSafe(val), 126);
+            doc.text(wrapped, 67, curY);
             curY += Math.max(1, wrapped.length) * 5 + 2;
         });
         doc.setFont('helvetica', 'normal');
-        return curY + 5;
+        return curY + 4;
     };
 
-    let y = drawSection('Contestant Details', [
+    const contestantRows = [
         ['Full Name', reg.contestant_name],
-        ['Date of Birth', formatDate(reg.dob) || '—'],
-        ['Gender', reg.gender || '—'],
-        ['Grade', grade],
-        ['School', reg.school_name || '—'],
-    ], 75);
+        ['Grade / Class', grade],
+    ];
+    if (reg.dob) {
+        contestantRows.push(['Date of Birth', formatDate(reg.dob)]);
+    }
+    contestantRows.push(
+        ['Gender', reg.gender || 'N/A'],
+        ['School', reg.school_name || 'N/A'],
+    );
+
+    let y = drawSection('Contestant Details', contestantRows, 74);
 
     y = drawSection('Guardian Details', [
         ['Name', reg.guardian_name],
-        ['Phone', formatPhoneDisplay(reg.guardian_phone) || '—'],
-        ['Email', reg.guardian_email || '—'],
-        ['Address', reg.address || '—'],
+        ['Phone', formatPhoneDisplay(reg.guardian_phone) || 'N/A'],
+        ['Email', reg.guardian_email || 'N/A'],
+        ['Address', reg.address || 'N/A'],
     ], y);
 
     const compRows = [
-        ['Competition', comp.name || '—'],
+        ['Competition', comp.name || 'N/A'],
     ];
-    if (reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1) || comp.has_stages) {
-        compRows.push(['Stage', reg.stage?.name || `Stage ${reg.stage_number || 1}`]);
+    if (showStage) {
+        compRows.push(['Stage', stageName]);
+    }
+    if (reg.parent_reg_number) {
+        compRows.push(['Previous Stage ID', reg.parent_reg_number]);
     }
     compRows.push(
-        ['Event Date', formatDate(comp.event_date) || '—'],
-        ['Venue', comp.venue || '—'],
-        ['Fee', 'GHS ' + (reg.stage?.fee_amount ?? comp.fee_amount ?? 0)],
+        ['Event Date', formatDate(comp.event_date) || 'TBA'],
+        ['Venue', comp.venue || 'TBA'],
+        ['Fee', 'GHS ' + displayFee],
     );
     if (reg.qualification_status && reg.qualification_status !== 'not_reviewed') {
-        compRows.push(['Advancement', getQualificationStatusMeta(reg.qualification_status).label]);
+        compRows.push(['Stage Result', getQualificationStatusMeta(reg.qualification_status).label]);
     }
 
-    y = drawSection('Competition', compRows, y);
+    y = drawSection('Competition & Stage', compRows, y);
 
-    if (comp.fee_note) {
-        y -= 2;
+    const effectiveFeeNote = reg.stage?.fee_note || comp.fee_note;
+    if (effectiveFeeNote) {
         doc.setFontSize(9);
-        const noteLines = doc.splitTextToSize(String(comp.fee_note), 170);
+        const noteLines = doc.splitTextToSize(pdfSafe(effectiveFeeNote, ''), 170);
         const boxHeight = Math.max(14, 10 + noteLines.length * 4.5);
+        y = ensureSpace(y, boxHeight + 6);
         doc.setFillColor(255, 251, 235);
         doc.setDrawColor(245, 158, 11);
         doc.roundedRect(15, y, 180, boxHeight, 2, 2, 'FD');
@@ -625,22 +627,33 @@ function generateRegistrationPdf(reg) {
         doc.text('PAYMENT NOTE', 20, y + 5.5);
         doc.setFont('helvetica', 'normal');
         doc.text(noteLines, 20, y + 10.5);
-        y += boxHeight + 5;
+        y += boxHeight + 6;
     }
 
     if (reg.review_notes) {
-        doc.setTextColor(100, 116, 139);
         doc.setFontSize(9);
-        const revLines = doc.splitTextToSize('Review note: ' + String(reg.review_notes), 180);
-        doc.text(revLines, 15, Math.min(y + 4, 265));
+        const revLines = doc.splitTextToSize('Review note: ' + pdfSafe(reg.review_notes, ''), 180);
+        y = ensureSpace(y, revLines.length * 4.5 + 6);
+        doc.setTextColor(100, 116, 139);
+        doc.text(revLines, 15, y);
     }
 
-    doc.setDrawColor(226, 232, 240);
-    doc.line(15, 275, 195, 275);
-    doc.setTextColor(100, 116, 139);
-    doc.setFontSize(8);
-    doc.text('Generated ' + formatDateTime(new Date()), 15, 282);
-    doc.text('Present this slip at the venue', 195, 282, { align: 'right' });
+    const totalPages = doc.getNumberOfPages();
+    for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setDrawColor(226, 232, 240);
+        doc.line(15, 275, 195, 275);
+        doc.setTextColor(100, 116, 139);
+        doc.setFontSize(8);
+        doc.text('Generated ' + pdfSafe(formatDateTime(new Date()), ''), 15, 282);
+        doc.text(`Present this slip at the venue (Page ${p}/${totalPages})`, 195, 282, { align: 'right' });
+    }
 
-    doc.save(`registration-${regNo}.pdf`);
+    const filename = `registration-${regNo}.pdf`;
+    try {
+        doc.save(filename);
+    } catch {
+        const blobUrl = doc.output('bloburl');
+        window.open(blobUrl, '_blank');
+    }
 }

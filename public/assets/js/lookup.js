@@ -59,27 +59,27 @@ document.getElementById('lookupForm').addEventListener('submit', async (e) => {
 function renderResult(reg) {
   const comp = reg.competition || {};
   const statusMeta = getRegistrationStatusMeta(reg.status);
-    const qualMeta = getQualificationStatusMeta(reg.qualification_status);
-    const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
-    const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
-    const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
+  const qualMeta = getQualificationStatusMeta(reg.qualification_status);
+  const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
+  const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
+  const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
 
-    let stageCallout = '';
-    if (reg.is_eliminated || reg.qualification_status === 'not_qualified') {
-        stageCallout = `
+  let stageCallout = '';
+  if (reg.is_eliminated || reg.qualification_status === 'not_qualified') {
+    stageCallout = `
           <div class="sb-alert sb-alert-danger mb-3">
             <i class="bi bi-shield-x me-2"></i>
             <strong>Registration ID Deactivated for Further Stages:</strong> This contestant did not qualify to advance. This Registration ID can no longer be used for subsequent stages of this competition.
           </div>`;
-    } else if (reg.qualification_status === 'qualified' && reg.next_stage) {
-        if (reg.next_stage.already_registered) {
-            stageCallout = `
+  } else if (reg.qualification_status === 'qualified' && reg.next_stage) {
+    if (reg.next_stage.already_registered) {
+      stageCallout = `
               <div class="sb-alert sb-alert-info mb-3">
                 <i class="bi bi-check-circle me-2"></i>
                 Already registered for <strong>${escapeHtml(reg.next_stage.name)}</strong>.
               </div>`;
-        } else if (reg.next_stage_pass) {
-            stageCallout = `
+    } else if (reg.next_stage_pass) {
+      stageCallout = `
               <div class="sb-alert sb-alert-success mb-3">
                 <i class="bi bi-award-fill me-2"></i>
                 <strong>Qualified for ${escapeHtml(reg.next_stage.name)}!</strong> Entry Fee: <strong>GHS ${escapeHtml(reg.next_stage.fee_amount ?? 0)}</strong>. Click below to register for the next stage.
@@ -87,8 +87,41 @@ function renderResult(reg) {
               <a href="register.html?pass=${encodeURIComponent(reg.next_stage_pass)}" class="btn btn-honey btn-lg w-100 mb-2">
                 Register for ${escapeHtml(reg.next_stage.name)} <i class="bi bi-arrow-right ms-1"></i>
               </a>`;
-        }
     }
+  }
+
+    const historyList = Array.isArray(reg.stage_history) ? reg.stage_history : [];
+    const stageTrackerHtml = historyList.length > 0 && (comp.has_stages || historyList.length > 1) ? `
+      <div class="mb-4 pt-3 border-top">
+        <div class="small fw-bold text-uppercase text-purple mb-2" style="letter-spacing:.06em;">
+          <i class="bi bi-layers me-1"></i>Stage Progress &amp; Slips
+        </div>
+        <div class="d-grid gap-2">
+          ${historyList.map(h => {
+              const isCur = String(h.reg_number) === String(reg.reg_number);
+              const hStatus = getRegistrationStatusMeta(h.status);
+              const hQual = h.qualification_status && h.qualification_status !== 'not_reviewed'
+                  ? `<span class="${getQualificationStatusMeta(h.qualification_status).badgeClass}">${getQualificationStatusMeta(h.qualification_status).label}</span>`
+                  : '';
+              return `
+                <div class="stage-track-item ${isCur ? 'is-current' : ''}">
+                  <div>
+                    <div class="fw-bold small">${escapeHtml(h.stage_name)} <span class="text-muted-sb fw-normal">(${escapeHtml(h.reg_number)})</span></div>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                      <span class="${hStatus.badgeClass}">${hStatus.label}</span>
+                      ${hQual}
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="small fw-semibold text-ink">GHS ${escapeHtml(h.fee_amount ?? 0)}</span>
+                    ${isCur
+                        ? '<span class="badge-inactive">Viewing</span>'
+                        : `<button type="button" class="btn btn-outline-navy btn-sm" data-switch-reg="${escapeHtml(h.reg_number)}">View &amp; PDF</button>`}
+                  </div>
+                </div>`;
+          }).join('')}
+        </div>
+      </div>` : '';
 
   const el = document.getElementById('result');
   el.classList.remove('d-none');
@@ -120,9 +153,10 @@ function renderResult(reg) {
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Guardian</div><strong>${escapeHtml(reg.guardian_name)}</strong></div>
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Submitted</div><strong>${escapeHtml(formatDate(reg.created_at) || '—')}</strong></div>
       </div>
+      ${stageTrackerHtml}
       ${reg.review_notes ? `<div class="sb-alert sb-alert-info mb-3"><strong>Review note:</strong> ${escapeHtml(reg.review_notes)}</div>` : ''}
       ${stageCallout}
-      ${reg.is_eliminated ? '' : '<button type="button" class="btn btn-outline-navy btn-lg w-100" id="dlBtn"><i class="bi bi-download me-2"></i>Download PDF Slip</button>'}
+      <button type="button" class="btn btn-navy btn-lg w-100" id="dlBtn"><i class="bi bi-download me-2"></i>Download Registration Slip (PDF)</button>
       <button type="button" class="btn btn-ghost border w-100 mt-2" id="newSearchBtn"><i class="bi bi-arrow-repeat me-1"></i> New Search</button>
     </div>`;
 
@@ -130,6 +164,18 @@ function renderResult(reg) {
         copyText(reg.reg_number, 'Registration number copied');
     });
     document.getElementById('dlBtn')?.addEventListener('click', () => generateRegistrationPdf(reg));
+    el.querySelectorAll('button[data-switch-reg]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            setBtnLoading(btn, true, 'Loading…');
+            try {
+                const { registration: nextReg } = await verifyRegistrationLookup(btn.dataset.switchReg, reg.guardian_phone);
+                renderResult(nextReg);
+            } catch (err) {
+                showToast(err.message, 'danger');
+                setBtnLoading(btn, false);
+            }
+        });
+    });
     document.getElementById('newSearchBtn').addEventListener('click', () => {
         el.classList.add('d-none');
         el.innerHTML = '';

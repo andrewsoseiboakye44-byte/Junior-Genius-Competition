@@ -19,13 +19,19 @@
 <body class="admin-body auth-checking">
     <div class="admin-main">
         <div class="admin-content">
-            <div class="admin-page-header">
-                <div>
-                    <h3>Settings</h3>
-                    <p class="text-muted-sb small mb-0">Manage mNotify SMS gateway credentials and automated
-                        notification templates</p>
+            <div class="sb-page-banner">
+                <div class="sb-page-banner-row">
+                    <div>
+                        <span class="sb-page-banner-eyebrow">
+                            <i class="bi bi-gear"></i> Gateway Configuration
+                        </span>
+                        <h2>Settings</h2>
+                        <p class="sb-page-banner-sub">Manage mNotify SMS gateway credentials and automated notification templates</p>
+                    </div>
+                    <div class="sb-page-banner-actions">
+                        <span id="gatewayStatusBadge" class="badge-inactive">Checking status…</span>
+                    </div>
                 </div>
-                <span id="gatewayStatusBadge" class="badge-inactive">Checking status…</span>
             </div>
 
             <div class="row g-4 align-items-start">
@@ -323,7 +329,7 @@
                         }
                     } else if (rpcData.mode === 'pg_net_async' && rpcData.log_id) {
                         await new Promise(r => setTimeout(r, 1800));
-                        try { await sb.rpc('admin_sync_sms_logs'); } catch {}
+                        try { await sb.rpc('admin_sync_sms_logs'); } catch { }
                         const { data: logRow } = await sb.from('sms_logs')
                             .select('status, error_message, provider_response')
                             .eq('id', rpcData.log_id)

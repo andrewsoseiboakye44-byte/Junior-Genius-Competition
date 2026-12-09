@@ -154,12 +154,12 @@ function renderStagesOverview(comp, stages) {
       ${hasMulti ? `
         <div class="row g-2 mb-3">
           ${stages.map(st => {
-              const stWin = getStageWindowState(comp, st);
-              const badge = stWin.open
-                  ? '<span class="badge-open">Open</span>'
-                  : (stWin.state === 'scheduled' ? '<span class="badge-scheduled">Upcoming</span>'
-                      : (stWin.state === 'closed' ? '<span class="badge-closed">Closed</span>' : '<span class="badge-inactive">Locked</span>'));
-              return `
+        const stWin = getStageWindowState(comp, st);
+        const badge = stWin.open
+            ? '<span class="badge-open">Open</span>'
+            : (stWin.state === 'scheduled' ? '<span class="badge-scheduled">Upcoming</span>'
+                : (stWin.state === 'closed' ? '<span class="badge-closed">Closed</span>' : '<span class="badge-inactive">Locked</span>'));
+        return `
                 <div class="col-md-${stages.length >= 3 ? '4' : '6'}">
                   <div class="p-3 rounded border h-100" style="background:#faf9fd;">
                     <div class="d-flex justify-content-between align-items-center mb-1">
@@ -172,7 +172,7 @@ function renderStagesOverview(comp, stages) {
                     ${st.rules ? `<div class="small text-muted-sb mt-1 pt-1 border-top">${escapeHtml(st.rules)}</div>` : ''}
                   </div>
                 </div>`;
-          }).join('')}
+    }).join('')}
         </div>` : ''}
       ${rulesText ? `<div class="sb-alert sb-alert-info mb-0 small"><strong><i class="bi bi-journal-check me-1"></i>Rules:</strong> <span style="white-space:pre-line;">${escapeHtml(rulesText)}</span></div>` : ''}
     `;
@@ -709,9 +709,10 @@ async function submitForm(e) {
         sessionStorage.setItem('sb_reg', JSON.stringify({
             reg_number: res.reg_number,
             phone: res.phone,
+            registration: res.registration || null,
         }));
 
-        location.href = 'success.html';
+        location.href = `success.html?reg=${encodeURIComponent(res.reg_number)}`;
     } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.remove('d-none');

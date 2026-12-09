@@ -37,15 +37,17 @@
         <!-- Main content -->
         <div id="mainWrap" class="d-none">
 
-            <div class="register-header-card">
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div class="sb-page-banner">
+                <div class="sb-page-banner-row">
                     <div>
-                        <span id="compStatusPill" class="badge-open mb-2">Open</span>
-                        <h1 class="mb-2" id="compTitle">Loading…</h1>
+                        <span id="compStatusPill" class="sb-page-banner-eyebrow">Open</span>
+                        <h1 id="compTitle">Loading…</h1>
                     </div>
-                    <button type="button" class="btn btn-honey btn-sm d-lg-none d-none" id="mobileFlyerBtn">
-                        <i class="bi bi-image me-1"></i>View Flyer
-                    </button>
+                    <div class="sb-page-banner-actions">
+                        <button type="button" class="btn btn-honey btn-sm d-lg-none d-none" id="mobileFlyerBtn">
+                            <i class="bi bi-image me-1"></i>View Flyer
+                        </button>
+                    </div>
                 </div>
                 <div class="comp-meta-pills" id="compMeta"></div>
             </div>
@@ -73,12 +75,12 @@
                     <div class="sb-card sb-card-lg sb-card-accent" id="step1">
 
                         <!-- Stage 1 vs Stage 2+ Mode Toggle (visible when Stage 2+ is active) -->
-                        <div id="entryModeTabs" class="btn-group w-100 mb-4 d-none" role="group" aria-label="Registration stage mode">
+                        <div id="entryModeTabs" class="mode-switch-tabs w-100 mb-4 d-none" role="group" aria-label="Registration stage mode">
                             <button type="button" class="btn btn-navy active" id="tabStage1">
                                 <i class="bi bi-person-plus me-1"></i>Stage 1 — New Entry
                             </button>
                             <button type="button" class="btn btn-outline-navy" id="tabStageNext">
-                                <i class="bi bi-award me-1"></i>Qualified for Next Stage
+                                <i class="bi bi-award me-1"></i>Next Stage Pass
                             </button>
                         </div>
 
@@ -100,7 +102,8 @@
                                         <div class="small text-muted-sb mt-1" id="dobHint"></div>
                                     </div>
                                     <div class="col-md-6" id="gradeSelectWrap">
-                                        <label class="form-label" for="checkGrade" id="checkGradeLabel">Current Grade *</label>
+                                        <label class="form-label" for="checkGrade" id="checkGradeLabel">Current Grade
+                                            *</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
                                             <select id="checkGrade" class="form-select">
@@ -110,10 +113,12 @@
                                         <div class="small text-muted-sb mt-1" id="checkGradeHint"></div>
                                     </div>
                                     <div class="col-md-6 d-none" id="gradeTextWrap">
-                                        <label class="form-label" for="checkGradeText">Current Grade / Class (optional)</label>
+                                        <label class="form-label" for="checkGradeText">Current Grade / Class
+                                            (optional)</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
-                                            <input type="text" id="checkGradeText" class="form-control" placeholder="e.g. Grade 4 or Basic 5">
+                                            <input type="text" id="checkGradeText" class="form-control"
+                                                placeholder="e.g. Grade 4 or Basic 5">
                                         </div>
                                     </div>
                                 </div>
@@ -128,7 +133,8 @@
                         <div id="advancementWrap" class="d-none">
                             <h4 class="mb-1">Step 1 — Verify Stage Qualification</h4>
                             <p class="text-muted-sb mb-3">
-                                Enter the Registration ID and Guardian Phone from the previous stage. Only contestants marked <strong>Qualified</strong> can register &amp; pay for the next stage.
+                                Enter the Registration ID and Guardian Phone from the previous stage. Only contestants
+                                marked <strong>Qualified</strong> can register &amp; pay for the next stage.
                             </p>
                             <form id="advancementForm" novalidate>
                                 <div class="row g-3">
@@ -138,17 +144,20 @@
                                         <div class="small text-muted-sb mt-1" id="advStageFeeHint"></div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label" for="advRegNo">Previous Stage Registration ID *</label>
+                                        <label class="form-label" for="advRegNo">Previous Stage Registration ID
+                                            *</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
-                                            <input type="text" id="advRegNo" class="form-control text-uppercase" placeholder="e.g. JG26-8K4M9P2X" required>
+                                            <input type="text" id="advRegNo" class="form-control text-uppercase"
+                                                placeholder="e.g. JG26-8K4M9P2X" required>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label" for="advPhone">Guardian Phone *</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                                            <input type="tel" id="advPhone" class="form-control" placeholder="0XX XXX XXXX" required>
+                                            <input type="tel" id="advPhone" class="form-control"
+                                                placeholder="0XX XXX XXXX" required>
                                         </div>
                                     </div>
                                 </div>
@@ -247,7 +256,8 @@
                             <div class="form-check mt-4">
                                 <input class="form-check-input" type="checkbox" id="consent" required>
                                 <label class="form-check-label" for="consent">
-                                    I confirm the information is accurate and agree to the competition stage rules &amp; fee requirements.
+                                    I confirm the information is accurate and agree to the competition stage rules &amp;
+                                    fee requirements.
                                 </label>
                             </div>
 
@@ -294,7 +304,8 @@
                         </li>
                         <li class="d-flex gap-2">
                             <i class="bi bi-cash-coin text-honey flex-shrink-0 mt-1"></i>
-                            <span>Only contestants who qualify for the next stage can use their Registration ID to advance.</span>
+                            <span>Only contestants who qualify for the next stage can use their Registration ID to
+                                advance.</span>
                         </li>
                     </ul>
                     <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">

@@ -240,7 +240,7 @@ function showSchemaUpgradeNotice(detail = '') {
         Open <strong>Supabase Dashboard → SQL Editor</strong> and run <code>supabase/UPGRADE_DATABASE.sql</code> (or migrations <code>002</code> &amp; <code>003</code>) once, then refresh.
         ${detail ? `<div class="mt-1 text-muted-sb"><code>${escapeHtml(detail)}</code></div>` : ''}
       </div>`;
-    const header = host.querySelector('.admin-page-header, .admin-hero-banner');
+    const header = host.querySelector('.sb-page-banner, .admin-page-header, .admin-hero-banner');
     if (header) header.insertAdjacentElement('afterend', div);
     else host.prepend(div);
 }

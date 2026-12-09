@@ -18,22 +18,27 @@
     <div class="admin-main">
         <div class="admin-content">
 
-            <div class="admin-page-header">
-                <div>
-                    <h3>Registrations</h3>
-                    <p class="text-muted-sb small mb-0">Filter by stage &amp; grade, sort by Registration ID, approve entries, and advance qualifiers</p>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="small text-muted-sb me-1" id="resultCount"></span>
-                    <button type="button" class="btn btn-outline-navy btn-sm d-none" id="finalizeStageBtn" title="Mark remaining unreviewed contestants in this stage as Not Qualified">
-                        <i class="bi bi-shield-lock me-1"></i>Close Stage Eliminations
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-sm border" id="refreshBtn" title="Refresh list">
-                        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-                    </button>
-                    <button type="button" class="btn btn-outline-navy btn-sm" id="exportCsvBtn">
-                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
-                    </button>
+            <div class="sb-page-banner">
+                <div class="sb-page-banner-row">
+                    <div>
+                        <span class="sb-page-banner-eyebrow">
+                            <i class="bi bi-people-fill"></i> Roster &amp; Advancement
+                        </span>
+                        <h2>Registrations</h2>
+                        <p class="sb-page-banner-sub">Filter by stage &amp; grade, sort by Registration ID, approve entries, and advance qualifiers</p>
+                    </div>
+                    <div class="sb-page-banner-actions">
+                        <span class="comp-meta-pill" id="resultCount">0 total</span>
+                        <button type="button" class="btn btn-outline-light btn-sm d-none" id="finalizeStageBtn" title="Mark remaining unreviewed contestants in this stage as Not Qualified">
+                            <i class="bi bi-shield-lock me-1"></i>Close Stage Eliminations
+                        </button>
+                        <button type="button" class="btn btn-outline-light btn-sm" id="refreshBtn" title="Refresh list">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                        </button>
+                        <button type="button" class="btn btn-honey btn-sm" id="exportCsvBtn">
+                            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
+                        </button>
+                    </div>
                 </div>
             </div>
 

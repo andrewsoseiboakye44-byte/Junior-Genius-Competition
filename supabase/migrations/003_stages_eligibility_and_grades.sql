@@ -524,6 +524,7 @@ DECLARE
     v_tpl RECORD;
     v_msg TEXT;
     v_sms JSONB := NULL;
+    v_reg_payload JSONB := NULL;
 BEGIN
     IF p_competition_id IS NULL OR v_contestant = '' OR v_guardian = '' THEN
         RAISE EXCEPTION 'Please fill in all required registration fields.' USING ERRCODE = '22023';
@@ -762,13 +763,20 @@ BEGIN
         );
     END IF;
 
+    BEGIN
+        v_reg_payload := (public.verify_registration(v_inserted.reg_number, v_inserted.guardian_phone))->'registration';
+    EXCEPTION WHEN OTHERS THEN
+        v_reg_payload := NULL;
+    END;
+
     RETURN jsonb_build_object(
         'reg_number', v_inserted.reg_number,
         'phone', v_inserted.guardian_phone,
         'stage_number', v_target_stage,
         'stage_name', v_effective_stage_name,
         'fee_amount', v_effective_fee,
-        'sms', v_sms
+        'sms', v_sms,
+        'registration', v_reg_payload
     );
 EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'This contestant is already registered for this stage with that phone number.' USING ERRCODE = '23505';
@@ -790,7 +798,9 @@ AS $$
 DECLARE
     v_reg_no TEXT := upper(trim(COALESCE(p_reg_number, '')));
     v_phone TEXT := public.normalize_ghana_phone(p_phone);
+    v_matched_id UUID;
     v_result JSONB;
+    v_history JSONB := '[]'::jsonb;
 BEGIN
     IF v_reg_no = '' THEN
         RAISE EXCEPTION 'Please enter your registration number.' USING ERRCODE = '22023';
@@ -799,6 +809,54 @@ BEGIN
     IF v_phone IS NULL THEN
         RAISE EXCEPTION 'Please enter a valid guardian phone number.' USING ERRCODE = '22023';
     END IF;
+
+    SELECT r.id INTO v_matched_id
+    FROM public.registrations r
+    WHERE upper(trim(r.reg_number)) = v_reg_no
+      AND r.guardian_phone = v_phone
+    LIMIT 1;
+
+    IF v_matched_id IS NULL THEN
+        RAISE EXCEPTION 'No registration found matching that registration number and phone number.' USING ERRCODE = 'P0002';
+    END IF;
+
+    WITH RECURSIVE up_chain AS (
+        SELECT id, parent_registration_id
+        FROM public.registrations
+        WHERE id = v_matched_id
+        UNION ALL
+        SELECT p.id, p.parent_registration_id
+        FROM public.registrations p
+        JOIN up_chain u ON u.parent_registration_id = p.id
+    ),
+    root_row AS (
+        SELECT id FROM up_chain WHERE parent_registration_id IS NULL LIMIT 1
+    ),
+    down_chain AS (
+        SELECT reg.* FROM public.registrations reg, root_row WHERE reg.id = root_row.id
+        UNION ALL
+        SELECT c.* FROM public.registrations c
+        JOIN down_chain d ON c.parent_registration_id = d.id
+    )
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'id', d.id,
+        'reg_number', d.reg_number,
+        'stage_number', d.stage_number,
+        'stage_name', COALESCE(cs.name, 'Stage ' || d.stage_number::TEXT),
+        'fee_amount', COALESCE(cs.fee_amount, c.fee_amount),
+        'event_date', COALESCE(cs.event_date, c.event_date),
+        'venue', COALESCE(NULLIF(cs.venue, ''), c.venue),
+        'status', d.status,
+        'qualification_status', d.qualification_status,
+        'next_stage_pass', CASE WHEN d.qualification_status = 'qualified' THEN d.next_stage_pass ELSE NULL END,
+        'created_at', d.created_at
+    ) ORDER BY d.stage_number ASC, d.created_at ASC), '[]'::jsonb)
+    INTO v_history
+    FROM down_chain d
+    JOIN public.competitions c ON c.id = d.competition_id
+    LEFT JOIN public.competition_stages cs
+        ON (d.stage_id IS NOT NULL AND cs.id = d.stage_id)
+        OR (d.stage_id IS NULL AND cs.competition_id = d.competition_id AND cs.stage_number = d.stage_number);
 
     SELECT jsonb_build_object(
         'id', r.id,
@@ -816,9 +874,11 @@ BEGIN
         'review_notes', r.review_notes,
         'stage_id', r.stage_id,
         'stage_number', r.stage_number,
+        'parent_reg_number', pr.reg_number,
         'qualification_status', r.qualification_status,
         'is_eliminated', (r.status = 'rejected' OR r.qualification_status = 'not_qualified'),
         'next_stage_pass', CASE WHEN r.qualification_status = 'qualified' THEN r.next_stage_pass ELSE NULL END,
+        'stage_history', v_history,
         'created_at', r.created_at,
         'competition', jsonb_build_object(
             'id', c.id,
@@ -863,17 +923,14 @@ BEGIN
     ) INTO v_result
     FROM public.registrations r
     JOIN public.competitions c ON c.id = r.competition_id
-    LEFT JOIN public.competition_stages cs ON cs.id = r.stage_id
+    LEFT JOIN public.registrations pr ON pr.id = r.parent_registration_id
+    LEFT JOIN public.competition_stages cs
+        ON (r.stage_id IS NOT NULL AND cs.id = r.stage_id)
+        OR (r.stage_id IS NULL AND cs.competition_id = r.competition_id AND cs.stage_number = r.stage_number)
     LEFT JOIN public.competition_stages ns
         ON ns.competition_id = r.competition_id AND ns.stage_number = r.stage_number + 1
     LEFT JOIN public.grade_levels g ON g.id = r.grade_id
-    WHERE upper(trim(r.reg_number)) = v_reg_no
-      AND r.guardian_phone = v_phone
-    LIMIT 1;
-
-    IF v_result IS NULL THEN
-        RAISE EXCEPTION 'No registration found matching that registration number and phone number.' USING ERRCODE = 'P0002';
-    END IF;
+    WHERE r.id = v_matched_id;
 
     RETURN jsonb_build_object('registration', v_result);
 END;

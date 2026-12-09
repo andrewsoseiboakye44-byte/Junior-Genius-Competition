@@ -6,32 +6,48 @@
 renderPublicNav('');
 renderSiteFooter();
 
+let currentReg = null;
+let listenersBound = false;
+
 (async function init() {
   const saved = sessionStorage.getItem('sb_reg');
+  const params = new URLSearchParams(location.search);
+  const urlReg = String(params.get('reg') || '').trim().toUpperCase();
 
-  if (!saved) {
-    location.href = 'lookup.html';
-    return;
+  let parsed = null;
+  if (saved) {
+    try {
+      parsed = JSON.parse(saved);
+    } catch {
+      sessionStorage.removeItem('sb_reg');
+    }
   }
 
-  let parsed;
-  try {
-    parsed = JSON.parse(saved);
-  } catch {
-    sessionStorage.removeItem('sb_reg');
-    location.href = 'lookup.html';
-    return;
-  }
+  const reg_number = parsed?.reg_number || urlReg;
+  const phone = parsed?.phone || '';
 
-  const { reg_number, phone } = parsed || {};
   if (!reg_number || !phone) {
     location.href = 'lookup.html';
+    return;
+  }
+
+  if (parsed?.registration && parsed.registration.reg_number === reg_number) {
+    document.getElementById('loading').classList.add('d-none');
+    render(parsed.registration);
+    try {
+      const { registration } = await verifyRegistrationLookup(reg_number, phone);
+      if (registration) {
+        sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone, registration }));
+        render(registration);
+      }
+    } catch {}
     return;
   }
 
   try {
     const { registration } = await verifyRegistrationLookup(reg_number, phone);
     document.getElementById('loading').classList.add('d-none');
+    sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone, registration }));
     render(registration);
   } catch (err) {
     document.getElementById('loading').classList.add('d-none');
@@ -42,6 +58,7 @@ renderSiteFooter();
 })();
 
 function render(reg) {
+  currentReg = reg;
   document.getElementById('content').classList.remove('d-none');
   document.getElementById('regNo').textContent = reg.reg_number;
 
@@ -78,9 +95,9 @@ function render(reg) {
   });
 
   const comp = reg.competition || {};
-    const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
-    const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
-    const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
+  const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
+  const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
+  const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
 
   document.getElementById('summary').innerHTML = `
     <div class="col-12 col-sm-6">
@@ -122,11 +139,16 @@ function render(reg) {
     </div>
   `;
 
-  document.getElementById('downloadBtn').addEventListener('click', () => {
-    generateRegistrationPdf(reg);
-  });
-
-  document.getElementById('anotherBtn').addEventListener('click', () => {
-    sessionStorage.removeItem('sb_reg');
-  });
+  if (!listenersBound) {
+    listenersBound = true;
+    document.getElementById('copyRegBtn')?.addEventListener('click', () => {
+      if (currentReg) copyText(currentReg.reg_number, 'Registration number copied');
+    });
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      if (currentReg) generateRegistrationPdf(currentReg);
+    });
+    document.getElementById('anotherBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('sb_reg');
+    });
+  }
 }
