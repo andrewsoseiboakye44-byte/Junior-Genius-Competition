@@ -1,5 +1,7 @@
 /* ============================================================
    register.js — Registration flow (register.html)
+   Supports Grade-only (hides Age), Age-only (hides Grade),
+   Grade & Age, Open, and multi-stage Qualified Advancement.
    Depends on: config.js, utils.js
    ============================================================ */
 
@@ -7,13 +9,19 @@ renderPublicNav('register.html');
 renderSiteFooter();
 
 let competition = null;
-let legacyGrades = [];
-let gradeMode = 'open'; // 'manual' | 'legacy' | 'open'
+let allGrades = [];
+let eligMode = 'open'; // 'grade' | 'age' | 'grade_and_age' | 'open'
+let manualGrades = [];
 let eligible = false;
+let isAdvancementMode = false;
+let verifiedPassState = null;
 
 (async function init() {
     const loadingEl = document.getElementById('loading');
     const closedEl = document.getElementById('closedMsg');
+    const params = new URLSearchParams(location.search);
+    const passParam = String(params.get('pass') || '').trim().toUpperCase();
+    const stageParam = Number(params.get('stage') || 0);
 
     if (!sb) {
         loadingEl.classList.add('d-none');
@@ -37,110 +45,74 @@ let eligible = false;
         return;
     }
 
-    const win = getCompetitionWindowState(comp);
+    competition = comp;
+    eligMode = getCompetitionMode(comp);
+    manualGrades = Array.isArray(comp.eligible_grades)
+        ? comp.eligible_grades.map(g => String(g).trim()).filter(Boolean)
+        : [];
 
-    if (!win.open) {
+    const stages = getStageList(comp);
+    const stage1 = stages.find(s => Number(s.stage_number) === 1) || stages[0];
+    const stage1Win = comp.has_stages
+        ? getStageWindowState(comp, stage1)
+        : getCompetitionWindowState(comp);
+    const advStages = comp.has_stages
+        ? stages.filter(s => Number(s.stage_number) >= 2 && getStageWindowState(comp, s).open)
+        : [];
+
+    const allowStage1 = stage1Win.open;
+    const allowAdvStages = advStages.length > 0 || Boolean(passParam);
+
+    if (!allowStage1 && !allowAdvStages) {
         loadingEl.classList.add('d-none');
-        closedEl.innerHTML = win.state === 'scheduled'
-            ? `<i class="bi bi-clock me-2"></i><strong>Registration hasn't opened yet.</strong> Opens on ${escapeHtml(formatDateTime(comp.registration_opens_at))}.`
-            : `<i class="bi bi-x-circle me-2"></i><strong>Registration has closed.</strong> Deadline was ${escapeHtml(formatDateTime(comp.registration_closes_at))}.`;
+        const opensAt = stage1?.registration_opens_at || comp.registration_opens_at;
+        const closesAt = stage1?.registration_closes_at || comp.registration_closes_at;
+        closedEl.innerHTML = stage1Win.state === 'scheduled'
+            ? `<i class="bi bi-clock me-2"></i><strong>Registration hasn't opened yet.</strong> Opens on ${escapeHtml(formatDateTime(opensAt))}.`
+            : `<i class="bi bi-x-circle me-2"></i><strong>Registration has closed.</strong> Deadline was ${escapeHtml(formatDateTime(closesAt))}.`;
         closedEl.classList.remove('d-none');
         return;
     }
 
-    competition = comp;
-    const manualGrades = Array.isArray(comp.eligible_grades)
-        ? comp.eligible_grades.map(g => String(g).trim()).filter(Boolean)
-        : [];
-
-    if (manualGrades.length > 0) {
-        gradeMode = 'manual';
-    } else if (comp.min_grade || comp.max_grade) {
-        gradeMode = 'legacy';
-        const { data: g, error: gradeErr } = await sb.from('grade_levels')
-            .select('*').eq('is_active', true).order('sort_order');
-        if (gradeErr) {
-            loadingEl.classList.add('d-none');
-            closedEl.innerHTML = `<i class="bi bi-exclamation-circle me-2"></i><strong>Unable to load grade levels.</strong> ${escapeHtml(gradeErr.message)}`;
-            closedEl.classList.remove('d-none');
-            return;
-        }
-        legacyGrades = g || [];
-    } else {
-        gradeMode = 'open';
-    }
+    const { data: gradeRows } = await sb.from('grade_levels')
+        .select('*').eq('is_active', true).order('sort_order');
+    allGrades = gradeRows || [];
 
     loadingEl.classList.add('d-none');
     document.getElementById('mainWrap').classList.remove('d-none');
-    document.getElementById('compStatusPill').textContent = 'Registration Open';
+
+    document.getElementById('compStatusPill').textContent = allowStage1
+        ? (comp.has_stages && stage1 ? `${stage1.name} Open` : 'Registration Open')
+        : `${advStages[0]?.name || 'Next Stage'} Open`;
     document.getElementById('compTitle').textContent = comp.name;
 
+    const effectiveDate = stage1?.event_date || comp.event_date;
+    const effectiveVenue = stage1?.venue || comp.venue;
+    const effectiveFee = stage1 ? (stage1.fee_amount ?? comp.fee_amount ?? 0) : (comp.fee_amount ?? 0);
+    const effectiveFeeNote = stage1?.fee_note || comp.fee_note;
+    const effectiveCloses = stage1?.registration_closes_at || comp.registration_closes_at;
+
     const metaPills = [
-        `<span class="comp-meta-pill"><i class="bi bi-calendar-event"></i>${escapeHtml(formatDate(comp.event_date))}</span>`,
-        comp.venue ? `<span class="comp-meta-pill"><i class="bi bi-geo-alt"></i>${escapeHtml(comp.venue)}</span>` : '',
-        `<span class="comp-meta-pill"><i class="bi bi-cash-coin"></i>Fee: GHS ${escapeHtml(comp.fee_amount ?? 0)}${comp.fee_note ? ` (${escapeHtml(comp.fee_note)})` : ''}</span>`,
-        `<span class="comp-meta-pill"><i class="bi bi-clock"></i>Closes ${escapeHtml(formatDateTime(comp.registration_closes_at))}</span>`,
+        `<span class="comp-meta-pill"><i class="bi bi-calendar-event"></i>${escapeHtml(formatDate(effectiveDate))}</span>`,
+        effectiveVenue ? `<span class="comp-meta-pill"><i class="bi bi-geo-alt"></i>${escapeHtml(effectiveVenue)}</span>` : '',
+        `<span class="comp-meta-pill"><i class="bi bi-cash-coin"></i>${comp.has_stages ? 'Stage 1 ' : ''}Fee: GHS ${escapeHtml(effectiveFee)}${effectiveFeeNote ? ` (${escapeHtml(effectiveFeeNote)})` : ''}</span>`,
+        `<span class="comp-meta-pill"><i class="bi bi-clock"></i>Closes ${escapeHtml(formatDateTime(effectiveCloses))}</span>`,
     ].filter(Boolean);
     document.getElementById('compMeta').innerHTML = metaPills.join('');
 
-    document.getElementById('eligRequirements').innerHTML =
-        `<i class="bi bi-info-circle me-2"></i><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}`;
-
-    if (comp.event_date) {
-        document.getElementById('checkDob').max = String(comp.event_date).slice(0, 10);
-    }
-
+    renderStagesOverview(comp, stages);
     setupFlyer(comp);
+    configureStep1Fields(effectiveDate);
+    setupAdvancementSelector(advStages, stageParam);
 
-    const gradeSelectWrap = document.getElementById('gradeSelectWrap');
-    const gradeTextWrap = document.getElementById('gradeTextWrap');
-    const gradeSelect = document.getElementById('checkGrade');
-    const gradeHint = document.getElementById('checkGradeHint');
-    const gradeLabelEl = document.getElementById('checkGradeLabel');
-
-    if (gradeMode === 'manual') {
-        gradeSelectWrap.classList.remove('d-none');
-        gradeTextWrap.classList.add('d-none');
-        if (gradeLabelEl) gradeLabelEl.textContent = 'Eligible Grade / Class *';
-        manualGrades.forEach(label => {
-            gradeSelect.insertAdjacentHTML('beforeend',
-                `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`);
-        });
-        gradeSelect.insertAdjacentHTML('beforeend',
-            '<option value="__OTHER__">Other / Not listed</option>');
-        if (manualGrades.length === 1) {
-            gradeSelect.value = manualGrades[0];
-        }
-        if (gradeHint) {
-            gradeHint.textContent = `Showing ${manualGrades.length} eligible option(s) set for this competition.`;
-        }
-    } else if (gradeMode === 'legacy') {
-        const minOrder = comp.min_grade?.sort_order ?? -Infinity;
-        const maxOrder = comp.max_grade?.sort_order ?? Infinity;
-        const allowedLegacy = legacyGrades.filter(
-            gr => gr.sort_order >= minOrder && gr.sort_order <= maxOrder,
-        );
-        const listToRender = allowedLegacy.length ? allowedLegacy : legacyGrades;
-
-        gradeSelectWrap.classList.remove('d-none');
-        gradeTextWrap.classList.add('d-none');
-        if (gradeLabelEl) gradeLabelEl.textContent = 'Eligible Grade *';
-        listToRender.forEach(gr => {
-            gradeSelect.insertAdjacentHTML('beforeend',
-                `<option value="${escapeHtml(gr.id)}">${escapeHtml(gr.label)}</option>`);
-        });
-        gradeSelect.insertAdjacentHTML('beforeend',
-            '<option value="__OTHER__">Other / Grade not listed</option>');
-        if (gradeHint && allowedLegacy.length) {
-            gradeHint.textContent = `Showing ${allowedLegacy.length} eligible grade(s) for this competition.`;
-        }
-    } else {
-        gradeSelectWrap.classList.add('d-none');
-        gradeSelect.required = false;
-        gradeTextWrap.classList.remove('d-none');
+    if (allowStage1 && advStages.length > 0) {
+        document.getElementById('entryModeTabs').classList.remove('d-none');
     }
 
+    document.getElementById('tabStage1').addEventListener('click', () => switchEntryTab('stage1'));
+    document.getElementById('tabStageNext').addEventListener('click', () => switchEntryTab('next'));
     document.getElementById('eligForm').addEventListener('submit', checkEligibility);
+    document.getElementById('advancementForm').addEventListener('submit', verifyAdvancement);
     document.getElementById('backToStep1Btn').addEventListener('click', goBackToStep1);
     document.getElementById('s1').addEventListener('click', () => {
         if (eligible) goBackToStep1();
@@ -149,7 +121,319 @@ let eligible = false;
     document.getElementById('regForm').addEventListener('input', (e) => {
         if (e.target.classList?.contains('is-invalid')) e.target.classList.remove('is-invalid');
     });
+
+    if (passParam) {
+        await verifyDirectPass(passParam);
+    } else if (!allowStage1 || (stageParam >= 2 && advStages.length > 0)) {
+        switchEntryTab('next');
+    } else {
+        switchEntryTab('stage1');
+    }
 })();
+
+function renderStagesOverview(comp, stages) {
+    const box = document.getElementById('stagesOverviewBox');
+    if (!box) return;
+    const hasMulti = comp.has_stages && stages.length > 0;
+    const rulesText = String(comp.competition_rules || '').trim();
+    if (!hasMulti && !rulesText) {
+        box.classList.add('d-none');
+        return;
+    }
+
+    box.classList.remove('d-none');
+    box.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h6 class="text-uppercase text-purple small fw-bold mb-0" style="letter-spacing:.07em;">
+            <i class="bi bi-layers me-1"></i>${hasMulti ? 'Competition Stages, Fees & Rules' : 'Competition Rules'}
+          </h6>
+        </div>
+        ${hasMulti ? `<span class="badge-inactive">${stages.length} stage${stages.length > 1 ? 's' : ''}</span>` : ''}
+      </div>
+      ${hasMulti ? `
+        <div class="row g-2 mb-3">
+          ${stages.map(st => {
+              const stWin = getStageWindowState(comp, st);
+              const badge = stWin.open
+                  ? '<span class="badge-open">Open</span>'
+                  : (stWin.state === 'scheduled' ? '<span class="badge-scheduled">Upcoming</span>'
+                      : (stWin.state === 'closed' ? '<span class="badge-closed">Closed</span>' : '<span class="badge-inactive">Locked</span>'));
+              return `
+                <div class="col-md-${stages.length >= 3 ? '4' : '6'}">
+                  <div class="p-3 rounded border h-100" style="background:#faf9fd;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="small fw-bold text-purple">Stage ${escapeHtml(st.stage_number)}</span>
+                      ${badge}
+                    </div>
+                    <div class="fw-bold">${escapeHtml(st.name)}</div>
+                    <div class="small fw-semibold text-ink my-1">Fee: GHS ${escapeHtml(st.fee_amount ?? 0)}${st.fee_note ? ` <span class="text-muted-sb fw-normal">(${escapeHtml(st.fee_note)})</span>` : ''}</div>
+                    <div class="small text-muted-sb">${escapeHtml(formatDate(st.event_date || comp.event_date))} • ${escapeHtml(st.venue || comp.venue || 'TBA')}</div>
+                    ${st.rules ? `<div class="small text-muted-sb mt-1 pt-1 border-top">${escapeHtml(st.rules)}</div>` : ''}
+                  </div>
+                </div>`;
+          }).join('')}
+        </div>` : ''}
+      ${rulesText ? `<div class="sb-alert sb-alert-info mb-0 small"><strong><i class="bi bi-journal-check me-1"></i>Rules:</strong> <span style="white-space:pre-line;">${escapeHtml(rulesText)}</span></div>` : ''}
+    `;
+}
+
+function populateFullGradeDropdown(selectEl) {
+    const known = new Map();
+    allGrades.forEach(g => known.set(g.label.toLowerCase(), g));
+
+    const groups = [
+        { label: 'Grades (1–12)', items: Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`) },
+        { label: 'Primary School', items: Array.from({ length: 6 }, (_, i) => `Primary ${i + 1}`) },
+        { label: 'Junior High (JHS)', items: ['JHS 1', 'JHS 2', 'JHS 3'] },
+        { label: 'Senior High (SHS)', items: ['SHS 1', 'SHS 2', 'SHS 3'] },
+        { label: 'Kindergarten', items: ['KG 1', 'KG 2'] },
+    ];
+
+    const usedKeys = new Set();
+    groups.forEach(grp => {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = grp.label;
+        grp.items.forEach(lbl => {
+            const k = lbl.toLowerCase();
+            usedKeys.add(k);
+            const row = known.get(k);
+            const opt = document.createElement('option');
+            opt.value = lbl;
+            opt.textContent = lbl;
+            if (row) opt.dataset.gradeId = row.id;
+            optgroup.appendChild(opt);
+        });
+        selectEl.appendChild(optgroup);
+    });
+
+    // Include any extra DB or competition custom grades not yet listed
+    const extraLabels = [];
+    allGrades.forEach(g => {
+        if (!usedKeys.has(g.label.toLowerCase())) {
+            usedKeys.add(g.label.toLowerCase());
+            extraLabels.push({ id: g.id, label: g.label });
+        }
+    });
+    manualGrades.forEach(lbl => {
+        if (!usedKeys.has(lbl.toLowerCase())) {
+            usedKeys.add(lbl.toLowerCase());
+            extraLabels.push({ id: '', label: lbl });
+        }
+    });
+
+    if (extraLabels.length) {
+        const customGrp = document.createElement('optgroup');
+        customGrp.label = 'Other Classes';
+        extraLabels.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.label;
+            opt.textContent = item.label;
+            if (item.id) opt.dataset.gradeId = item.id;
+            customGrp.appendChild(opt);
+        });
+        selectEl.appendChild(customGrp);
+    }
+
+    const otherOpt = document.createElement('option');
+    otherOpt.value = '__OTHER__';
+    otherOpt.textContent = 'Other / Grade not listed';
+    selectEl.appendChild(otherOpt);
+}
+
+function configureStep1Fields(effectiveDate) {
+    const dobWrap = document.getElementById('dobFieldWrap');
+    const dobInput = document.getElementById('checkDob');
+    const dobHint = document.getElementById('dobHint');
+    const gradeSelectWrap = document.getElementById('gradeSelectWrap');
+    const gradeTextWrap = document.getElementById('gradeTextWrap');
+    const gradeSelect = document.getElementById('checkGrade');
+    const gradeLabelEl = document.getElementById('checkGradeLabel');
+    const gradeHint = document.getElementById('checkGradeHint');
+    const eligReqs = document.getElementById('eligRequirements');
+    const eligIntro = document.getElementById('eligIntro');
+
+    eligReqs.innerHTML = `<i class="bi bi-info-circle me-2"></i><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(competition))}`;
+
+    if (effectiveDate) {
+        dobInput.max = String(effectiveDate).slice(0, 10);
+    }
+
+    if (eligMode === 'grade') {
+        // Strict Grade-only mode: hide Age/DOB completely
+        dobWrap.classList.add('d-none');
+        dobInput.required = false;
+        dobInput.value = '';
+
+        gradeSelectWrap.classList.remove('d-none');
+        gradeSelectWrap.className = 'col-12';
+        gradeSelect.required = true;
+        gradeTextWrap.classList.add('d-none');
+        gradeLabelEl.textContent = 'Select Your Current Grade / Class *';
+        populateFullGradeDropdown(gradeSelect);
+        gradeHint.textContent = 'Select your current grade — the system will check if you qualify for this competition.';
+        eligIntro.textContent = 'Select your current grade below to verify whether you qualify.';
+    } else if (eligMode === 'age') {
+        // Strict Age-only mode: hide Grade completely
+        dobWrap.classList.remove('d-none');
+        dobWrap.className = 'col-12';
+        dobInput.required = true;
+        dobHint.textContent = `Age is calculated as of event date (${formatDate(effectiveDate)}).`;
+
+        gradeSelectWrap.classList.add('d-none');
+        gradeSelect.required = false;
+        gradeTextWrap.classList.add('d-none');
+        eligIntro.textContent = 'Enter your child\'s date of birth to confirm they fall within the allowed age range.';
+    } else if (eligMode === 'grade_and_age') {
+        dobWrap.classList.remove('d-none');
+        dobWrap.className = 'col-md-6';
+        dobInput.required = true;
+        dobHint.textContent = '';
+
+        gradeSelectWrap.classList.remove('d-none');
+        gradeSelectWrap.className = 'col-md-6';
+        gradeSelect.required = true;
+        gradeTextWrap.classList.add('d-none');
+        gradeLabelEl.textContent = 'Select Your Current Grade / Class *';
+        populateFullGradeDropdown(gradeSelect);
+        gradeHint.textContent = 'Both age and grade are checked against competition requirements.';
+    } else {
+        dobWrap.classList.add('d-none');
+        dobInput.required = false;
+        gradeSelectWrap.classList.add('d-none');
+        gradeSelect.required = false;
+        gradeTextWrap.classList.remove('d-none');
+        gradeTextWrap.className = 'col-12';
+        eligIntro.textContent = 'Registration is open to everyone. Continue to fill in contestant details.';
+    }
+}
+
+function setupAdvancementSelector(advStages, stageParam) {
+    const sel = document.getElementById('advStageSelect');
+    const hint = document.getElementById('advStageFeeHint');
+    sel.innerHTML = '';
+    advStages.forEach(s => {
+        sel.insertAdjacentHTML('beforeend',
+            `<option value="${s.stage_number}">Stage ${s.stage_number}: ${escapeHtml(s.name)} (Fee: GHS ${escapeHtml(s.fee_amount ?? 0)})</option>`);
+    });
+    if (stageParam >= 2 && advStages.some(s => Number(s.stage_number) === stageParam)) {
+        sel.value = String(stageParam);
+    }
+    const updateFeeHint = () => {
+        const chosen = advStages.find(s => String(s.stage_number) === sel.value);
+        hint.textContent = chosen
+            ? `Event Date: ${formatDate(chosen.event_date || competition.event_date)} • Fee: GHS ${chosen.fee_amount ?? 0}${chosen.fee_note ? ` (${chosen.fee_note})` : ''}`
+            : '';
+    };
+    sel.addEventListener('change', updateFeeHint);
+    updateFeeHint();
+}
+
+function switchEntryTab(which) {
+    const isNext = which === 'next';
+    isAdvancementMode = isNext;
+    document.getElementById('stage1EligWrap').classList.toggle('d-none', isNext);
+    document.getElementById('advancementWrap').classList.toggle('d-none', !isNext);
+
+    const t1 = document.getElementById('tabStage1');
+    const tNext = document.getElementById('tabStageNext');
+    t1.className = isNext ? 'btn btn-outline-navy' : 'btn btn-navy active';
+    tNext.className = isNext ? 'btn btn-navy active' : 'btn btn-outline-navy';
+    document.getElementById('s1Label').textContent = isNext ? 'Verify Qualification' : 'Check Eligibility';
+}
+
+async function verifyDirectPass(passCode) {
+    switchEntryTab('next');
+    const out = document.getElementById('advResult');
+    out.innerHTML = '<div class="sb-alert sb-alert-info"><i class="bi bi-hourglass-split me-2"></i>Verifying your next-stage qualification pass…</div>';
+    try {
+        const { data, error } = await sb.rpc('verify_stage_access', {
+            p_competition_id: competition.id,
+            p_stage_number: null,
+            p_reg_number: null,
+            p_phone: null,
+            p_pass: passCode,
+        });
+        if (error) throw new Error(error.message);
+        verifiedPassState = { ...data, passCode };
+        unlockStep2ForAdvancement(data, '', passCode);
+    } catch (err) {
+        out.innerHTML = `<div class="sb-alert sb-alert-danger"><i class="bi bi-shield-x me-2"></i>${escapeHtml(err.message)}</div>`;
+    }
+}
+
+async function verifyAdvancement(e) {
+    e.preventDefault();
+    const stageNum = Number(document.getElementById('advStageSelect').value || 2);
+    const regNo = document.getElementById('advRegNo').value.trim().toUpperCase();
+    const phone = normalizePhone(document.getElementById('advPhone').value);
+    const out = document.getElementById('advResult');
+    const btn = document.getElementById('advVerifyBtn');
+
+    if (!regNo) {
+        out.innerHTML = '<div class="sb-alert sb-alert-warning">Please enter your previous stage Registration ID.</div>';
+        return;
+    }
+    if (!phone) {
+        out.innerHTML = '<div class="sb-alert sb-alert-warning">Please enter the valid guardian phone number from Stage 1.</div>';
+        return;
+    }
+
+    setBtnLoading(btn, true, 'Verifying…');
+    out.innerHTML = '';
+    try {
+        const { data, error } = await sb.rpc('verify_stage_access', {
+            p_competition_id: competition.id,
+            p_stage_number: stageNum,
+            p_reg_number: regNo,
+            p_phone: phone,
+            p_pass: null,
+        });
+        if (error) throw new Error(error.message);
+        verifiedPassState = { ...data, regNo };
+        unlockStep2ForAdvancement(data, regNo, '');
+    } catch (err) {
+        out.innerHTML = `<div class="sb-alert sb-alert-danger"><i class="bi bi-shield-x me-2"></i>${escapeHtml(err.message)}</div>`;
+    } finally {
+        setBtnLoading(btn, false);
+    }
+}
+
+function unlockStep2ForAdvancement(accessData, parentRegNo, passCode) {
+    const prev = accessData.previous_registration;
+    const st = accessData.stage;
+    eligible = true;
+    isAdvancementMode = true;
+
+    const f = document.getElementById('regForm');
+    f.dataset.stageNumber = String(st.stage_number);
+    f.dataset.parentRegNumber = parentRegNo || prev.reg_number;
+    f.dataset.stagePass = passCode || '';
+    f.dataset.dob = prev.dob || '';
+    f.dataset.gradeId = prev.grade_id || '';
+    f.dataset.gradeLabel = prev.grade_label || '';
+
+    document.getElementById('contestantName').value = prev.contestant_name || '';
+    document.getElementById('gender').value = prev.gender || '';
+    document.getElementById('school').value = prev.school_name || '';
+    document.getElementById('guardianName').value = prev.guardian_name || '';
+    document.getElementById('guardianPhone').value = prev.guardian_phone ? formatPhoneDisplay(prev.guardian_phone) : '';
+    document.getElementById('guardianEmail').value = prev.guardian_email || '';
+    document.getElementById('address').value = prev.address || '';
+
+    document.getElementById('step1').classList.add('d-none');
+    document.getElementById('step2').classList.remove('d-none');
+    const s1 = document.getElementById('s1');
+    s1.classList.remove('active');
+    s1.classList.add('completed');
+    document.getElementById('s1Num').innerHTML = '<i class="bi bi-check-lg"></i>';
+    document.getElementById('s2').classList.add('active');
+
+    document.getElementById('eligibleBanner').innerHTML =
+        `<i class="bi bi-award-fill text-success me-1"></i>
+         Qualified for <strong>${escapeHtml(st.name)}</strong> • Fee: <strong>GHS ${escapeHtml(st.fee_amount ?? 0)}</strong> (From ${escapeHtml(prev.reg_number)})`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 function setupFlyer(comp) {
     const rawUrl = String(comp?.flyer_url || '').trim();
@@ -198,116 +482,120 @@ function goBackToStep1() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* ===== Step 1 — Eligibility check ===== */
+/* ===== Step 1 — Stage 1 Eligibility check ===== */
 function checkEligibility(e) {
     e.preventDefault();
-    const dob = document.getElementById('checkDob').value;
     const out = document.getElementById('eligResult');
+    out.innerHTML = '';
 
-    if (!dob) {
-        out.innerHTML = '<div class="sb-alert sb-alert-warning">Please enter your child\'s date of birth to continue.</div>';
-        return;
-    }
+    const stage1 = competition.has_stages ? getCompetitionEntryStage(competition) : null;
+    const effectiveEventDate = String(stage1?.event_date || competition.event_date).slice(0, 10);
 
-    const eventDate = parseLocalDate(String(competition.event_date).slice(0, 10));
-    const dobDate = parseLocalDate(dob);
+    let dob = '';
+    let age = null;
 
-    if (!eventDate || !dobDate) {
-        out.innerHTML = '<div class="sb-alert sb-alert-danger">Please enter a valid date of birth.</div>';
-        return;
-        continu
-    }
+    if (eligMode === 'age' || eligMode === 'grade_and_age') {
+        dob = document.getElementById('checkDob').value;
+        if (!dob) {
+            out.innerHTML = '<div class="sb-alert sb-alert-warning">Please enter your child\'s date of birth to continue.</div>';
+            return;
+        }
+        const eventDate = parseLocalDate(effectiveEventDate);
+        const dobDate = parseLocalDate(dob);
+        if (!eventDate || !dobDate) {
+            out.innerHTML = '<div class="sb-alert sb-alert-danger">Please enter a valid date of birth.</div>';
+            return;
+        }
+        if (dobDate > eventDate) {
+            out.innerHTML = '<div class="sb-alert sb-alert-danger">Date of birth is after the event date. Please check.</div>';
+            return;
+        }
 
-    if (dobDate > eventDate) {
-        out.innerHTML = '<div class="sb-alert sb-alert-danger">Date of birth is after the event date. Please check.</div>';
-        return;
-    }
+        age = eventDate.getFullYear() - dobDate.getFullYear();
+        const m = eventDate.getMonth() - dobDate.getMonth();
+        if (m < 0 || (m === 0 && eventDate.getDate() < dobDate.getDate())) age--;
 
-    let age = eventDate.getFullYear() - dobDate.getFullYear();
-    const m = eventDate.getMonth() - dobDate.getMonth();
-    if (m < 0 || (m === 0 && eventDate.getDate() < dobDate.getDate())) age--;
-
-    if (competition.min_age != null && age < competition.min_age) {
-        out.innerHTML = `<div class="sb-alert sb-alert-danger">
-      <i class="bi bi-x-circle me-2"></i>
-      <strong>Not eligible.</strong> Minimum age is <strong>${escapeHtml(competition.min_age)}</strong>
-      (as of event date). Your child would be <strong>${escapeHtml(age)}</strong>.
-    </div>`;
-        return;
-    }
-    if (competition.max_age != null && age > competition.max_age) {
-        out.innerHTML = `<div class="sb-alert sb-alert-danger">
-      <i class="bi bi-x-circle me-2"></i>
-      <strong>Not eligible.</strong> Maximum age is <strong>${escapeHtml(competition.max_age)}</strong>
-      (as of event date). Your child would be <strong>${escapeHtml(age)}</strong>.
-    </div>`;
-        return;
+        if (competition.min_age != null && age < competition.min_age) {
+            out.innerHTML = `<div class="sb-alert sb-alert-danger">
+              <i class="bi bi-x-circle me-2"></i>
+              <strong>Not eligible.</strong> Minimum age is <strong>${escapeHtml(competition.min_age)}</strong> (as of event date). Your child would be <strong>${escapeHtml(age)}</strong>.
+            </div>`;
+            return;
+        }
+        if (competition.max_age != null && age > competition.max_age) {
+            out.innerHTML = `<div class="sb-alert sb-alert-danger">
+              <i class="bi bi-x-circle me-2"></i>
+              <strong>Not eligible.</strong> Maximum age is <strong>${escapeHtml(competition.max_age)}</strong> (as of event date). Your child would be <strong>${escapeHtml(age)}</strong>.
+            </div>`;
+            return;
+        }
     }
 
     let chosenGradeId = '';
     let chosenGradeLabel = '';
 
-    if (gradeMode === 'manual') {
-        const val = document.getElementById('checkGrade').value;
+    if (eligMode === 'grade' || eligMode === 'grade_and_age') {
+        const gradeSel = document.getElementById('checkGrade');
+        const val = gradeSel.value;
         if (!val) {
             out.innerHTML = '<div class="sb-alert sb-alert-warning">Please select your child\'s current grade or class.</div>';
             return;
         }
         if (val === '__OTHER__') {
-            const allowed = competition.eligible_grades.join(', ');
             out.innerHTML = `<div class="sb-alert sb-alert-danger">
-        <i class="bi bi-x-circle me-2"></i>
-        <strong>Not eligible.</strong> Allowed grades/classes: <strong>${escapeHtml(allowed)}</strong>.
-      </div>`;
+              <i class="bi bi-x-circle me-2"></i>
+              <strong>Not eligible.</strong> Eligible grades for this competition: <strong>${escapeHtml(formatEligibilitySummary(competition))}</strong>.
+            </div>`;
             return;
         }
-        chosenGradeLabel = val;
-    } else if (gradeMode === 'legacy') {
-        const gradeId = document.getElementById('checkGrade').value;
-        if (!gradeId) {
-            out.innerHTML = '<div class="sb-alert sb-alert-warning">Please select your child\'s current grade.</div>';
-            return;
+
+        if (manualGrades.length > 0) {
+            const matched = manualGrades.find(g => g.toLowerCase() === val.toLowerCase());
+            if (!matched) {
+                out.innerHTML = `<div class="sb-alert sb-alert-danger">
+                  <i class="bi bi-x-circle me-2"></i>
+                  <strong>Not eligible.</strong> You selected <strong>${escapeHtml(val)}</strong>, but this competition is open to: <strong>${escapeHtml(manualGrades.join(', '))}</strong>.
+                </div>`;
+                return;
+            }
+            const opt = gradeSel.options[gradeSel.selectedIndex];
+            chosenGradeId = opt?.dataset?.gradeId || '';
+            chosenGradeLabel = matched;
+        } else {
+            const grade = allGrades.find(g => g.label.toLowerCase() === val.toLowerCase());
+            if (!grade) {
+                out.innerHTML = '<div class="sb-alert sb-alert-danger">Please select a valid grade level.</div>';
+                return;
+            }
+            if (competition.min_grade && grade.sort_order < competition.min_grade.sort_order) {
+                out.innerHTML = `<div class="sb-alert sb-alert-danger">
+                  <i class="bi bi-x-circle me-2"></i>
+                  <strong>Not eligible.</strong> Minimum grade is <strong>${escapeHtml(competition.min_grade.label)}</strong>.
+                </div>`;
+                return;
+            }
+            if (competition.max_grade && grade.sort_order > competition.max_grade.sort_order) {
+                out.innerHTML = `<div class="sb-alert sb-alert-danger">
+                  <i class="bi bi-x-circle me-2"></i>
+                  <strong>Not eligible.</strong> Maximum grade is <strong>${escapeHtml(competition.max_grade.label)}</strong>.
+                </div>`;
+                return;
+            }
+            chosenGradeId = String(grade.id);
+            chosenGradeLabel = grade.label;
         }
-        if (gradeId === '__OTHER__') {
-            const minOrder = competition.min_grade?.sort_order ?? -Infinity;
-            const maxOrder = competition.max_grade?.sort_order ?? Infinity;
-            const allowed = legacyGrades
-                .filter(g => g.sort_order >= minOrder && g.sort_order <= maxOrder)
-                .map(g => g.label)
-                .join(', ');
-            out.innerHTML = `<div class="sb-alert sb-alert-danger">
-        <i class="bi bi-x-circle me-2"></i>
-        <strong>Not eligible.</strong> Allowed grades: <strong>${escapeHtml(allowed || 'see competition eligibility rules')}</strong>.
-      </div>`;
-            return;
-        }
-        const grade = legacyGrades.find(g => String(g.id) === String(gradeId));
-        if (!grade) {
-            out.innerHTML = '<div class="sb-alert sb-alert-danger">Please select a valid grade level.</div>';
-            return;
-        }
-        if (competition.min_grade && grade.sort_order < competition.min_grade.sort_order) {
-            out.innerHTML = `<div class="sb-alert sb-alert-danger">
-        <i class="bi bi-x-circle me-2"></i>
-        <strong>Not eligible.</strong> Minimum grade is <strong>${escapeHtml(competition.min_grade.label)}</strong>.
-      </div>`;
-            return;
-        }
-        if (competition.max_grade && grade.sort_order > competition.max_grade.sort_order) {
-            out.innerHTML = `<div class="sb-alert sb-alert-danger">
-        <i class="bi bi-x-circle me-2"></i>
-        <strong>Not eligible.</strong> Maximum grade is <strong>${escapeHtml(competition.max_grade.label)}</strong>.
-      </div>`;
-            return;
-        }
-        chosenGradeId = String(grade.id);
-        chosenGradeLabel = grade.label;
-    } else {
+    } else if (eligMode === 'open') {
         chosenGradeLabel = document.getElementById('checkGradeText').value.trim();
     }
 
     eligible = true;
-    out.innerHTML = '';
+    const f = document.getElementById('regForm');
+    f.dataset.stageNumber = '1';
+    f.dataset.parentRegNumber = '';
+    f.dataset.stagePass = '';
+    f.dataset.dob = dob;
+    f.dataset.gradeId = chosenGradeId;
+    f.dataset.gradeLabel = chosenGradeLabel;
 
     document.getElementById('step1').classList.add('d-none');
     document.getElementById('step2').classList.remove('d-none');
@@ -318,13 +606,13 @@ function checkEligibility(e) {
     document.getElementById('s1Num').innerHTML = '<i class="bi bi-check-lg"></i>';
     document.getElementById('s2').classList.add('active');
 
-    document.getElementById('eligibleBanner').innerHTML =
-        `<i class="bi bi-check-circle-fill text-success me-1"></i>
-     ${chosenGradeLabel ? `${escapeHtml(chosenGradeLabel)} • ` : ''}Age ${escapeHtml(age)} at event date`;
+    const summaryBits = [];
+    if (competition.has_stages && stage1) summaryBits.push(stage1.name);
+    if (chosenGradeLabel) summaryBits.push(chosenGradeLabel);
+    if (age !== null) summaryBits.push(`Age ${age} at event date`);
 
-    document.getElementById('regForm').dataset.dob = dob;
-    document.getElementById('regForm').dataset.gradeId = chosenGradeId;
-    document.getElementById('regForm').dataset.gradeLabel = chosenGradeLabel;
+    document.getElementById('eligibleBanner').innerHTML =
+        `<i class="bi bi-check-circle-fill text-success me-1"></i> Qualified${summaryBits.length ? `: ${escapeHtml(summaryBits.join(' • '))}` : ''}`;
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -378,7 +666,7 @@ async function submitForm(e) {
         const payload = {
             competition_id: competition.id,
             contestant_name: contestantName,
-            dob: form.dataset.dob,
+            dob: form.dataset.dob || null,
             gender: fd.get('gender') || null,
             grade_id: form.dataset.gradeId || null,
             grade_label: form.dataset.gradeLabel || null,
@@ -387,6 +675,9 @@ async function submitForm(e) {
             guardian_phone: phone,
             guardian_email: email || null,
             address: String(fd.get('address') || '').trim() || null,
+            stage_number: Number(form.dataset.stageNumber || 1),
+            parent_reg_number: form.dataset.parentRegNumber || null,
+            stage_pass: form.dataset.stagePass || null,
         };
 
         let res;
@@ -402,6 +693,9 @@ async function submitForm(e) {
             p_guardian_phone: payload.guardian_phone,
             p_guardian_email: payload.guardian_email,
             p_address: payload.address,
+            p_stage_number: payload.stage_number,
+            p_parent_reg_number: payload.parent_reg_number,
+            p_stage_pass: payload.stage_pass,
         });
 
         if (!rpcErr && rpcData) {

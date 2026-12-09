@@ -110,14 +110,85 @@ function formatDateTime(d) {
 }
 
 /* ===== Shared Competition Helpers ===== */
+const GRADE_SCALE_GROUPS = [
+    { key: 'kg', label: 'KG (KG 1–2)', items: ['KG 1', 'KG 2'] },
+    { key: 'grade', label: 'Grades 1–12', items: Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`) },
+    { key: 'primary', label: 'Primary 1–6', items: Array.from({ length: 6 }, (_, i) => `Primary ${i + 1}`) },
+    { key: 'jhs', label: 'JHS 1–3', items: ['JHS 1', 'JHS 2', 'JHS 3'] },
+    { key: 'shs', label: 'SHS 1–3', items: ['SHS 1', 'SHS 2', 'SHS 3'] },
+];
+
 async function fetchActiveCompetition() {
     if (!sb) return { data: null, error: new Error('Supabase is not configured yet.') };
-    return sb.from('competitions')
+    const { data, error } = await sb.from('competitions')
         .select('*, min_grade:min_grade_id(label,sort_order), max_grade:max_grade_id(label,sort_order)')
         .eq('is_active', true)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+
+    if (error || !data) return { data, error };
+
+    const { data: stageRows, error: stErr } = await sb.from('competition_stages')
+        .select('*')
+        .eq('competition_id', data.id)
+        .order('stage_number');
+
+    data.stages = (!stErr && Array.isArray(stageRows)) ? stageRows : [];
+    return { data, error: null };
+}
+
+function getCompetitionMode(c) {
+    if (!c) return 'open';
+    const explicit = c.eligibility_mode;
+    if (explicit && ['grade', 'age', 'grade_and_age', 'open'].includes(explicit)) {
+        return explicit;
+    }
+    const hasGrades = (Array.isArray(c.eligible_grades) && c.eligible_grades.length > 0)
+        || Boolean(c.min_grade_id || c.max_grade_id || c.min_grade || c.max_grade);
+    const hasAges = c.min_age != null || c.max_age != null;
+    if (hasGrades && hasAges) return 'grade_and_age';
+    if (hasGrades) return 'grade';
+    if (hasAges) return 'age';
+    return 'open';
+}
+
+function getStageList(comp) {
+    if (!comp) return [];
+    if (Array.isArray(comp.stages) && comp.stages.length > 0) {
+        return [...comp.stages].sort((a, b) => Number(a.stage_number) - Number(b.stage_number));
+    }
+    return [{
+        stage_number: 1,
+        name: 'Main Competition',
+        description: comp.description || '',
+        rules: comp.competition_rules || '',
+        fee_amount: comp.fee_amount ?? 0,
+        fee_note: comp.fee_note || '',
+        event_date: comp.event_date,
+        venue: comp.venue || '',
+        registration_opens_at: comp.registration_opens_at,
+        registration_closes_at: comp.registration_closes_at,
+        is_active: comp.is_active,
+    }];
+}
+
+function getCompetitionEntryStage(comp) {
+    const stages = getStageList(comp);
+    return stages.find(s => Number(s.stage_number) === 1) || stages[0] || null;
+}
+
+function getStageWindowState(comp, stage) {
+    if (!comp || !comp.is_active) return { state: 'inactive', open: false };
+    if (stage && stage.is_active === false) return { state: 'inactive', open: false };
+    const opensRaw = stage?.registration_opens_at || comp.registration_opens_at;
+    const closesRaw = stage?.registration_closes_at || comp.registration_closes_at;
+    const now = new Date();
+    const opensAt = new Date(opensRaw);
+    const closesAt = new Date(closesRaw);
+    if (now >= opensAt && now <= closesAt) return { state: 'open', open: true, opensAt, closesAt };
+    if (now < opensAt) return { state: 'scheduled', open: false, opensAt, closesAt };
+    return { state: 'closed', open: false, opensAt, closesAt };
 }
 
 function getCompetitionWindowState(comp) {
@@ -172,35 +243,40 @@ function getGradeDisplay(reg) {
 
 function formatEligibilitySummary(c) {
     if (!c) return 'Open to all';
+    const mode = getCompetitionMode(c);
     const note = c.eligibility_note && String(c.eligibility_note).trim()
         ? String(c.eligibility_note).trim()
         : '';
 
     const parts = [];
-    if (c.min_age != null && c.max_age != null) {
-        parts.push(`Age ${c.min_age}–${c.max_age}`);
-    } else if (c.min_age != null) {
-        parts.push(`Age ${c.min_age}+`);
-    } else if (c.max_age != null) {
-        parts.push(`Up to age ${c.max_age}`);
+    if (mode === 'age' || mode === 'grade_and_age') {
+        if (c.min_age != null && c.max_age != null) {
+            parts.push(`Age ${c.min_age}–${c.max_age}`);
+        } else if (c.min_age != null) {
+            parts.push(`Age ${c.min_age}+`);
+        } else if (c.max_age != null) {
+            parts.push(`Up to age ${c.max_age}`);
+        }
     }
 
-    const manualGrades = Array.isArray(c.eligible_grades)
-        ? c.eligible_grades.map(g => String(g).trim()).filter(Boolean)
-        : [];
-    if (manualGrades.length === 1) {
-        parts.push(manualGrades[0]);
-    } else if (manualGrades.length > 1 && manualGrades.length <= 3) {
-        parts.push(manualGrades.join(', '));
-    } else if (manualGrades.length > 3) {
-        parts.push(`${manualGrades[0]} to ${manualGrades[manualGrades.length - 1]}`);
-    } else if (c.min_grade?.label || c.max_grade?.label) {
-        if (c.min_grade?.label && c.max_grade?.label) {
-            parts.push(`${c.min_grade.label} to ${c.max_grade.label}`);
-        } else if (c.min_grade?.label) {
-            parts.push(`From ${c.min_grade.label} up`);
-        } else {
-            parts.push(`Up to ${c.max_grade.label}`);
+    if (mode === 'grade' || mode === 'grade_and_age') {
+        const manualGrades = Array.isArray(c.eligible_grades)
+            ? c.eligible_grades.map(g => String(g).trim()).filter(Boolean)
+            : [];
+        if (manualGrades.length === 1) {
+            parts.push(manualGrades[0]);
+        } else if (manualGrades.length > 1 && manualGrades.length <= 3) {
+            parts.push(manualGrades.join(', '));
+        } else if (manualGrades.length > 3) {
+            parts.push(`${manualGrades[0]} to ${manualGrades[manualGrades.length - 1]}`);
+        } else if (c.min_grade?.label || c.max_grade?.label) {
+            if (c.min_grade?.label && c.max_grade?.label) {
+                parts.push(`${c.min_grade.label} to ${c.max_grade.label}`);
+            } else if (c.min_grade?.label) {
+                parts.push(`From ${c.min_grade.label} up`);
+            } else {
+                parts.push(`Up to ${c.max_grade.label}`);
+            }
         }
     }
 
@@ -211,6 +287,16 @@ function formatEligibilitySummary(c) {
             : `${baseSummary} • ${note}`;
     }
     return baseSummary || note || 'Open to all';
+}
+
+function getQualificationStatusMeta(qStatus) {
+    if (qStatus === 'qualified') {
+        return { label: 'Qualified (Next Stage)', badgeClass: 'badge-approved' };
+    }
+    if (qStatus === 'not_qualified') {
+        return { label: 'Did Not Qualify', badgeClass: 'badge-rejected' };
+    }
+    return { label: 'Awaiting Result', badgeClass: 'badge-pending' };
 }
 
 function getRegistrationStatusMeta(status) {
@@ -509,12 +595,22 @@ function generateRegistrationPdf(reg) {
         ['Address', reg.address || '—'],
     ], y);
 
-    y = drawSection('Competition', [
+    const compRows = [
         ['Competition', comp.name || '—'],
+    ];
+    if (reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1) || comp.has_stages) {
+        compRows.push(['Stage', reg.stage?.name || `Stage ${reg.stage_number || 1}`]);
+    }
+    compRows.push(
         ['Event Date', formatDate(comp.event_date) || '—'],
         ['Venue', comp.venue || '—'],
-        ['Fee', 'GHS ' + (comp.fee_amount ?? 0)],
-    ], y);
+        ['Fee', 'GHS ' + (reg.stage?.fee_amount ?? comp.fee_amount ?? 0)],
+    );
+    if (reg.qualification_status && reg.qualification_status !== 'not_reviewed') {
+        compRows.push(['Advancement', getQualificationStatusMeta(reg.qualification_status).label]);
+    }
+
+    y = drawSection('Competition', compRows, y);
 
     if (comp.fee_note) {
         y -= 2;

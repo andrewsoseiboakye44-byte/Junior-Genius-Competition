@@ -144,12 +144,9 @@
                 sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
                 sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
                 sb.from('registrations')
-                    .select('reg_number,contestant_name,status,created_at,grade_label,grade:grade_id(label)')
+                    .select('reg_number,contestant_name,status,stage_number,qualification_status,created_at,grade_label,grade:grade_id(label)')
                     .order('created_at', { ascending: false }).limit(8),
-                sb.from('competitions')
-                    .select('*, min_grade:min_grade_id(label), max_grade:max_grade_id(label)')
-                    .eq('is_active', true)
-                    .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+                fetchActiveCompetition(),
                 sb.from('sms_logs')
                     .select('type,phone,status,created_at')
                     .order('created_at', { ascending: false }).limit(4),
@@ -261,6 +258,7 @@
                 const badge = win.open
                     ? '<span class="badge-open">Open</span>'
                     : (win.state === 'scheduled' ? '<span class="badge-scheduled">Opens Soon</span>' : '<span class="badge-closed">Closed</span>');
+                const stageList = comp.has_stages && Array.isArray(comp.stages) ? comp.stages : [];
 
                 el.innerHTML = `
           ${/^https?:\/\//i.test(comp.flyer_url || '') ? `<div class="mb-3"><img src="${escapeHtml(comp.flyer_url)}" alt="Competition flyer" style="width:100%;max-height:175px;object-fit:contain;border-radius:10px;border:1px solid var(--sb-gray-light);background:#faf9fd;" onerror="this.parentElement.remove()"></div>` : ''}
@@ -274,10 +272,38 @@
             <div><i class="bi bi-cash-coin me-2 text-honey"></i><strong>Fee:</strong> GHS ${escapeHtml(comp.fee_amount ?? 0)}</div>
             <div><i class="bi bi-shield-check me-2 text-purple"></i><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}</div>
           </div>
+          ${stageList.length ? `
+            <div class="mb-3">
+              <div class="small fw-bold text-uppercase text-muted-sb mb-1" style="letter-spacing:.05em;">Stages</div>
+              <div class="d-grid gap-1">
+                ${stageList.map(st => `
+                  <div class="d-flex justify-content-between align-items-center small px-2 py-1 rounded border" style="background:#faf9fd;">
+                    <span><strong>S${st.stage_number}:</strong> ${escapeHtml(st.name)}</span>
+                    <span class="fw-semibold text-purple">GHS ${escapeHtml(st.fee_amount ?? 0)}</span>
+                  </div>`).join('')}
+              </div>
+            </div>` : ''}
+          <div id="dashGradeCounts" class="mb-3"></div>
           <div class="d-flex flex-wrap gap-2">
             <a href="registrations.html?comp=${encodeURIComponent(comp.id)}" class="btn btn-honey btn-sm">View Entries</a>
             <a href="../register.html" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm">Preview Form</a>
           </div>`;
+
+                sb.rpc('admin_competition_grade_stats', { p_competition_id: comp.id, p_stage_number: null })
+                    .then(({ data: gData }) => {
+                        const container = document.getElementById('dashGradeCounts');
+                        if (!container || !Array.isArray(gData?.grades) || !gData.grades.length) return;
+                        container.innerHTML = `
+                          <div class="small fw-bold text-uppercase text-muted-sb mb-1" style="letter-spacing:.05em;">Entries by Grade</div>
+                          <div class="grade-summary-strip">
+                            ${gData.grades.map(g => {
+                                const gp = g.grade_label === 'Unspecified' ? '__UNSPECIFIED__' : g.grade_label;
+                                return `<a href="registrations.html?comp=${encodeURIComponent(comp.id)}&grade=${encodeURIComponent(gp)}" class="grade-filter-pill">
+                                  ${escapeHtml(g.grade_label)} <span class="count-badge">${g.total_count}</span>
+                                </a>`;
+                            }).join('')}
+                          </div>`;
+                    }, () => {});
             }
 
             const smsEl = document.getElementById('recentSms');

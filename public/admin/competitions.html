@@ -20,7 +20,7 @@
             <div class="admin-page-header">
                 <div>
                     <h3>Competitions</h3>
-                    <p class="text-muted-sb small mb-0">Create events, manage registration windows, flyers, and eligibility criteria</p>
+                    <p class="text-muted-sb small mb-0">Create events, configure Grade/Age rules, stages &amp; fees, and inspect entries by grade</p>
                 </div>
                 <button type="button" class="btn btn-honey" id="newBtn">
                     <i class="bi bi-plus-lg me-1"></i>New Competition
@@ -88,7 +88,7 @@
                             <textarea class="form-control" name="description" rows="2" placeholder="Displayed on the homepage hero banner"></textarea>
                         </div>
 
-                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">2. Schedule, Venue &amp; Fee</div>
+                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">2. Schedule, Venue &amp; Base Fee</div>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label">Registration Opens *</label>
@@ -109,7 +109,7 @@
                                 <input class="form-control" name="venue" placeholder="Event venue">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Fee (GHS)</label>
+                                <label class="form-label">Base / Stage 1 Fee (GHS)</label>
                                 <input type="number" min="0" step="0.01" class="form-control" name="fee_amount" value="0">
                             </div>
                         </div>
@@ -121,7 +121,7 @@
                         <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">3. Competition Flyer</div>
                         <div class="mb-3 p-3 rounded border" style="background:var(--sb-purple-soft);border-color:#ddd6fe !important;">
                             <label class="form-label" for="flyerFile">
-                                <i class="bi bi-image me-1 text-purple"></i>Upload Flyer Image (shown on registration page)
+                                <i class="bi bi-image me-1 text-purple"></i>Upload Flyer Image (shown at top of competition details)
                             </label>
                             <input type="file" id="flyerFile" class="form-control mb-2"
                                 accept="image/jpeg,image/png,image/webp,image/gif">
@@ -140,43 +140,119 @@
                             </div>
                         </div>
 
-                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">4. Eligibility Rules (manual &amp; flexible)</div>
+                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">4. Eligibility Rules</div>
                         <div class="p-3 rounded border mb-3" style="background:#faf9fd;">
-                            <div class="row g-3 mb-3">
-                                <div class="col-6 col-md-4">
-                                    <label class="form-label small" for="minAgeInput">Min Age (optional)</label>
-                                    <input type="number" min="0" id="minAgeInput" class="form-control" name="min_age" placeholder="Any age">
-                                </div>
-                                <div class="col-6 col-md-4">
-                                    <label class="form-label small" for="maxAgeInput">Max Age (optional)</label>
-                                    <input type="number" min="0" id="maxAgeInput" class="form-control" name="max_age" placeholder="Any age">
-                                </div>
-                                <div class="col-12 col-md-4 d-flex align-items-end">
-                                    <div class="small text-muted-sb">Leave age blank for wide or open age ranges.</div>
+                            <input type="hidden" name="eligibility_mode" id="eligibilityModeInput" value="grade">
+                            <label class="form-label small d-block mb-2">Choose How Applicants Qualify</label>
+                            <div class="mode-pill-grid mb-3" id="modeSelector">
+                                <button type="button" class="mode-choice active" data-mode="grade">
+                                    <div class="mode-choice-title"><i class="bi bi-mortarboard me-1 text-purple"></i>By Grade</div>
+                                    <div class="mode-choice-sub">Age hidden; check grade range</div>
+                                </button>
+                                <button type="button" class="mode-choice" data-mode="age">
+                                    <div class="mode-choice-title"><i class="bi bi-calendar-range me-1 text-purple"></i>By Age (Wide)</div>
+                                    <div class="mode-choice-sub">Grade hidden; check age span</div>
+                                </button>
+                                <button type="button" class="mode-choice" data-mode="grade_and_age">
+                                    <div class="mode-choice-title"><i class="bi bi-sliders me-1 text-purple"></i>Grade &amp; Age</div>
+                                    <div class="mode-choice-sub">Require both grade &amp; age</div>
+                                </button>
+                                <button type="button" class="mode-choice" data-mode="open">
+                                    <div class="mode-choice-title"><i class="bi bi-globe me-1 text-purple"></i>Open to All</div>
+                                    <div class="mode-choice-sub">No grade or age limit</div>
+                                </button>
+                            </div>
+
+                            <!-- Age section -->
+                            <div id="ageConfigSection" class="d-none mb-3">
+                                <div class="row g-3">
+                                    <div class="col-6 col-md-4">
+                                        <label class="form-label small" for="minAgeInput">Min Age</label>
+                                        <input type="number" min="0" id="minAgeInput" class="form-control" name="min_age" placeholder="e.g. 6">
+                                    </div>
+                                    <div class="col-6 col-md-4">
+                                        <label class="form-label small" for="maxAgeInput">Max Age</label>
+                                        <input type="number" min="0" id="maxAgeInput" class="form-control" name="max_age" placeholder="e.g. 16">
+                                    </div>
+                                    <div class="col-12 col-md-4 d-flex align-items-end">
+                                        <div class="small text-muted-sb">Set a narrow or wide age window based on event date.</div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="mb-2">
+                            <!-- Grade section -->
+                            <div id="gradeConfigSection" class="mb-3">
+                                <div class="p-2 p-md-3 rounded border bg-white mb-2">
+                                    <div class="small fw-semibold mb-2 text-muted-sb">Quick Grade Range Builder</div>
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-12 col-sm-4">
+                                            <label class="form-label small mb-1" for="rangePrefixSelect">Level Scale</label>
+                                            <select id="rangePrefixSelect" class="form-select">
+                                                <option value="Grade">Grade (1 to 12)</option>
+                                                <option value="Primary">Primary (1 to 6)</option>
+                                                <option value="Basic">Basic (1 to 9)</option>
+                                                <option value="JHS">JHS (1 to 3)</option>
+                                                <option value="SHS">SHS (1 to 3)</option>
+                                                <option value="KG">KG (1 to 2)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-5 col-sm-3">
+                                            <label class="form-label small mb-1" for="rangeFromNum">From</label>
+                                            <input type="number" min="1" max="20" id="rangeFromNum" class="form-control" value="1">
+                                        </div>
+                                        <div class="col-5 col-sm-3">
+                                            <label class="form-label small mb-1" for="rangeToNum">To</label>
+                                            <input type="number" min="1" max="20" id="rangeToNum" class="form-control" value="8">
+                                        </div>
+                                        <div class="col-2 d-grid">
+                                            <button type="button" class="btn btn-outline-navy" id="applyRangeBtn" title="Apply grade range">Apply</button>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
-                                    <label class="form-label small mb-0" for="eligibleGradesInput">Eligible Grades / Classes (optional)</label>
+                                    <label class="form-label small mb-0" for="eligibleGradesInput">Eligible Grades / Classes *</label>
                                     <div class="d-flex flex-wrap gap-1" id="gradePresets">
-                                        <button type="button" class="placeholder-chip" data-grades="Grade 1 to 5">Grade 1–5</button>
+                                        <button type="button" class="placeholder-chip" data-grades="Grade 1 to 8">Grade 1–8</button>
+                                        <button type="button" class="placeholder-chip" data-grades="Grade 1 to 12">Grade 1–12</button>
                                         <button type="button" class="placeholder-chip" data-grades="Primary 1 to 6">Primary 1–6</button>
                                         <button type="button" class="placeholder-chip" data-grades="JHS 1 to 3">JHS 1–3</button>
-                                        <button type="button" class="placeholder-chip" data-grades="">Clear (Any)</button>
                                     </div>
                                 </div>
                                 <input type="text" id="eligibleGradesInput" class="form-control" name="eligible_grades_raw"
-                                    placeholder="e.g. Grade 1 to 5  or  Grade 1, Grade 2, Grade 3  (leave blank for all grades)">
-                                <div class="small text-muted-sb mt-1">Type a range like <code>Grade 1 to 5</code> or comma-separated grades/classes.</div>
+                                    placeholder="e.g. Grade 1 to 8  or  Primary 1 to 6, JHS 1 to 3">
+                                <div class="small text-muted-sb mt-1">Applicants select their actual grade on the registration form; only these grades will qualify.</div>
                                 <div id="eligibleGradesPreview" class="grade-chip-preview mt-2"></div>
                             </div>
 
-                            <div class="mt-3">
+                            <div class="mt-2">
                                 <label class="form-label small" for="eligibilityNoteInput">Custom Display Note (optional)</label>
                                 <input type="text" id="eligibilityNoteInput" class="form-control" name="eligibility_note"
-                                    placeholder="e.g. Must bring valid school ID or open to Ages 6 to 15">
-                                <div class="small text-muted-sb mt-1">Appended to your age &amp; grade settings on the homepage and registration form.</div>
+                                    placeholder="e.g. Must bring school ID or extra guidance note">
+                            </div>
+                        </div>
+
+                        <div class="small fw-bold text-uppercase text-purple mt-4 mb-2" style="letter-spacing:.06em;">5. Competition Rules &amp; Stages</div>
+                        <div class="p-3 rounded border mb-3" style="background:#faf9fd;">
+                            <div class="mb-3">
+                                <label class="form-label small" for="competitionRulesInput">Competition Rules &amp; Progression Policy</label>
+                                <textarea id="competitionRulesInput" class="form-control" name="competition_rules" rows="3"
+                                    placeholder="Explain rules, judging, and how advancing contestants register &amp; pay for subsequent stages (shown to all applicants before registering)."></textarea>
+                            </div>
+
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" name="has_stages" id="hasStagesCheck">
+                                <label class="form-check-label fw-semibold" for="hasStagesCheck">This competition runs in stages (Stage 1 → Stage 2 → ...)</label>
+                            </div>
+
+                            <div id="stagesBuilderWrap" class="d-none">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="small text-muted-sb">Public registrants enter <strong>Stage 1</strong>. Only contestants marked <strong>Qualified</strong> receive an SMS link &amp; pass for Stage 2+.</div>
+                                    <button type="button" class="btn btn-outline-navy btn-sm" id="addStageBtn">
+                                        <i class="bi bi-plus-lg me-1"></i>Add Stage
+                                    </button>
+                                </div>
+                                <div id="stagesList" class="d-grid gap-3"></div>
                             </div>
                         </div>
 
@@ -196,6 +272,32 @@
         </div>
     </div>
 
+    <!-- Per-Grade Breakdown Modal -->
+    <div class="modal fade" id="gradeStatsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title mb-0" id="gradeStatsTitle">Members by Grade</h5>
+                        <div class="small text-muted-sb" id="gradeStatsSub">Registered contestants grouped by grade</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <select id="gradeStatsStageFilter" class="form-select" style="max-width:260px;">
+                            <option value="">All Stages Combined</option>
+                        </select>
+                        <a href="registrations.html" id="gradeStatsAllLink" class="btn btn-outline-navy btn-sm">
+                            Open Full Roster <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                    <div id="gradeStatsBody"><div class="text-center py-4 text-muted-sb">Loading…</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../assets/js/config.js"></script>
@@ -205,13 +307,17 @@
         let competitions = [];
         let legacyGrades = [];
         let modal;
+        let gradeStatsModal;
+        let activeStatsComp = null;
         let activePreviewObjUrl = null;
         let stateFilter = 'all';
+        let stageDrafts = [];
 
         (async function () {
             const ctx = await requireAdmin(); if (!ctx) return;
             renderShell('competitions.html', ctx.admin);
             modal = new bootstrap.Modal(document.getElementById('compModal'));
+            gradeStatsModal = new bootstrap.Modal(document.getElementById('gradeStatsModal'));
 
             const { data: g } = await sb.from('grade_levels').select('*').eq('is_active', true).order('sort_order');
             legacyGrades = g || [];
@@ -223,11 +329,62 @@
             document.getElementById('removeFlyerBtn').addEventListener('click', clearFlyer);
             document.getElementById('compSearch').addEventListener('input', renderTable);
             document.getElementById('eligibleGradesInput').addEventListener('input', renderGradeChips);
+
+            document.getElementById('modeSelector').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-mode]');
+                if (!btn) return;
+                setEligibilityMode(btn.dataset.mode);
+            });
+
+            document.getElementById('applyRangeBtn').addEventListener('click', () => {
+                const prefix = document.getElementById('rangePrefixSelect').value;
+                const fromN = Math.max(1, Number(document.getElementById('rangeFromNum').value || 1));
+                const toN = Math.max(fromN, Number(document.getElementById('rangeToNum').value || fromN));
+                if ((toN - fromN) > 20) {
+                    showToast('Grade range span cannot exceed 20 steps at once.', 'warning');
+                    return;
+                }
+                document.getElementById('eligibleGradesInput').value = `${prefix} ${fromN} to ${toN}`;
+                renderGradeChips();
+            });
+
             document.getElementById('gradePresets').addEventListener('click', (e) => {
                 const btn = e.target.closest('button[data-grades]');
                 if (!btn) return;
                 document.getElementById('eligibleGradesInput').value = btn.dataset.grades;
                 renderGradeChips();
+            });
+
+            document.getElementById('hasStagesCheck').addEventListener('change', (e) => {
+                toggleStagesBuilder(e.target.checked);
+            });
+            document.getElementById('addStageBtn').addEventListener('click', () => {
+                syncStageDraftInputs();
+                const nextNum = stageDrafts.length + 1;
+                const defaultNames = { 1: 'Stage 1 — Preliminary', 2: 'Stage 2 — Semi-Finals', 3: 'Stage 3 — Grand Finale' };
+                stageDrafts.push({
+                    id: null,
+                    stage_number: nextNum,
+                    name: defaultNames[nextNum] || `Stage ${nextNum}`,
+                    fee_amount: nextNum === 1 ? Number(document.querySelector('[name="fee_amount"]').value || 0) : 0,
+                    fee_note: '',
+                    event_date: '',
+                    venue: '',
+                    registration_opens_at: '',
+                    registration_closes_at: '',
+                    rules: '',
+                    is_active: nextNum === 1,
+                });
+                renderStageCards();
+            });
+            document.getElementById('stagesList').addEventListener('click', (e) => {
+                const remBtn = e.target.closest('button[data-remove-stage-idx]');
+                if (!remBtn) return;
+                syncStageDraftInputs();
+                const idx = Number(remBtn.dataset.removeStageIdx);
+                stageDrafts.splice(idx, 1);
+                stageDrafts.forEach((s, i) => { s.stage_number = i + 1; });
+                renderStageCards();
             });
 
             document.getElementById('statusTabs').addEventListener('click', (e) => {
@@ -239,6 +396,12 @@
             });
 
             document.getElementById('listBody').addEventListener('click', async (e) => {
+                const gradesBtn = e.target.closest('button[data-grades-id]');
+                if (gradesBtn) {
+                    const comp = competitions.find(x => String(x.id) === gradesBtn.dataset.gradesId);
+                    if (comp) openGradeStatsModal(comp);
+                    return;
+                }
                 const editBtn = e.target.closest('button[data-edit-id]');
                 if (editBtn) {
                     const comp = competitions.find(x => String(x.id) === editBtn.dataset.editId);
@@ -252,8 +415,129 @@
                 }
             });
 
+            document.getElementById('gradeStatsStageFilter').addEventListener('change', loadGradeStats);
+
             load();
         })();
+
+        function setEligibilityMode(mode) {
+            const validMode = ['grade', 'age', 'grade_and_age', 'open'].includes(mode) ? mode : 'open';
+            document.getElementById('eligibilityModeInput').value = validMode;
+            document.querySelectorAll('#modeSelector .mode-choice').forEach(b => {
+                b.classList.toggle('active', b.dataset.mode === validMode);
+            });
+            document.getElementById('ageConfigSection').classList.toggle('d-none', !(validMode === 'age' || validMode === 'grade_and_age'));
+            document.getElementById('gradeConfigSection').classList.toggle('d-none', !(validMode === 'grade' || validMode === 'grade_and_age'));
+        }
+
+        function toggleStagesBuilder(enabled) {
+            const wrap = document.getElementById('stagesBuilderWrap');
+            wrap.classList.toggle('d-none', !enabled);
+            if (enabled && stageDrafts.length === 0) {
+                const f = document.getElementById('compForm');
+                stageDrafts = [
+                    {
+                        id: null,
+                        stage_number: 1,
+                        name: 'Stage 1 — Preliminary',
+                        fee_amount: Number(f.fee_amount.value || 0),
+                        fee_note: f.fee_note.value.trim(),
+                        event_date: f.event_date.value || '',
+                        venue: f.venue.value.trim(),
+                        registration_opens_at: f.registration_opens_at.value || '',
+                        registration_closes_at: f.registration_closes_at.value || '',
+                        rules: 'All eligible participants start in Stage 1. Qualified contestants receive an SMS link to register for Stage 2.',
+                        is_active: true,
+                    },
+                    {
+                        id: null,
+                        stage_number: 2,
+                        name: 'Stage 2 — Finals',
+                        fee_amount: 0,
+                        fee_note: '',
+                        event_date: '',
+                        venue: '',
+                        registration_opens_at: '',
+                        registration_closes_at: '',
+                        rules: 'Open only to Stage 1 qualified Registration IDs.',
+                        is_active: false,
+                    },
+                ];
+                renderStageCards();
+            }
+        }
+
+        function syncStageDraftInputs() {
+            const cards = document.querySelectorAll('#stagesList .stage-builder-card');
+            cards.forEach((card, i) => {
+                if (!stageDrafts[i]) return;
+                stageDrafts[i].name = card.querySelector('.st-name').value;
+                stageDrafts[i].fee_amount = card.querySelector('.st-fee').value;
+                stageDrafts[i].fee_note = card.querySelector('.st-fee-note').value;
+                stageDrafts[i].event_date = card.querySelector('.st-date').value;
+                stageDrafts[i].venue = card.querySelector('.st-venue').value;
+                stageDrafts[i].registration_opens_at = card.querySelector('.st-opens').value;
+                stageDrafts[i].registration_closes_at = card.querySelector('.st-closes').value;
+                stageDrafts[i].rules = card.querySelector('.st-rules').value;
+                stageDrafts[i].is_active = card.querySelector('.st-active').checked;
+            });
+        }
+
+        function renderStageCards() {
+            const box = document.getElementById('stagesList');
+            box.innerHTML = stageDrafts.map((s, idx) => `
+                <div class="stage-builder-card" data-idx="${idx}">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="badge-inactive">Stage ${idx + 1}</span>
+                    <div class="d-flex align-items-center gap-3">
+                      <div class="form-check form-switch mb-0">
+                        <input class="form-check-input st-active" type="checkbox" ${s.is_active ? 'checked' : ''} id="stActive${idx}">
+                        <label class="form-check-label small fw-semibold" for="stActive${idx}">Stage Open/Active</label>
+                      </div>
+                      ${stageDrafts.length > 1 ? `
+                        <button type="button" class="btn btn-icon btn-reject sm" data-remove-stage-idx="${idx}" title="Remove stage">
+                          <i class="bi bi-trash"></i>
+                        </button>` : ''}
+                    </div>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-md-5">
+                      <label class="form-label small mb-1">Stage Name *</label>
+                      <input type="text" class="form-control form-control-sm st-name" value="${escapeHtml(s.name)}" placeholder="e.g. Stage ${idx + 1}" required>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small mb-1">Fee (GHS)</label>
+                      <input type="number" min="0" step="0.01" class="form-control form-control-sm st-fee" value="${escapeHtml(s.fee_amount ?? 0)}">
+                    </div>
+                    <div class="col-6 col-md-4">
+                      <label class="form-label small mb-1">Fee Note</label>
+                      <input type="text" class="form-control form-control-sm st-fee-note" value="${escapeHtml(s.fee_note || '')}" placeholder="Optional">
+                    </div>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1">Stage Date</label>
+                      <input type="date" class="form-control form-control-sm st-date" value="${escapeHtml(String(s.event_date || '').slice(0, 10))}">
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1">Stage Venue</label>
+                      <input type="text" class="form-control form-control-sm st-venue" value="${escapeHtml(s.venue || '')}" placeholder="Defaults to main">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small mb-1">Opens</label>
+                      <input type="datetime-local" class="form-control form-control-sm st-opens" value="${escapeHtml(s.registration_opens_at ? toLocal(s.registration_opens_at) : '')}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small mb-1">Closes</label>
+                      <input type="datetime-local" class="form-control form-control-sm st-closes" value="${escapeHtml(s.registration_closes_at ? toLocal(s.registration_closes_at) : '')}">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small mb-1">Stage Rules &amp; Qualification Note</label>
+                    <input type="text" class="form-control form-control-sm st-rules" value="${escapeHtml(s.rules || '')}" placeholder="e.g. Top spellers advance to Stage ${idx + 2}">
+                  </div>
+                </div>`).join('');
+        }
 
         function getCompBadge(state) {
             if (state === 'open') return '<span class="badge-open">Open</span>';
@@ -271,6 +555,16 @@
                 return;
             }
             competitions = data || [];
+            const compIds = competitions.map(c => c.id);
+            if (compIds.length) {
+                const { data: stageRows, error: stErr } = await sb.from('competition_stages')
+                    .select('*').in('competition_id', compIds).order('stage_number');
+                if (!stErr && stageRows) {
+                    competitions.forEach(c => {
+                        c.stages = stageRows.filter(s => String(s.competition_id) === String(c.id));
+                    });
+                }
+            }
             updateCounts();
             renderTable();
         }
@@ -298,6 +592,10 @@
                 const state = getCompetitionWindowState(c).state;
                 const regCount = Array.isArray(c.registrations) ? (c.registrations[0]?.count ?? 0) : 0;
                 const hasFlyer = /^https?:\/\//i.test(c.flyer_url || '');
+                const stageCount = Array.isArray(c.stages) ? c.stages.length : 0;
+                const stageBadge = c.has_stages && stageCount
+                    ? `<span class="badge-inactive ms-1">${stageCount} stage${stageCount > 1 ? 's' : ''}</span>`
+                    : '';
                 return `
         <tr>
           <td>
@@ -306,7 +604,7 @@
                 ? `<img src="${escapeHtml(c.flyer_url)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--sb-gray-light);flex-shrink:0;" onerror="this.remove()">`
                 : `<div class="avatar-initials" style="width:44px;height:44px;border-radius:10px;"><i class="bi bi-trophy"></i></div>`}
               <div>
-                <div class="fw-bold">${escapeHtml(c.name)}</div>
+                <div class="fw-bold">${escapeHtml(c.name)}${stageBadge}</div>
                 <div class="small text-muted-sb">${escapeHtml(formatEligibilitySummary(c))}</div>
               </div>
             </div>
@@ -326,6 +624,9 @@
           </td>
           <td>${getCompBadge(state)}</td>
           <td class="text-end text-nowrap">
+            <button type="button" class="btn-icon btn-ghost sm" data-grades-id="${escapeHtml(c.id)}" title="View entries by grade">
+              <i class="bi bi-bar-chart-steps"></i> Grades
+            </button>
             <button type="button" class="btn-icon btn-ghost sm" data-toggle-id="${escapeHtml(c.id)}"
               title="${c.is_active ? 'Deactivate' : 'Activate'}">
               <i class="bi bi-${c.is_active ? 'pause-circle' : 'play-circle'}"></i>
@@ -345,6 +646,108 @@
             </div>
           </td>
         </tr>`;
+        }
+
+        async function openGradeStatsModal(comp) {
+            activeStatsComp = comp;
+            document.getElementById('gradeStatsTitle').textContent = `${comp.name} — Members by Grade`;
+            document.getElementById('gradeStatsAllLink').href = `registrations.html?comp=${encodeURIComponent(comp.id)}`;
+            const stSel = document.getElementById('gradeStatsStageFilter');
+            stSel.innerHTML = '<option value="">All Stages Combined</option>';
+            if (Array.isArray(comp.stages) && comp.stages.length) {
+                comp.stages.forEach(st => {
+                    stSel.insertAdjacentHTML('beforeend', `<option value="${st.stage_number}">Stage ${st.stage_number}: ${escapeHtml(st.name)}</option>`);
+                });
+            }
+            gradeStatsModal.show();
+            await loadGradeStats();
+        }
+
+        async function loadGradeStats() {
+            if (!activeStatsComp) return;
+            const body = document.getElementById('gradeStatsBody');
+            const stageVal = document.getElementById('gradeStatsStageFilter').value;
+            const stageNum = stageVal ? Number(stageVal) : null;
+            body.innerHTML = '<div class="text-center py-4 text-muted-sb">Loading grade counts…</div>';
+
+            let grades = null;
+            const { data: rpcData, error: rpcErr } = await sb.rpc('admin_competition_grade_stats', {
+                p_competition_id: activeStatsComp.id,
+                p_stage_number: stageNum,
+            });
+            if (!rpcErr && Array.isArray(rpcData?.grades)) {
+                grades = rpcData.grades;
+            } else {
+                let q = sb.from('registrations')
+                    .select('status, grade_label, grade:grade_id(label)')
+                    .eq('competition_id', activeStatsComp.id);
+                if (stageNum) q = q.eq('stage_number', stageNum);
+                const { data: rawRows, error: qErr } = await q;
+                if (qErr) {
+                    body.innerHTML = `<div class="sb-alert sb-alert-danger mb-0">${escapeHtml(qErr.message)}</div>`;
+                    return;
+                }
+                const map = new Map();
+                (rawRows || []).forEach(r => {
+                    const label = getGradeDisplay(r) === '—' ? 'Unspecified' : getGradeDisplay(r);
+                    if (!map.has(label)) map.set(label, { grade_label: label, total_count: 0, approved_count: 0, pending_count: 0, rejected_count: 0, qualified_count: 0 });
+                    const item = map.get(label);
+                    item.total_count++;
+                    if (r.status === 'approved') item.approved_count++;
+                    else if (r.status === 'pending_review') item.pending_count++;
+                    else if (r.status === 'rejected') item.rejected_count++;
+                });
+                grades = [...map.values()];
+            }
+
+            if (!grades.length) {
+                body.innerHTML = '<div class="empty-state py-4"><div class="empty-state-icon"><i class="bi bi-people"></i></div><div class="fw-semibold">No registrants recorded yet</div></div>';
+                return;
+            }
+
+            const totalAll = grades.reduce((s, g) => s + Number(g.total_count || 0), 0);
+            body.innerHTML = `
+              <div class="table-responsive">
+                <table class="sb-table">
+                  <thead>
+                    <tr>
+                      <th>Grade / Class</th>
+                      <th>Total</th>
+                      <th>Approved</th>
+                      <th>Pending</th>
+                      <th>Qualified</th>
+                      <th class="text-end">View Roster</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${grades.map(g => {
+                        const gradeParam = g.grade_label === 'Unspecified' ? '__UNSPECIFIED__' : g.grade_label;
+                        const rosterUrl = `registrations.html?comp=${encodeURIComponent(activeStatsComp.id)}&grade=${encodeURIComponent(gradeParam)}${stageNum ? `&stage=${stageNum}` : ''}`;
+                        return `
+                        <tr>
+                          <td class="fw-bold">${escapeHtml(g.grade_label)}</td>
+                          <td><span class="reg-code-pill">${g.total_count}</span></td>
+                          <td class="text-success fw-semibold">${g.approved_count}</td>
+                          <td class="text-warning fw-semibold">${g.pending_count}</td>
+                          <td class="text-purple fw-semibold">${g.qualified_count ?? 0}</td>
+                          <td class="text-end">
+                            <a href="${rosterUrl}" class="btn btn-outline-navy btn-sm">View Members →</a>
+                          </td>
+                        </tr>`;
+                    }).join('')}
+                  </tbody>
+                  <tfoot>
+                    <tr class="fw-bold" style="background:#faf9fd;">
+                      <td>Total Across Grades</td>
+                      <td>${totalAll}</td>
+                      <td>${grades.reduce((s, g) => s + Number(g.approved_count || 0), 0)}</td>
+                      <td>${grades.reduce((s, g) => s + Number(g.pending_count || 0), 0)}</td>
+                      <td>${grades.reduce((s, g) => s + Number(g.qualified_count || 0), 0)}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>`;
         }
 
         async function toggleActive(comp, btn) {
@@ -429,7 +832,7 @@
             const parsed = parseManualGrades(raw);
             const preview = document.getElementById('eligibleGradesPreview');
             if (!parsed.length) {
-                preview.innerHTML = '<span class="small text-muted-sb"><i class="bi bi-check-circle me-1 text-success"></i>Open to any grade / class</span>';
+                preview.innerHTML = '<span class="small text-muted-sb"><i class="bi bi-info-circle me-1"></i>Enter a grade range (e.g. Grade 1 to 8) or preset above.</span>';
                 return;
             }
             preview.innerHTML = parsed.map(g => `<span class="grade-chip">${escapeHtml(g)}</span>`).join('');
@@ -455,6 +858,8 @@
             f.reset();
             f.id.value = c?.id || '';
             document.getElementById('modalTitle').textContent = c ? 'Edit Competition' : 'New Competition';
+            stageDrafts = [];
+
             if (c) {
                 f.name.value = c.name;
                 f.description.value = c.description || '';
@@ -472,11 +877,24 @@
                     : legacyGradeRangeText(c);
                 f.eligible_grades_raw.value = manualList;
                 f.eligibility_note.value = c.eligibility_note || '';
+                f.competition_rules.value = c.competition_rules || '';
+                f.has_stages.checked = Boolean(c.has_stages);
                 f.is_active.checked = Boolean(c.is_active);
+                setEligibilityMode(getCompetitionMode(c));
                 setFlyerPreview(c.flyer_url || '');
+
+                if (Array.isArray(c.stages) && c.stages.length) {
+                    stageDrafts = c.stages.map(s => ({ ...s }));
+                }
+                toggleStagesBuilder(Boolean(c.has_stages));
+                if (c.has_stages) renderStageCards();
             } else {
                 f.is_active.checked = true;
+                f.has_stages.checked = false;
+                f.eligible_grades_raw.value = 'Grade 1 to 8';
+                setEligibilityMode('grade');
                 setFlyerPreview('');
+                toggleStagesBuilder(false);
             }
             renderGradeChips();
             modal.show();
@@ -493,10 +911,16 @@
             const opensAt = new Date(f.registration_opens_at.value);
             const closesAt = new Date(f.registration_closes_at.value);
             const feeAmount = Number(f.fee_amount.value || 0);
-            const minAge = f.min_age.value !== '' ? Number(f.min_age.value) : null;
-            const maxAge = f.max_age.value !== '' ? Number(f.max_age.value) : null;
-            const eligibleGrades = parseManualGrades(f.eligible_grades_raw.value);
+            const mode = f.eligibility_mode.value || 'open';
+            const useAge = mode === 'age' || mode === 'grade_and_age';
+            const useGrade = mode === 'grade' || mode === 'grade_and_age';
+
+            const minAge = useAge && f.min_age.value !== '' ? Number(f.min_age.value) : null;
+            const maxAge = useAge && f.max_age.value !== '' ? Number(f.max_age.value) : null;
+            const eligibleGrades = useGrade ? parseManualGrades(f.eligible_grades_raw.value) : [];
             const eligibilityNote = f.eligibility_note.value.trim() || null;
+            const competitionRules = f.competition_rules.value.trim() || null;
+            const hasStages = f.has_stages.checked;
 
             const showErr = (msg) => {
                 errEl.textContent = msg;
@@ -510,17 +934,35 @@
             if (closesAt <= opensAt) {
                 return showErr('Registration close time must be after the open time.');
             }
-            if (!f.event_date.value) {
-                return showErr('Event date is required.');
+            if (!f.event_date.value) return showErr('Event date is required.');
+            if (feeAmount < 0) return showErr('Fee amount cannot be negative.');
+
+            if (useAge) {
+                if (minAge === null && maxAge === null) {
+                    return showErr('Enter at least a Minimum Age or Maximum Age for Age eligibility mode.');
+                }
+                if (minAge !== null && minAge < 0) return showErr('Min age cannot be negative.');
+                if (minAge !== null && maxAge !== null && minAge > maxAge) {
+                    return showErr('Min age cannot exceed max age.');
+                }
             }
-            if (feeAmount < 0) {
-                return showErr('Fee amount cannot be negative.');
+            if (useGrade && eligibleGrades.length === 0) {
+                return showErr('Enter at least one eligible grade/class (or choose a range like Grade 1 to 8).');
             }
-            if (minAge !== null && minAge < 0) {
-                return showErr('Min age cannot be negative.');
-            }
-            if (minAge !== null && maxAge !== null && minAge > maxAge) {
-                return showErr('Min age cannot exceed max age.');
+
+            if (hasStages) {
+                syncStageDraftInputs();
+                if (!stageDrafts.length) return showErr('Add at least one stage or disable multi-stage mode.');
+                for (let i = 0; i < stageDrafts.length; i++) {
+                    const st = stageDrafts[i];
+                    if (!String(st.name || '').trim()) return showErr(`Stage ${i + 1} requires a name.`);
+                    if (Number(st.fee_amount || 0) < 0) return showErr(`Stage ${i + 1} fee cannot be negative.`);
+                    if (st.registration_opens_at && st.registration_closes_at) {
+                        const sOpen = new Date(st.registration_opens_at);
+                        const sClose = new Date(st.registration_closes_at);
+                        if (sClose <= sOpen) return showErr(`Stage ${i + 1} close time must be after open time.`);
+                    }
+                }
             }
 
             let flyerUrl = f.flyer_url.value.trim() || null;
@@ -542,7 +984,7 @@
                         .upload(filePath, flyerFile, { cacheControl: '3600', upsert: false });
 
                     if (upErr) {
-                        showErr(`Flyer upload failed: ${upErr.message}. Ensure the public "competition-flyers" bucket and upload policy exist in Supabase Storage, or paste an image URL instead.`);
+                        showErr(`Flyer upload failed: ${upErr.message}.`);
                         return;
                     }
                     const { data: pubData } = sb.storage.from('competition-flyers').getPublicUrl(filePath);
@@ -556,25 +998,54 @@
                     registration_closes_at: closesAt.toISOString(),
                     event_date: f.event_date.value,
                     venue: f.venue.value.trim() || null,
-                    fee_amount: feeAmount,
+                    fee_amount: hasStages && stageDrafts[0] ? Number(stageDrafts[0].fee_amount || feeAmount) : feeAmount,
                     fee_note: f.fee_note.value.trim() || null,
                     flyer_url: flyerUrl,
+                    eligibility_mode: mode,
                     min_age: minAge,
                     max_age: maxAge,
                     min_grade_id: null,
                     max_grade_id: null,
                     eligible_grades: eligibleGrades.length ? eligibleGrades : null,
                     eligibility_note: eligibilityNote,
+                    competition_rules: competitionRules,
+                    has_stages: hasStages,
                     is_active: f.is_active.checked,
                 };
 
-                const { error } = f.id.value
-                    ? await sb.from('competitions').update(payload).eq('id', f.id.value)
-                    : await sb.from('competitions').insert(payload);
+                let savedCompId = f.id.value || null;
+                if (savedCompId) {
+                    const { error } = await sb.from('competitions').update(payload).eq('id', savedCompId);
+                    if (error) { showErr(error.message); return; }
+                } else {
+                    const { data: ins, error } = await sb.from('competitions').insert(payload).select('id').single();
+                    if (error) { showErr(error.message); return; }
+                    savedCompId = ins.id;
+                }
 
-                if (error) {
-                    showErr(error.message);
-                    return;
+                if (hasStages && savedCompId) {
+                    const stageRows = stageDrafts.map((s, idx) => ({
+                        competition_id: savedCompId,
+                        stage_number: idx + 1,
+                        name: String(s.name || '').trim(),
+                        rules: String(s.rules || '').trim() || null,
+                        fee_amount: Number(s.fee_amount || 0),
+                        fee_note: String(s.fee_note || '').trim() || null,
+                        event_date: s.event_date ? String(s.event_date).slice(0, 10) : null,
+                        venue: String(s.venue || '').trim() || null,
+                        registration_opens_at: s.registration_opens_at ? new Date(s.registration_opens_at).toISOString() : null,
+                        registration_closes_at: s.registration_closes_at ? new Date(s.registration_closes_at).toISOString() : null,
+                        is_active: Boolean(s.is_active),
+                    }));
+
+                    const { error: stUpErr } = await sb.from('competition_stages')
+                        .upsert(stageRows, { onConflict: 'competition_id,stage_number' });
+                    if (stUpErr) { showErr(`Saved competition, but stages failed: ${stUpErr.message}`); return; }
+
+                    await sb.from('competition_stages')
+                        .delete()
+                        .eq('competition_id', savedCompId)
+                        .gt('stage_number', stageRows.length);
                 }
 
                 const oldUrl = prevComp?.flyer_url || '';

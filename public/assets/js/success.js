@@ -7,79 +7,82 @@ renderPublicNav('');
 renderSiteFooter();
 
 (async function init() {
-    const saved = sessionStorage.getItem('sb_reg');
+  const saved = sessionStorage.getItem('sb_reg');
 
-    if (!saved) {
-        location.href = 'lookup.html';
-        return;
-    }
+  if (!saved) {
+    location.href = 'lookup.html';
+    return;
+  }
 
-    let parsed;
-    try {
-        parsed = JSON.parse(saved);
-    } catch {
-        sessionStorage.removeItem('sb_reg');
-        location.href = 'lookup.html';
-        return;
-    }
+  let parsed;
+  try {
+    parsed = JSON.parse(saved);
+  } catch {
+    sessionStorage.removeItem('sb_reg');
+    location.href = 'lookup.html';
+    return;
+  }
 
-    const { reg_number, phone } = parsed || {};
-    if (!reg_number || !phone) {
-        location.href = 'lookup.html';
-        return;
-    }
+  const { reg_number, phone } = parsed || {};
+  if (!reg_number || !phone) {
+    location.href = 'lookup.html';
+    return;
+  }
 
-    try {
-        const { registration } = await verifyRegistrationLookup(reg_number, phone);
-        document.getElementById('loading').classList.add('d-none');
-        render(registration);
-    } catch (err) {
-        document.getElementById('loading').classList.add('d-none');
-        document.getElementById('errorText').textContent = err.message;
-        document.getElementById('errorState').classList.remove('d-none');
-        showToast(err.message, 'danger');
-    }
+  try {
+    const { registration } = await verifyRegistrationLookup(reg_number, phone);
+    document.getElementById('loading').classList.add('d-none');
+    render(registration);
+  } catch (err) {
+    document.getElementById('loading').classList.add('d-none');
+    document.getElementById('errorText').textContent = err.message;
+    document.getElementById('errorState').classList.remove('d-none');
+    showToast(err.message, 'danger');
+  }
 })();
 
 function render(reg) {
-    document.getElementById('content').classList.remove('d-none');
-    document.getElementById('regNo').textContent = reg.reg_number;
+  document.getElementById('content').classList.remove('d-none');
+  document.getElementById('regNo').textContent = reg.reg_number;
 
-    const statusMeta = getRegistrationStatusMeta(reg.status);
-    const badge = document.getElementById('regStatusBadge');
-    badge.className = `${statusMeta.badgeClass} mt-2 d-inline-flex`;
-    badge.textContent = statusMeta.label;
+  const statusMeta = getRegistrationStatusMeta(reg.status);
+  const badge = document.getElementById('regStatusBadge');
+  badge.className = `${statusMeta.badgeClass} mt-2 d-inline-flex`;
+  badge.textContent = statusMeta.label;
 
-    const title = document.getElementById('pageTitle');
-    const subtitle = document.getElementById('statusSubtitle');
-    const nextBox = document.getElementById('nextStepsBox');
-    const circle = document.getElementById('statusCircle');
-    const icon = document.getElementById('statusIcon');
+  const title = document.getElementById('pageTitle');
+  const subtitle = document.getElementById('statusSubtitle');
+  const nextBox = document.getElementById('nextStepsBox');
+  const circle = document.getElementById('statusCircle');
+  const icon = document.getElementById('statusIcon');
 
-    if (reg.status === 'approved') {
-        title.textContent = 'Registration Approved!';
-        subtitle.textContent = 'Your child is approved to participate. Download your official slip below.';
-        nextBox.className = 'sb-alert sb-alert-success mb-4';
-        nextBox.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i><strong>Approved!</strong> Present your printed or digital PDF slip at the venue on event day.';
-    } else if (reg.status === 'rejected') {
-        title.textContent = 'Registration Not Approved';
-        subtitle.textContent = 'This registration was not approved. See details below.';
-        circle.style.background = '#ffe4e6';
-        icon.className = 'bi bi-x-lg';
-        icon.style.color = '#e11d48';
-        nextBox.className = 'sb-alert sb-alert-danger mb-4';
-        nextBox.innerHTML = reg.review_notes
-            ? `<i class="bi bi-info-circle me-2"></i><strong>Review note:</strong> ${escapeHtml(reg.review_notes)}`
-            : '<i class="bi bi-info-circle me-2"></i>Please contact the Junior Genius team if you need further clarification.';
-    }
+  if (reg.status === 'approved') {
+    title.textContent = 'Registration Approved!';
+    subtitle.textContent = 'Your child is approved to participate. Download your official slip below.';
+    nextBox.className = 'sb-alert sb-alert-success mb-4';
+    nextBox.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i><strong>Approved!</strong> Present your printed or digital PDF slip at the venue on event day.';
+  } else if (reg.status === 'rejected') {
+    title.textContent = 'Registration Not Approved';
+    subtitle.textContent = 'This registration was not approved. See details below.';
+    circle.style.background = '#ffe4e6';
+    icon.className = 'bi bi-x-lg';
+    icon.style.color = '#e11d48';
+    nextBox.className = 'sb-alert sb-alert-danger mb-4';
+    nextBox.innerHTML = reg.review_notes
+      ? `<i class="bi bi-info-circle me-2"></i><strong>Review note:</strong> ${escapeHtml(reg.review_notes)}`
+      : '<i class="bi bi-info-circle me-2"></i>Please contact the Junior Genius team if you need further clarification.';
+  }
 
-    document.getElementById('copyRegBtn')?.addEventListener('click', () => {
-        copyText(reg.reg_number, 'Registration number copied');
-    });
+  document.getElementById('copyRegBtn')?.addEventListener('click', () => {
+    copyText(reg.reg_number, 'Registration number copied');
+  });
 
-    const comp = reg.competition || {};
+  const comp = reg.competition || {};
+    const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
+    const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
+    const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
 
-    document.getElementById('summary').innerHTML = `
+  document.getElementById('summary').innerHTML = `
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Contestant</div>
       <strong>${escapeHtml(reg.contestant_name)}</strong>
@@ -92,6 +95,11 @@ function render(reg) {
       <div class="text-muted-sb small">Competition</div>
       <strong>${escapeHtml(comp.name || '—')}</strong>
     </div>
+    ${showStage ? `
+    <div class="col-12 col-sm-6">
+      <div class="text-muted-sb small">Stage</div>
+      <strong>${escapeHtml(stageName)}</strong>
+    </div>` : ''}
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Event Date</div>
       <strong>${escapeHtml(formatDate(comp.event_date) || '—')}</strong>
@@ -102,7 +110,7 @@ function render(reg) {
     </div>
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Fee</div>
-      <strong>GHS ${escapeHtml(comp.fee_amount ?? 0)}${comp.fee_note ? ` <small class="text-muted-sb">(${escapeHtml(comp.fee_note)})</small>` : ''}</strong>
+      <strong>GHS ${escapeHtml(displayFee)}${comp.fee_note ? ` <small class="text-muted-sb">(${escapeHtml(comp.fee_note)})</small>` : ''}</strong>
     </div>
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Guardian Phone</div>
@@ -114,11 +122,11 @@ function render(reg) {
     </div>
   `;
 
-    document.getElementById('downloadBtn').addEventListener('click', () => {
-        generateRegistrationPdf(reg);
-    });
+  document.getElementById('downloadBtn').addEventListener('click', () => {
+    generateRegistrationPdf(reg);
+  });
 
-    document.getElementById('anotherBtn').addEventListener('click', () => {
-        sessionStorage.removeItem('sb_reg');
-    });
+  document.getElementById('anotherBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('sb_reg');
+  });
 }

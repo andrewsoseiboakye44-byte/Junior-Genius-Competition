@@ -50,6 +50,9 @@
                 <div class="comp-meta-pills" id="compMeta"></div>
             </div>
 
+            <!-- Competition Stages & Rules Disclosure -->
+            <div id="stagesOverviewBox" class="sb-card mb-4 d-none"></div>
+
             <div class="register-grid">
 
                 <!-- Main Steps Column -->
@@ -58,7 +61,7 @@
                     <div class="step-indicator" aria-label="Registration progress">
                         <button type="button" class="step active" id="s1">
                             <span class="step-num" id="s1Num">1</span>
-                            <span>Check Eligibility</span>
+                            <span id="s1Label">Check Eligibility</span>
                         </button>
                         <div class="step" id="s2">
                             <span class="step-num">2</span>
@@ -66,47 +69,96 @@
                         </div>
                     </div>
 
-                    <!-- STEP 1: Eligibility gate -->
+                    <!-- STEP 1: Eligibility or Qualified Next-Stage Gate -->
                     <div class="sb-card sb-card-lg sb-card-accent" id="step1">
-                        <h4 class="mb-1">Step 1 — Check Eligibility</h4>
-                        <p class="text-muted-sb mb-3" id="eligIntro">
-                            Confirm your child's details against the competition eligibility rules below.
-                        </p>
-                        <div id="eligRequirements" class="sb-alert sb-alert-info mb-4"></div>
-                        <form id="eligForm" novalidate>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label" for="checkDob">Child's Date of Birth *</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-calendar-heart"></i></span>
-                                        <input type="date" id="checkDob" class="form-control" required>
-                                    </div>
-                                </div>
-                                <div class="col-md-6" id="gradeSelectWrap">
-                                    <label class="form-label" for="checkGrade" id="checkGradeLabel">Current Grade / Eligible Group *</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
-                                        <select id="checkGrade" class="form-select" required>
-                                            <option value="">Select eligible grade / option…</option>
-                                        </select>
-                                    </div>
-                                    <div class="small text-muted-sb mt-1" id="checkGradeHint"></div>
-                                </div>
-                                <div class="col-md-6 d-none" id="gradeTextWrap">
-                                    <label class="form-label" for="checkGradeText">Current Grade / Class
-                                        (optional)</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
-                                        <input type="text" id="checkGradeText" class="form-control"
-                                            placeholder="e.g. Grade 4 or Basic 5">
-                                    </div>
-                                </div>
-                            </div>
-                            <div id="eligResult" class="mt-3" aria-live="polite"></div>
-                            <button type="submit" class="btn btn-honey btn-lg w-100 mt-4" id="checkBtn">
-                                Check Eligibility <i class="bi bi-arrow-right ms-1"></i>
+
+                        <!-- Stage 1 vs Stage 2+ Mode Toggle (visible when Stage 2+ is active) -->
+                        <div id="entryModeTabs" class="btn-group w-100 mb-4 d-none" role="group" aria-label="Registration stage mode">
+                            <button type="button" class="btn btn-navy active" id="tabStage1">
+                                <i class="bi bi-person-plus me-1"></i>Stage 1 — New Entry
                             </button>
-                        </form>
+                            <button type="button" class="btn btn-outline-navy" id="tabStageNext">
+                                <i class="bi bi-award me-1"></i>Qualified for Next Stage
+                            </button>
+                        </div>
+
+                        <!-- Standard Stage 1 Eligibility Check -->
+                        <div id="stage1EligWrap">
+                            <h4 class="mb-1" id="eligHeading">Step 1 — Check Eligibility</h4>
+                            <p class="text-muted-sb mb-3" id="eligIntro">
+                                Confirm your child's qualification against the competition requirements below.
+                            </p>
+                            <div id="eligRequirements" class="sb-alert sb-alert-info mb-4"></div>
+                            <form id="eligForm" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-md-6" id="dobFieldWrap">
+                                        <label class="form-label" for="checkDob">Child's Date of Birth *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-calendar-heart"></i></span>
+                                            <input type="date" id="checkDob" class="form-control">
+                                        </div>
+                                        <div class="small text-muted-sb mt-1" id="dobHint"></div>
+                                    </div>
+                                    <div class="col-md-6" id="gradeSelectWrap">
+                                        <label class="form-label" for="checkGrade" id="checkGradeLabel">Current Grade *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                                            <select id="checkGrade" class="form-select">
+                                                <option value="">Select your current grade…</option>
+                                            </select>
+                                        </div>
+                                        <div class="small text-muted-sb mt-1" id="checkGradeHint"></div>
+                                    </div>
+                                    <div class="col-md-6 d-none" id="gradeTextWrap">
+                                        <label class="form-label" for="checkGradeText">Current Grade / Class (optional)</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                                            <input type="text" id="checkGradeText" class="form-control" placeholder="e.g. Grade 4 or Basic 5">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="eligResult" class="mt-3" aria-live="polite"></div>
+                                <button type="submit" class="btn btn-honey btn-lg w-100 mt-4" id="checkBtn">
+                                    Check Eligibility <i class="bi bi-arrow-right ms-1"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Stage 2+ Qualified Verification Form -->
+                        <div id="advancementWrap" class="d-none">
+                            <h4 class="mb-1">Step 1 — Verify Stage Qualification</h4>
+                            <p class="text-muted-sb mb-3">
+                                Enter the Registration ID and Guardian Phone from the previous stage. Only contestants marked <strong>Qualified</strong> can register &amp; pay for the next stage.
+                            </p>
+                            <form id="advancementForm" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label" for="advStageSelect">Stage to Register For *</label>
+                                        <select id="advStageSelect" class="form-select"></select>
+                                        <div class="small text-muted-sb mt-1" id="advStageFeeHint"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="advRegNo">Previous Stage Registration ID *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                                            <input type="text" id="advRegNo" class="form-control text-uppercase" placeholder="e.g. JG26-8K4M9P2X" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="advPhone">Guardian Phone *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                            <input type="tel" id="advPhone" class="form-control" placeholder="0XX XXX XXXX" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="advResult" class="mt-3" aria-live="polite"></div>
+                                <button type="submit" class="btn btn-honey btn-lg w-100 mt-4" id="advVerifyBtn">
+                                    Verify Registration ID <i class="bi bi-arrow-right ms-1"></i>
+                                </button>
+                            </form>
+                        </div>
+
                     </div>
 
                     <!-- STEP 2: Full registration form -->
@@ -117,7 +169,7 @@
                                 <p class="text-muted-sb mb-0" id="eligibleBanner"></p>
                             </div>
                             <button type="button" class="btn btn-outline-navy btn-sm" id="backToStep1Btn">
-                                <i class="bi bi-arrow-left me-1"></i>Change Age / Grade
+                                <i class="bi bi-arrow-left me-1"></i>Change Eligibility / Stage
                             </button>
                         </div>
 
@@ -171,7 +223,7 @@
                                         <input type="tel" name="guardian_phone" id="guardianPhone" class="form-control"
                                             placeholder="0XX XXX XXXX" required>
                                     </div>
-                                    <div class="small text-muted-sb mt-1">We'll send your registration number here.
+                                    <div class="small text-muted-sb mt-1">We'll send your strict Registration ID here.
                                     </div>
                                 </div>
                                 <div class="col-md-6">
@@ -195,8 +247,7 @@
                             <div class="form-check mt-4">
                                 <input class="form-check-input" type="checkbox" id="consent" required>
                                 <label class="form-check-label" for="consent">
-                                    I confirm the information is accurate and consent to receive SMS notifications
-                                    about this registration.
+                                    I confirm the information is accurate and agree to the competition stage rules &amp; fee requirements.
                                 </label>
                             </div>
 
@@ -230,23 +281,20 @@
                         <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.06em;">
                             Before You Submit
                         </h6>
-                        <img src="assets/img/logo.png" alt="Junior Genius Competition"
-                            style="height:30px;width:auto;">
+                        <img src="assets/img/logo.png" alt="Junior Genius Competition" style="height:30px;width:auto;">
                     </div>
                     <ul class="list-unstyled small text-muted-sb mb-3 d-grid gap-2">
                         <li class="d-flex gap-2">
-                            <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
-                            <span>Each child receives a unique registration number and downloadable PDF slip.</span>
+                            <i class="bi bi-shield-check text-success flex-shrink-0 mt-1"></i>
+                            <span>Each contestant receives a unique Registration ID generated for that stage.</span>
                         </li>
                         <li class="d-flex gap-2">
                             <i class="bi bi-chat-dots-fill text-purple flex-shrink-0 mt-1"></i>
-                            <span>Confirmation &amp; approval alerts are sent via SMS to the guardian's
-                                phone.</span>
+                            <span>Confirmation, approval &amp; stage qualification links are sent via SMS.</span>
                         </li>
                         <li class="d-flex gap-2">
                             <i class="bi bi-cash-coin text-honey flex-shrink-0 mt-1"></i>
-                            <span>Entry fees are paid offline at the venue on event day unless stated
-                                otherwise.</span>
+                            <span>Only contestants who qualify for the next stage can use their Registration ID to advance.</span>
                         </li>
                     </ul>
                     <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">

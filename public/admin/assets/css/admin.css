@@ -592,3 +592,100 @@
     padding: .22rem .62rem;
     border-radius: 999px;
 }
+
+/* ===== Stage Builder & Per-Grade Breakdown ===== */
+.mode-pill-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+@media (min-width: 768px) {
+    .mode-pill-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.mode-choice {
+    border: 1.5px solid #d8d2ea;
+    border-radius: 10px;
+    background: #fff;
+    padding: .6rem .75rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all .15s ease;
+}
+
+.mode-choice:hover {
+    border-color: var(--sb-purple);
+    background: #faf8ff;
+}
+
+.mode-choice.active {
+    border-color: var(--sb-purple);
+    background: var(--sb-purple-soft);
+    box-shadow: 0 0 0 2px rgba(109, 40, 217, .12);
+}
+
+.mode-choice-title {
+    font-weight: 700;
+    font-size: .84rem;
+    color: var(--sb-ink);
+}
+
+.mode-choice-sub {
+    font-size: .73rem;
+    color: var(--sb-gray);
+}
+
+.stage-builder-card {
+    background: #fff;
+    border: 1px solid #ddd6fe;
+    border-left: 4px solid var(--sb-purple);
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+.grade-summary-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+
+.grade-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .34rem .72rem;
+    border-radius: 999px;
+    border: 1px solid #ddd6fe;
+    background: #fff;
+    color: var(--sb-ink);
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s ease;
+}
+
+.grade-filter-pill:hover,
+.grade-filter-pill.active {
+    background: var(--sb-purple);
+    border-color: var(--sb-purple);
+    color: #fff;
+}
+
+.grade-filter-pill .count-badge {
+    background: var(--sb-purple-soft);
+    color: var(--sb-purple);
+    border-radius: 999px;
+    padding: .05rem .45rem;
+    font-size: .72rem;
+    font-weight: 700;
+}
+
+.grade-filter-pill.active .count-badge,
+.grade-filter-pill:hover .count-badge {
+    background: rgba(255, 255, 255, .22);
+    color: #fff;
+}

@@ -15,22 +15,31 @@ Deno.serve(async (req) => {
         const regNumber = String(body.reg_number || '').trim().toUpperCase();
         const phone = normalizePhone(body.phone);
 
-        if (!regNumber) {
-            return errorResponse('Please enter your registration number.');
-        }
-        if (!phone) {
-            return errorResponse('Please enter a valid guardian phone number.');
-        }
+        if (!regNumber) return errorResponse('Please enter your registration number.');
+        if (!phone) return errorResponse('Please enter a valid guardian phone number.');
 
         const sbAdmin = getServiceClient();
+
+        const { data: rpcData, error: rpcErr } = await sbAdmin.rpc('verify_registration', {
+            p_reg_number: regNumber,
+            p_phone: phone,
+        });
+
+        if (!rpcErr && rpcData?.registration) {
+            return jsonResponse(rpcData);
+        }
+
+        if (rpcErr && !rpcErr.message?.includes('Could not find the function')) {
+            return errorResponse(rpcErr.message, rpcErr.code === 'P0002' ? 404 : 400);
+        }
 
         const { data: registration, error } = await sbAdmin
             .from('registrations')
             .select(`
                 id, reg_number, contestant_name, dob, gender, school_name, grade_label,
                 guardian_name, guardian_phone, guardian_email, address,
-                status, review_notes, created_at,
-                competition:competition_id(id, name, event_date, venue, fee_amount, fee_note),
+                status, review_notes, stage_id, stage_number, qualification_status, created_at,
+                competition:competition_id(id, name, has_stages, competition_rules, event_date, venue, fee_amount, fee_note),
                 grade:grade_id(id, label)
             `)
             .eq('reg_number', regNumber)
@@ -39,10 +48,7 @@ Deno.serve(async (req) => {
 
         if (error) throw new HttpError(500, error.message);
         if (!registration) {
-            return errorResponse(
-                'No registration found matching that registration number and phone number.',
-                404,
-            );
+            return errorResponse('No registration found matching that registration number and phone number.', 404);
         }
 
         return jsonResponse({ registration });

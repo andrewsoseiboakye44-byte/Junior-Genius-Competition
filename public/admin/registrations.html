@@ -21,10 +21,13 @@
             <div class="admin-page-header">
                 <div>
                     <h3>Registrations</h3>
-                    <p class="text-muted-sb small mb-0">Filter, inspect contestant profiles, export records, and approve or reject entries</p>
+                    <p class="text-muted-sb small mb-0">Filter by stage &amp; grade, sort by Registration ID, approve entries, and advance qualifiers</p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <span class="small text-muted-sb me-1" id="resultCount"></span>
+                    <button type="button" class="btn btn-outline-navy btn-sm d-none" id="finalizeStageBtn" title="Mark remaining unreviewed contestants in this stage as Not Qualified">
+                        <i class="bi bi-shield-lock me-1"></i>Close Stage Eliminations
+                    </button>
                     <button type="button" class="btn btn-ghost btn-sm border" id="refreshBtn" title="Refresh list">
                         <i class="bi bi-arrow-clockwise me-1"></i>Refresh
                     </button>
@@ -43,33 +46,75 @@
                         <button type="button" class="filter-pill" data-status="approved">Approved <span class="pill-count" id="cntApproved">0</span></button>
                         <button type="button" class="filter-pill" data-status="rejected">Rejected <span class="pill-count" id="cntRejected">0</span></button>
                     </div>
+                    <div style="min-width:190px;">
+                        <select id="sortBy" class="form-select form-select-sm" aria-label="Sort registrations">
+                            <option value="created_desc">Sort: Newest First</option>
+                            <option value="reg_asc">Sort: Registration ID (A–Z)</option>
+                            <option value="grade_asc">Sort: Grade / Class</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="row g-2">
-                    <div class="col-md-5">
+                    <div class="col-12 col-md-4 col-lg-3">
                         <select id="filterComp" class="form-select">
                             <option value="">All competitions</option>
                         </select>
                     </div>
-                    <div class="col-md-7">
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <select id="filterStage" class="form-select">
+                            <option value="">All stages</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <select id="filterGrade" class="form-select">
+                            <option value="">All grades</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <select id="filterQual" class="form-select">
+                            <option value="">All advancements</option>
+                            <option value="qualified">Qualified</option>
+                            <option value="not_qualified">Not Qualified</option>
+                            <option value="not_reviewed">Awaiting Result</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-8 col-lg-3">
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-search"></i></span>
-                            <input id="search" class="form-control" placeholder="Search contestant, guardian, reg no., or phone…">
+                            <input id="search" class="form-control" placeholder="Search ID, name, or phone…">
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Per-Grade Breakdown Strip -->
+            <div id="gradeSummaryCard" class="sb-card mb-3 d-none" style="padding:.95rem 1.25rem;">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <span class="small fw-bold text-uppercase text-purple" style="letter-spacing:.06em;">
+                        <i class="bi bi-mortarboard me-1"></i>Members by Grade
+                    </span>
+                    <span class="small text-muted-sb">Click a grade chip to filter</span>
+                </div>
+                <div class="grade-summary-strip" id="gradeSummaryPills"></div>
             </div>
 
             <!-- Bulk Action Bar -->
             <div id="bulkBar" class="sb-card mb-3 d-none" style="background:var(--sb-purple-soft);border-color:#c4b5fd;">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <span class="badge-inactive" id="selCount">0 selected</span>
-                    <span class="small text-muted-sb">Apply action to selected registrations:</span>
+                    <span class="small text-muted-sb">Selected actions:</span>
                     <div class="ms-auto d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-icon btn-approve" id="bulkApproveBtn">
                             <i class="bi bi-check-lg"></i>Approve &amp; SMS
                         </button>
                         <button type="button" class="btn btn-icon btn-reject" id="bulkRejectBtn">
                             <i class="bi bi-x-lg"></i>Reject
+                        </button>
+                        <button type="button" class="btn btn-honey btn-sm" id="bulkQualifyBtn">
+                            <i class="bi bi-award me-1"></i>Qualify &amp; SMS Next Stage
+                        </button>
+                        <button type="button" class="btn btn-outline-navy btn-sm" id="bulkNotQualBtn">
+                            <i class="bi bi-slash-circle me-1"></i>Not Qualified
                         </button>
                         <button type="button" class="btn btn-icon btn-ghost" id="clearSel">Clear</button>
                     </div>
@@ -83,11 +128,11 @@
                         <thead>
                             <tr>
                                 <th style="width:36px;"><input type="checkbox" id="selAll" aria-label="Select all visible rows"></th>
-                                <th>Reg No.</th>
+                                <th>Reg ID</th>
                                 <th>Contestant</th>
-                                <th>Grade &amp; Event</th>
+                                <th>Grade &amp; Stage</th>
                                 <th>Guardian</th>
-                                <th>Status</th>
+                                <th>Approval &amp; Stage Status</th>
                                 <th>Date</th>
                                 <th class="text-end">Actions</th>
                             </tr>
@@ -128,6 +173,9 @@
                 <div class="modal-footer flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-navy me-auto" id="detailPdfBtn">
                         <i class="bi bi-download me-1"></i>Download PDF
+                    </button>
+                    <button type="button" class="btn btn-honey btn-sm" id="detailQualifyBtn">
+                        <i class="bi bi-award me-1"></i>Qualify
                     </button>
                     <button type="button" class="btn btn-icon btn-reject" id="detailRejectBtn">
                         <i class="bi bi-x-lg"></i>Reject
@@ -171,6 +219,32 @@
         </div>
     </div>
 
+    <!-- Qualification modal -->
+    <div class="modal fade" id="qualifyModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="qualifyTitle">Stage Advancement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="qualifyInfo" class="mb-3"></div>
+                    <div class="form-check form-switch mb-2" id="qualifySmsWrap">
+                        <input class="form-check-input" type="checkbox" id="qualifySendSms" checked>
+                        <label class="form-check-label" for="qualifySendSms">Send congratulations SMS &amp; next-stage registration link</label>
+                    </div>
+                    <div class="small text-muted-sb" id="qualifyNoteHint">
+                        Qualifying contestants unlocks the next stage for their Registration ID. Non-qualifying IDs cannot advance.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-honey" id="confirmQualifyBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -179,14 +253,18 @@
     <script src="assets/js/admin.js"></script>
     <script>
         const PAGE_SIZE = 25;
+        let competitions = [];
         let rows = [];
         let selected = new Set();
         let currentStatus = '';
         let currentPage = 1;
         let reviewModal;
         let detailModal;
+        let qualifyModal;
         let currentAction = null;
         let currentTargets = [];
+        let qualifyAction = 'qualified';
+        let qualifyTargets = [];
         let activeDetailRow = null;
 
         (async function () {
@@ -194,6 +272,7 @@
             renderShell('registrations.html', ctx.admin);
             reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
             detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+            qualifyModal = new bootstrap.Modal(document.getElementById('qualifyModal'));
 
             const params = new URLSearchParams(location.search);
             const initStatus = params.get('status');
@@ -203,13 +282,41 @@
                     p.classList.toggle('active', p.dataset.status === currentStatus));
             }
 
-            const { data: comps, error: compErr } = await sb.from('competitions').select('id,name').order('created_at', { ascending: false });
+            const [{ data: comps, error: compErr }, { data: grades }] = await Promise.all([
+                sb.from('competitions').select('id,name,has_stages').order('created_at', { ascending: false }),
+                sb.from('grade_levels').select('id,label,sort_order').order('sort_order'),
+            ]);
             if (compErr) showToast(compErr.message, 'danger');
-            comps?.forEach(c => document.getElementById('filterComp').insertAdjacentHTML('beforeend',
+            competitions = comps || [];
+
+            const compIds = competitions.map(c => c.id);
+            if (compIds.length) {
+                const { data: stageRows } = await sb.from('competition_stages')
+                    .select('*').in('competition_id', compIds).order('stage_number');
+                competitions.forEach(c => {
+                    c.stages = (stageRows || []).filter(s => String(s.competition_id) === String(c.id));
+                });
+            }
+
+            competitions.forEach(c => document.getElementById('filterComp').insertAdjacentHTML('beforeend',
                 `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`));
+
+            (grades || []).forEach(gr => document.getElementById('filterGrade').insertAdjacentHTML('beforeend',
+                `<option value="${escapeHtml(gr.label)}">${escapeHtml(gr.label)}</option>`));
+            document.getElementById('filterGrade').insertAdjacentHTML('beforeend',
+                '<option value="__UNSPECIFIED__">Unspecified</option>');
 
             const initComp = params.get('comp');
             if (initComp) document.getElementById('filterComp').value = initComp;
+            populateStageFilter();
+
+            const initStage = params.get('stage');
+            if (initStage) document.getElementById('filterStage').value = initStage;
+            const initGrade = params.get('grade');
+            if (initGrade) {
+                ensureGradeOption(initGrade);
+                document.getElementById('filterGrade').value = initGrade;
+            }
 
             document.getElementById('statusTabs').addEventListener('click', (e) => {
                 const pill = e.target.closest('button[data-status]');
@@ -220,7 +327,15 @@
                 load();
             });
 
-            document.getElementById('filterComp').addEventListener('change', () => { currentPage = 1; load(); });
+            document.getElementById('filterComp').addEventListener('change', () => {
+                populateStageFilter();
+                currentPage = 1;
+                load();
+            });
+            document.getElementById('filterStage').addEventListener('change', () => { currentPage = 1; load(); });
+            document.getElementById('filterGrade').addEventListener('change', () => { currentPage = 1; load(); });
+            document.getElementById('filterQual').addEventListener('change', () => { currentPage = 1; load(); });
+            document.getElementById('sortBy').addEventListener('change', () => { currentPage = 1; load(); });
             document.getElementById('search').addEventListener('input', debounce(() => { currentPage = 1; load(); }, 250));
             document.getElementById('refreshBtn').addEventListener('click', () => load());
             document.getElementById('selAll').addEventListener('change', toggleAll);
@@ -228,11 +343,26 @@
                 selected.clear();
                 render();
             });
+
+            document.getElementById('gradeSummaryPills').addEventListener('click', (e) => {
+                const pill = e.target.closest('button[data-grade-val]');
+                if (!pill) return;
+                const val = pill.dataset.gradeVal;
+                ensureGradeOption(val);
+                document.getElementById('filterGrade').value = val;
+                currentPage = 1;
+                load();
+            });
+
             document.getElementById('bulkApproveBtn').addEventListener('click', () => openReview('approve', [...selected]));
             document.getElementById('bulkRejectBtn').addEventListener('click', () => openReview('reject', [...selected]));
+            document.getElementById('bulkQualifyBtn').addEventListener('click', () => openQualify('qualified', [...selected]));
+            document.getElementById('bulkNotQualBtn').addEventListener('click', () => openQualify('not_qualified', [...selected]));
+            document.getElementById('finalizeStageBtn').addEventListener('click', finalizeStageEliminations);
             document.getElementById('includeReason').addEventListener('change', e =>
                 document.getElementById('reasonBox').classList.toggle('d-none', !e.target.checked));
             document.getElementById('confirmReviewBtn').addEventListener('click', doReview);
+            document.getElementById('confirmQualifyBtn').addEventListener('click', doQualify);
             document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 
             document.getElementById('prevPageBtn').addEventListener('click', () => {
@@ -250,6 +380,7 @@
                 const action = btn.dataset.action;
                 if (action === 'view') openDetail(id);
                 else if (action === 'approve' || action === 'reject') openReview(action, [id]);
+                else if (action === 'qualify') openQualify('qualified', [id]);
             });
 
             document.getElementById('detailPdfBtn').addEventListener('click', () => {
@@ -265,15 +396,44 @@
                 detailModal.hide();
                 openReview('reject', [activeDetailRow.id]);
             });
+            document.getElementById('detailQualifyBtn').addEventListener('click', () => {
+                if (!activeDetailRow) return;
+                detailModal.hide();
+                openQualify('qualified', [activeDetailRow.id]);
+            });
 
             load();
         })();
 
+        function ensureGradeOption(val) {
+            if (!val) return;
+            const sel = document.getElementById('filterGrade');
+            if ([...sel.options].some(o => o.value === val)) return;
+            sel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(val)}">${escapeHtml(val)}</option>`);
+        }
+
+        function populateStageFilter() {
+            const compId = document.getElementById('filterComp').value;
+            const sel = document.getElementById('filterStage');
+            sel.innerHTML = '<option value="">All stages</option>';
+            const comp = competitions.find(c => String(c.id) === String(compId));
+            if (comp && Array.isArray(comp.stages) && comp.stages.length) {
+                comp.stages.forEach(s => {
+                    sel.insertAdjacentHTML('beforeend',
+                        `<option value="${s.stage_number}">Stage ${s.stage_number}: ${escapeHtml(s.name)}</option>`);
+                });
+            } else {
+                sel.insertAdjacentHTML('beforeend', '<option value="1">Stage 1</option><option value="2">Stage 2</option><option value="3">Stage 3</option>');
+            }
+        }
+
         async function refreshStatusCounts() {
             const comp = document.getElementById('filterComp').value;
+            const stageVal = document.getElementById('filterStage').value;
             const build = (st) => {
                 let q = sb.from('registrations').select('*', { count: 'exact', head: true });
                 if (comp) q = q.eq('competition_id', comp);
+                if (stageVal) q = q.eq('stage_number', Number(stageVal));
                 if (st) q = q.eq('status', st);
                 return q;
             };
@@ -286,20 +446,84 @@
             document.getElementById('cntRejected').textContent = r.count ?? 0;
         }
 
+        async function refreshGradeSummary() {
+            const compId = document.getElementById('filterComp').value;
+            const card = document.getElementById('gradeSummaryCard');
+            const box = document.getElementById('gradeSummaryPills');
+            const stageVal = document.getElementById('filterStage').value;
+            const selectedGrade = document.getElementById('filterGrade').value;
+
+            const compObj = competitions.find(c => String(c.id) === String(compId));
+            document.getElementById('finalizeStageBtn').classList.toggle(
+                'd-none',
+                !(compId && stageVal && compObj?.has_stages),
+            );
+
+            if (!compId) {
+                card.classList.add('d-none');
+                return;
+            }
+
+            const { data, error } = await sb.rpc('admin_competition_grade_stats', {
+                p_competition_id: compId,
+                p_stage_number: stageVal ? Number(stageVal) : null,
+            });
+            if (error || !Array.isArray(data?.grades) || data.grades.length === 0) {
+                card.classList.add('d-none');
+                return;
+            }
+
+            data.grades.forEach(g => {
+                const v = g.grade_label === 'Unspecified' ? '__UNSPECIFIED__' : g.grade_label;
+                ensureGradeOption(v);
+            });
+
+            const totalAll = data.grades.reduce((s, g) => s + Number(g.total_count || 0), 0);
+            box.innerHTML = `
+              <button type="button" class="grade-filter-pill ${selectedGrade === '' ? 'active' : ''}" data-grade-val="">
+                All Grades <span class="count-badge">${totalAll}</span>
+              </button>` + data.grades.map(g => {
+                const val = g.grade_label === 'Unspecified' ? '__UNSPECIFIED__' : g.grade_label;
+                return `
+                  <button type="button" class="grade-filter-pill ${selectedGrade === val ? 'active' : ''}" data-grade-val="${escapeHtml(val)}">
+                    ${escapeHtml(g.grade_label)} <span class="count-badge">${g.total_count}</span>
+                  </button>`;
+            }).join('');
+            card.classList.remove('d-none');
+        }
+
         async function load() {
             const comp = document.getElementById('filterComp').value;
+            const stageVal = document.getElementById('filterStage').value;
+            const gradeVal = document.getElementById('filterGrade').value;
+            const qualVal = document.getElementById('filterQual').value;
+            const sortBy = document.getElementById('sortBy').value;
             const search = sanitizeSearchTerm(document.getElementById('search').value);
 
             let q = sb.from('registrations').select(`
-        id,reg_number,contestant_name,dob,gender,school_name,grade_label,
+        id,reg_number,contestant_name,dob,gender,school_name,grade_id,grade_label,
         guardian_name,guardian_phone,guardian_email,address,
-        status,review_notes,reviewed_at,created_at,
-        grade:grade_id(label),
-        competition:competition_id(name,event_date,venue,fee_amount,fee_note)
-      `, { count: 'exact' }).order('created_at', { ascending: false }).limit(500);
+        status,review_notes,reviewed_at,stage_id,stage_number,qualification_status,created_at,
+        grade:grade_id(label,sort_order),
+        stage:stage_id(name,fee_amount,stage_number),
+        competition:competition_id(id,name,has_stages,event_date,venue,fee_amount,fee_note)
+      `, { count: 'exact' }).limit(500);
+
+            if (sortBy === 'reg_asc') q = q.order('reg_number', { ascending: true });
+            else if (sortBy === 'grade_asc') q = q.order('grade_label', { ascending: true, nullsFirst: false }).order('reg_number', { ascending: true });
+            else q = q.order('created_at', { ascending: false });
 
             if (comp) q = q.eq('competition_id', comp);
+            if (stageVal) q = q.eq('stage_number', Number(stageVal));
+            if (qualVal) q = q.eq('qualification_status', qualVal);
             if (currentStatus) q = q.eq('status', currentStatus);
+
+            if (gradeVal === '__UNSPECIFIED__') {
+                q = q.is('grade_label', null).is('grade_id', null);
+            } else if (gradeVal) {
+                q = q.ilike('grade_label', gradeVal);
+            }
+
             if (search) {
                 const filters = [
                     `contestant_name.ilike.%${search}%`,
@@ -313,7 +537,7 @@
                 q = q.or(filters.join(','));
             }
 
-            const [{ data, count, error }] = await Promise.all([q, refreshStatusCounts()]);
+            const [{ data, count, error }] = await Promise.all([q, refreshStatusCounts(), refreshGradeSummary()]);
             if (error) { showToast(error.message, 'danger'); return; }
             rows = data || [];
             selected.clear();
@@ -332,6 +556,16 @@
             return rows.slice(start, start + PAGE_SIZE);
         }
 
+        function renderQualMiniBadge(r) {
+            if (r.qualification_status === 'qualified') {
+                return '<span class="badge-open ms-1">Qualified →</span>';
+            }
+            if (r.qualification_status === 'not_qualified') {
+                return '<span class="badge-closed ms-1">Did Not Qualify</span>';
+            }
+            return '';
+        }
+
         function render() {
             const slice = getPageSlice();
             const startIdx = rows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
@@ -341,7 +575,11 @@
             document.getElementById('listBody').innerHTML = slice.map(r => `
         <tr>
           <td><input type="checkbox" class="rowChk" data-id="${escapeHtml(r.id)}" ${selected.has(r.id) ? 'checked' : ''} aria-label="Select ${escapeHtml(r.reg_number)}"></td>
-          <td><span class="reg-code-pill">${escapeHtml(r.reg_number)}</span></td>
+          <td>
+            <span class="reg-code-pill">${escapeHtml(r.reg_number)}</span>
+            ${r.competition?.has_stages || (r.stage_number && r.stage_number > 1)
+                ? `<div class="small text-muted-sb mt-1">Stage ${escapeHtml(r.stage_number || 1)}</div>` : ''}
+          </td>
           <td>
             <div class="d-flex align-items-center gap-2">
               <span class="avatar-initials">${escapeHtml(initialsFromName(r.contestant_name))}</span>
@@ -353,21 +591,24 @@
           </td>
           <td>
             <div class="fw-semibold small">${escapeHtml(getGradeDisplay(r))}</div>
-            <div class="small text-muted-sb">${escapeHtml(r.competition?.name || '')}</div>
+            <div class="small text-muted-sb">${escapeHtml(r.stage?.name || r.competition?.name || '')}</div>
           </td>
           <td>
             <div class="small fw-semibold">${escapeHtml(r.guardian_name)}</div>
             <div class="small text-muted-sb">${escapeHtml(formatPhoneDisplay(r.guardian_phone))}</div>
           </td>
           <td>
-            ${statusBadge(r.status)}
-            ${r.review_notes ? `<i class="bi bi-chat-left-text text-muted-sb ms-1" title="${escapeHtml(r.review_notes)}"></i>` : ''}
+            <div class="d-flex flex-wrap gap-1 align-items-center">
+              ${statusBadge(r.status)}
+              ${renderQualMiniBadge(r)}
+            </div>
           </td>
           <td class="text-muted-sb small text-nowrap">${escapeHtml(formatDate(r.created_at))}</td>
           <td class="text-end text-nowrap">
             <button type="button" class="btn-icon btn-ghost sm" data-action="view" data-id="${escapeHtml(r.id)}" title="View Details"><i class="bi bi-eye"></i></button>
             <button type="button" class="btn-icon btn-approve sm" data-action="approve" data-id="${escapeHtml(r.id)}" title="Approve"><i class="bi bi-check-lg"></i></button>
             <button type="button" class="btn-icon btn-reject sm" data-action="reject" data-id="${escapeHtml(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="btn-icon btn-ghost sm text-purple" data-action="qualify" data-id="${escapeHtml(r.id)}" title="Mark Qualified for Next Stage"><i class="bi bi-award"></i></button>
           </td>
         </tr>`).join('') || `
         <tr>
@@ -375,7 +616,7 @@
             <div class="empty-state">
               <div class="empty-state-icon"><i class="bi bi-people"></i></div>
               <div class="fw-semibold mb-1">No matching registrations</div>
-              <div class="small">Adjust your status pill, competition filter, or search term.</div>
+              <div class="small">Adjust your filters or search term.</div>
             </div>
           </td>
         </tr>`;
@@ -428,11 +669,13 @@
             const r = rows.find(x => String(x.id) === String(id));
             if (!r) return;
             activeDetailRow = r;
+            const qualMeta = getQualificationStatusMeta(r.qualification_status);
             document.getElementById('detailTitle').textContent = `${r.reg_number} — ${r.contestant_name}`;
             document.getElementById('detailBody').innerHTML = `
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-3 border-bottom">
-          <div class="d-flex align-items-center gap-2">
+          <div class="d-flex align-items-center flex-wrap gap-2">
             ${statusBadge(r.status)}
+            <span class="${qualMeta.badgeClass}">${escapeHtml(qualMeta.label)}</span>
             <span class="reg-code-pill">${escapeHtml(r.reg_number)}</span>
             <button type="button" class="btn btn-ghost btn-sm border" id="copyDetailRegBtn" title="Copy registration number">
               <i class="bi bi-clipboard"></i>
@@ -450,12 +693,13 @@
           <div class="col-sm-6"><div class="detail-label">Guardian Phone</div><div class="detail-value">${escapeHtml(formatPhoneDisplay(r.guardian_phone))}</div></div>
           <div class="col-sm-6"><div class="detail-label">Guardian Email</div><div class="detail-value">${escapeHtml(r.guardian_email || '—')}</div></div>
           <div class="col-sm-6"><div class="detail-label">Address</div><div class="detail-value">${escapeHtml(r.address || '—')}</div></div>
-          <div class="col-12"><div class="detail-label">Competition</div><div class="detail-value">${escapeHtml(r.competition?.name || '—')} (${escapeHtml(formatDate(r.competition?.event_date) || '—')})</div></div>
+          <div class="col-sm-6"><div class="detail-label">Competition</div><div class="detail-value">${escapeHtml(r.competition?.name || '—')}</div></div>
+          <div class="col-sm-6"><div class="detail-label">Stage &amp; Fee</div><div class="detail-value">${escapeHtml(r.stage?.name || `Stage ${r.stage_number || 1}`)} (GHS ${escapeHtml(r.stage?.fee_amount ?? r.competition?.fee_amount ?? 0)})</div></div>
           ${r.review_notes ? `<div class="col-12"><div class="sb-alert sb-alert-info mb-0"><strong>Review Note:</strong> ${escapeHtml(r.review_notes)}</div></div>` : ''}
         </div>`;
 
             document.getElementById('copyDetailRegBtn')?.addEventListener('click', () => {
-                copyText(r.reg_number, 'Registration number copied');
+                copyText(r.reg_number, 'Registration ID copied');
             });
             detailModal.show();
         }
@@ -523,19 +767,95 @@
             }
         }
 
+        function openQualify(status, ids) {
+            if (!ids.length) return;
+            qualifyAction = status;
+            qualifyTargets = ids;
+            const isQual = status === 'qualified';
+            document.getElementById('qualifyTitle').textContent = isQual
+                ? `Qualify ${ids.length} Contestant${ids.length > 1 ? 's' : ''} for Next Stage`
+                : `Mark ${ids.length} Contestant${ids.length > 1 ? 's' : ''} Not Qualified`;
+            document.getElementById('qualifyInfo').innerHTML = isQual
+                ? `<div class="sb-alert sb-alert-success"><strong>${ids.length}</strong> contestant(s) will be marked <strong>Qualified</strong> for the next stage. Their Registration ID(s) will unlock next-stage registration &amp; payment.</div>`
+                : `<div class="sb-alert sb-alert-danger"><strong>${ids.length}</strong> contestant(s) will be marked <strong>Not Qualified</strong>. Their Registration IDs for this competition will no longer work to enter subsequent stages.</div>`;
+            document.getElementById('qualifySmsWrap').classList.toggle('d-none', !isQual);
+            document.getElementById('qualifySendSms').checked = isQual;
+            qualifyModal.show();
+        }
+
+        async function doQualify() {
+            const btn = document.getElementById('confirmQualifyBtn');
+            const sendSms = qualifyAction === 'qualified' && document.getElementById('qualifySendSms').checked;
+            setBtnLoading(btn, true, 'Updating…');
+            try {
+                const { data, error } = await sb.rpc('admin_qualify_registrations', {
+                    p_registration_ids: qualifyTargets,
+                    p_qualification_status: qualifyAction,
+                    p_send_sms: sendSms,
+                    p_site_url: window.location.origin,
+                });
+                if (error) throw new Error(error.message);
+
+                qualifyModal.hide();
+                if (qualifyAction === 'qualified') {
+                    if (data?.missing_next_stage > 0) {
+                        showToast(`Marked ${data.updated} qualified (create next stage in Competitions to send stage link SMS).`, 'warning');
+                    } else if (sendSms && data?.failed > 0) {
+                        showToast(`Qualified ${data.updated}, SMS sent: ${data.sent}, failed: ${data.failed}`, 'warning');
+                    } else if (sendSms) {
+                        showToast(`Marked ${data.updated} qualified and sent ${data.sent} advancement SMS!`, 'success');
+                    } else {
+                        showToast(`Marked ${data.updated} qualified for the next stage.`, 'success');
+                    }
+                } else {
+                    showToast(`Marked ${data.updated} not qualified (Registration IDs deactivated for next stage).`, 'success');
+                }
+                await load();
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        async function finalizeStageEliminations() {
+            const compId = document.getElementById('filterComp').value;
+            const stageNum = Number(document.getElementById('filterStage').value || 0);
+            if (!compId || !stageNum) return;
+            if (!confirm(`Mark all remaining "Awaiting Result" contestants in Stage ${stageNum} as Not Qualified? Their Registration IDs will no longer advance to Stage ${stageNum + 1}.`)) {
+                return;
+            }
+            const btn = document.getElementById('finalizeStageBtn');
+            setBtnLoading(btn, true, 'Closing…');
+            try {
+                const { data, error } = await sb.rpc('admin_finalize_stage_elimination', {
+                    p_competition_id: compId,
+                    p_stage_number: stageNum,
+                });
+                if (error) throw new Error(error.message);
+                showToast(`Stage ${stageNum} closed: ${data.deactivated ?? 0} non-qualified IDs deactivated.`, 'success');
+                await load();
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
         function exportCsv() {
             exportToCsv(
                 `registrations-${new Date().toISOString().slice(0, 10)}.csv`,
                 [
                     'Reg Number', 'Contestant', 'DOB', 'Gender', 'Grade', 'School',
                     'Guardian Name', 'Guardian Phone', 'Guardian Email', 'Address',
-                    'Competition', 'Status', 'Review Notes', 'Created At',
+                    'Competition', 'Stage', 'Status', 'Qualification', 'Review Notes', 'Created At',
                 ],
                 rows.map(r => [
-                    r.reg_number, r.contestant_name, r.dob, r.gender || '', getGradeDisplay(r),
+                    r.reg_number, r.contestant_name, r.dob || '', r.gender || '', getGradeDisplay(r),
                     r.school_name || '', r.guardian_name, formatPhoneDisplay(r.guardian_phone),
                     r.guardian_email || '', r.address || '', r.competition?.name || '',
-                    r.status, r.review_notes || '', r.created_at,
+                    r.stage?.name || `Stage ${r.stage_number || 1}`,
+                    r.status, r.qualification_status || 'not_reviewed', r.review_notes || '', r.created_at,
                 ]),
             );
         }

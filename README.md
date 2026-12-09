@@ -59,8 +59,10 @@ junior-genius-competition/
 ## Setup
 
 ### 1. Database Migration
-Run `supabase/migrations/001_initial.sql` (and `supabase/migrations/002_eligibility_and_sms_fix.sql` on existing deployments) in your Supabase SQL Editor (or via `supabase db push`).
-This creates all tables (`admins`, `grade_levels`, `competitions`, `reg_counters`, `registrations`, `sms_settings`, `sms_templates`, `sms_logs`), row-level security policies, the atomic `next_reg_number` sequence function, initial grade levels + SMS templates, and database RPCs for eligibility, registration submission/lookup, admin review, and mNotify SMS delivery.
+Run the SQL migrations in order in your Supabase SQL Editor (or via `supabase db push`):
+1. `supabase/migrations/001_initial.sql` (base schema, RLS policies, grade/template seeds, flyer storage)
+2. `supabase/migrations/002_eligibility_and_sms_fix.sql` (manual eligibility columns & database-native mNotify SMS RPCs)
+3. `supabase/migrations/003_stages_eligibility_and_grades.sql` (strict unguessable Registration IDs, separated Grade/Age eligibility modes, multi-stage competitions, qualification advancement, and per-grade stats)
 
 ### 2. Create First Admin User
 1. Create a user in **Supabase Dashboard → Authentication → Users**.

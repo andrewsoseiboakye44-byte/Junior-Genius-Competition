@@ -205,6 +205,38 @@
     color: var(--sb-purple);
 }
 
+/* ===== Stages Roadmap Cards ===== */
+.stage-road-card {
+    background: var(--sb-white);
+    border: 1px solid var(--sb-gray-light);
+    border-top: 4px solid var(--sb-purple);
+    border-radius: var(--sb-radius);
+    padding: 1.25rem;
+    box-shadow: var(--sb-shadow);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.stage-road-card.is-open {
+    border-top-color: var(--sb-honey);
+}
+
+.stage-road-num {
+    font-size: .74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--sb-purple);
+}
+
+.stage-road-fee {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--sb-navy);
+}
+
 /* ===== FAQ accordion ===== */
 .accordion-item {
     border: 1px solid var(--sb-gray-light);

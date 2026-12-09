@@ -89,7 +89,7 @@ export function renderTemplate(
 export interface SendSmsOptions {
     phone: string;
     message: string;
-    type: 'confirmation' | 'approval' | 'rejection' | 'reminder' | 'test';
+    type: 'confirmation' | 'approval' | 'rejection' | 'reminder' | 'stage_advancement' | 'test';
     registrationId?: string | null;
     competitionId?: string | null;
     createdBy?: string | null;
