@@ -77,7 +77,7 @@
     <div class="modal fade" id="compModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
-                <form id="compForm">
+                <form id="compForm" class="d-flex flex-column flex-fill overflow-hidden" style="min-height:0;" novalidate>
                     <div class="modal-header">
                         <h5 class="modal-title" id="modalTitle">Competition</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -253,11 +253,25 @@
                             </div>
 
                             <div id="stagesBuilderWrap" class="d-none">
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                    <div class="small text-muted-sb">Public registrants enter <strong>Stage 1</strong>. Only contestants marked <strong>Qualified</strong> receive an SMS link &amp; pass for Stage 2+.</div>
-                                    <button type="button" class="btn btn-outline-navy btn-sm" id="addStageBtn">
-                                        <i class="bi bi-plus-lg me-1"></i>Add Stage
-                                    </button>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 mb-3 rounded border" style="background:#faf8ff;border-color:#ddd6fe!important;">
+                                    <div>
+                                        <div class="fw-bold small text-purple"><i class="bi bi-layers me-1"></i>Number of Competition Stages</div>
+                                        <div class="small text-muted-sb">Contestants start in <strong>Stage 1</strong>. Those who do not qualify are out and cannot move to the next stage.</div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="input-group input-group-sm" style="width:auto;">
+                                            <button type="button" class="btn btn-outline-navy" id="decStagesBtn" title="Decrease stages" aria-label="Decrease stages">
+                                                <i class="bi bi-dash-lg"></i>
+                                            </button>
+                                            <input type="number" class="form-control text-center fw-bold" id="stageCountInput" min="0" max="12" value="2" style="width:62px;" aria-label="Number of stages">
+                                            <button type="button" class="btn btn-outline-navy" id="incStagesBtn" title="Increase stages" aria-label="Increase stages">
+                                                <i class="bi bi-plus-lg"></i>
+                                            </button>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-navy btn-sm" id="addStageBtn">
+                                            <i class="bi bi-plus-lg me-1"></i>Add Stage
+                                        </button>
+                                    </div>
                                 </div>
                                 <div id="stagesList" class="d-grid gap-3"></div>
                             </div>
@@ -405,22 +419,20 @@
             });
             document.getElementById('addStageBtn').addEventListener('click', () => {
                 syncStageDraftInputs();
-                const nextNum = stageDrafts.length + 1;
-                const defaultNames = { 1: 'Stage 1 — Preliminary', 2: 'Stage 2 — Semi-Finals', 3: 'Stage 3 — Grand Finale' };
-                stageDrafts.push({
-                    id: null,
-                    stage_number: nextNum,
-                    name: defaultNames[nextNum] || `Stage ${nextNum}`,
-                    fee_amount: nextNum === 1 ? Number(document.querySelector('[name="fee_amount"]').value || 0) : 0,
-                    fee_note: '',
-                    event_date: '',
-                    venue: '',
-                    registration_opens_at: '',
-                    registration_closes_at: '',
-                    rules: '',
-                    is_active: nextNum === 1,
-                });
-                renderStageCards();
+                setStageCount(stageDrafts.length + 1);
+            });
+            document.getElementById('incStagesBtn').addEventListener('click', () => {
+                syncStageDraftInputs();
+                setStageCount(stageDrafts.length + 1);
+            });
+            document.getElementById('decStagesBtn').addEventListener('click', () => {
+                syncStageDraftInputs();
+                setStageCount(Math.max(0, stageDrafts.length - 1));
+            });
+            document.getElementById('stageCountInput').addEventListener('change', (e) => {
+                syncStageDraftInputs();
+                const val = Number.parseInt(e.target.value, 10);
+                setStageCount(Number.isNaN(val) ? stageDrafts.length : val);
             });
             document.getElementById('stagesList').addEventListener('click', (e) => {
                 const remBtn = e.target.closest('button[data-remove-stage-idx]');
@@ -429,7 +441,13 @@
                 const idx = Number(remBtn.dataset.removeStageIdx);
                 stageDrafts.splice(idx, 1);
                 stageDrafts.forEach((s, i) => { s.stage_number = i + 1; });
-                renderStageCards();
+                if (stageDrafts.length === 0) {
+                    document.getElementById('hasStagesCheck').checked = false;
+                    toggleStagesBuilder(false);
+                    showToast('All stages removed (single-stage competition mode)', 'info');
+                } else {
+                    renderStageCards();
+                }
             });
 
             document.getElementById('statusTabs').addEventListener('click', (e) => {
@@ -493,40 +511,59 @@
             document.getElementById('gradeConfigSection').classList.toggle('d-none', !(validMode === 'grade' || validMode === 'grade_and_age'));
         }
 
+        function makeDefaultStage(stageNum) {
+            const f = document.getElementById('compForm');
+            const defaultNames = { 1: 'Stage 1 — Preliminary', 2: 'Stage 2 — Semi-Finals', 3: 'Stage 3 — Grand Finale' };
+            return {
+                id: null,
+                stage_number: stageNum,
+                name: defaultNames[stageNum] || `Stage ${stageNum}`,
+                fee_amount: stageNum === 1 ? Number(f?.fee_amount?.value || 0) : 0,
+                fee_note: stageNum === 1 ? String(f?.fee_note?.value || '').trim() : '',
+                event_date: stageNum === 1 ? (f?.event_date?.value || '') : '',
+                venue: stageNum === 1 ? String(f?.venue?.value || '').trim() : '',
+                registration_opens_at: stageNum === 1 ? (f?.registration_opens_at?.value || '') : '',
+                registration_closes_at: stageNum === 1 ? (f?.registration_closes_at?.value || '') : '',
+                rules: stageNum === 1
+                    ? 'All eligible applicants start in Stage 1. Contestants who do not qualify are out and cannot move to the next stage.'
+                    : `Open only to qualified contestants from Stage ${stageNum - 1}. Contestants who are out cannot enter Stage ${stageNum}.`,
+                is_active: stageNum === 1,
+            };
+        }
+
+        function setStageCount(rawCount) {
+            const count = Math.max(0, Math.min(12, Number(rawCount) || 0));
+            const countInput = document.getElementById('stageCountInput');
+            if (count === 0) {
+                stageDrafts = [];
+                document.getElementById('hasStagesCheck').checked = false;
+                toggleStagesBuilder(false);
+                if (countInput) countInput.value = '0';
+                return;
+            }
+
+            document.getElementById('hasStagesCheck').checked = true;
+            document.getElementById('stagesBuilderWrap').classList.remove('d-none');
+
+            while (stageDrafts.length < count) {
+                stageDrafts.push(makeDefaultStage(stageDrafts.length + 1));
+            }
+            if (stageDrafts.length > count) {
+                stageDrafts.length = count;
+            }
+            stageDrafts.forEach((s, i) => { s.stage_number = i + 1; });
+            renderStageCards();
+        }
+
         function toggleStagesBuilder(enabled) {
             const wrap = document.getElementById('stagesBuilderWrap');
             wrap.classList.toggle('d-none', !enabled);
             if (enabled && stageDrafts.length === 0) {
-                const f = document.getElementById('compForm');
-                stageDrafts = [
-                    {
-                        id: null,
-                        stage_number: 1,
-                        name: 'Stage 1 — Preliminary',
-                        fee_amount: Number(f.fee_amount.value || 0),
-                        fee_note: f.fee_note.value.trim(),
-                        event_date: f.event_date.value || '',
-                        venue: f.venue.value.trim(),
-                        registration_opens_at: f.registration_opens_at.value || '',
-                        registration_closes_at: f.registration_closes_at.value || '',
-                        rules: 'All eligible participants start in Stage 1. Qualified contestants receive an SMS link to register for Stage 2.',
-                        is_active: true,
-                    },
-                    {
-                        id: null,
-                        stage_number: 2,
-                        name: 'Stage 2 — Finals',
-                        fee_amount: 0,
-                        fee_note: '',
-                        event_date: '',
-                        venue: '',
-                        registration_opens_at: '',
-                        registration_closes_at: '',
-                        rules: 'Open only to Stage 1 qualified Registration IDs.',
-                        is_active: false,
-                    },
-                ];
+                stageDrafts = [makeDefaultStage(1), makeDefaultStage(2)];
                 renderStageCards();
+            } else {
+                const countInput = document.getElementById('stageCountInput');
+                if (countInput) countInput.value = String(stageDrafts.length);
             }
         }
 
@@ -548,19 +585,20 @@
 
         function renderStageCards() {
             const box = document.getElementById('stagesList');
+            const countInput = document.getElementById('stageCountInput');
+            if (countInput) countInput.value = String(stageDrafts.length);
             box.innerHTML = stageDrafts.map((s, idx) => `
                 <div class="stage-builder-card" data-idx="${idx}">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <span class="badge-inactive">Stage ${idx + 1}</span>
+                    <span class="badge-inactive">Stage ${idx + 1} of ${stageDrafts.length}</span>
                     <div class="d-flex align-items-center gap-3">
                       <div class="form-check form-switch mb-0">
                         <input class="form-check-input st-active" type="checkbox" ${s.is_active ? 'checked' : ''} id="stActive${idx}">
                         <label class="form-check-label small fw-semibold" for="stActive${idx}">Stage Open/Active</label>
                       </div>
-                      ${stageDrafts.length > 1 ? `
-                        <button type="button" class="btn btn-icon btn-reject sm" data-remove-stage-idx="${idx}" title="Remove stage">
-                          <i class="bi bi-trash"></i>
-                        </button>` : ''}
+                      <button type="button" class="btn btn-icon btn-reject sm" data-remove-stage-idx="${idx}" title="Remove Stage ${idx + 1}">
+                        <i class="bi bi-trash me-1"></i>Remove
+                      </button>
                     </div>
                   </div>
                   <div class="row g-2 mb-2">
@@ -966,6 +1004,8 @@
                 toggleStagesBuilder(false);
             }
             renderGradeChips();
+            const mb = document.querySelector('#compModal .modal-body');
+            if (mb) mb.scrollTop = 0;
             modal.show();
         }
 
@@ -989,11 +1029,12 @@
             const eligibleGrades = useGrade ? parseManualGrades(f.eligible_grades_raw.value) : [];
             const eligibilityNote = f.eligibility_note.value.trim() || null;
             const competitionRules = f.competition_rules.value.trim() || null;
-            const hasStages = f.has_stages.checked;
+            const hasStages = f.has_stages.checked && stageDrafts.length > 0;
 
             const showErr = (msg) => {
                 errEl.textContent = msg;
                 errEl.classList.remove('d-none');
+                errEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             };
 
             if (!name) return showErr('Competition name is required.');
@@ -1100,32 +1141,61 @@
                     savedCompId = ins.id;
                 }
 
-                if (hasStages && savedCompId) {
-                    const stageRows = stageDrafts.map((s, idx) => ({
-                        competition_id: savedCompId,
-                        stage_number: idx + 1,
-                        name: String(s.name || '').trim(),
-                        rules: String(s.rules || '').trim() || null,
-                        fee_amount: Number(s.fee_amount || 0),
-                        fee_note: String(s.fee_note || '').trim() || null,
-                        event_date: s.event_date ? String(s.event_date).slice(0, 10) : null,
-                        venue: String(s.venue || '').trim() || null,
-                        registration_opens_at: s.registration_opens_at ? new Date(s.registration_opens_at).toISOString() : null,
-                        registration_closes_at: s.registration_closes_at ? new Date(s.registration_closes_at).toISOString() : null,
-                        is_active: Boolean(s.is_active),
-                    }));
+                if (savedCompId) {
+                    const stagePayload = hasStages
+                        ? stageDrafts.map((s, idx) => ({
+                            id: s.id || null,
+                            stage_number: idx + 1,
+                            name: String(s.name || '').trim(),
+                            rules: String(s.rules || '').trim() || null,
+                            fee_amount: Number(s.fee_amount || 0),
+                            fee_note: String(s.fee_note || '').trim() || null,
+                            event_date: s.event_date ? String(s.event_date).slice(0, 10) : null,
+                            venue: String(s.venue || '').trim() || null,
+                            registration_opens_at: s.registration_opens_at ? new Date(s.registration_opens_at).toISOString() : null,
+                            registration_closes_at: s.registration_closes_at ? new Date(s.registration_closes_at).toISOString() : null,
+                            is_active: Boolean(s.is_active),
+                        }))
+                        : [];
 
-                    const { error: stUpErr } = await sb.from('competition_stages')
-                        .upsert(stageRows, { onConflict: 'competition_id,stage_number' });
-                    if (stUpErr) { showErr(`Saved competition, but stages failed: ${stUpErr.message}`); return; }
+                    const { error: rpcErr } = await sb.rpc('admin_save_competition_stages', {
+                        p_competition_id: savedCompId,
+                        p_has_stages: Boolean(hasStages),
+                        p_stages: stagePayload,
+                    });
 
-                    const { error: stDelErr } = await sb.from('competition_stages')
-                        .delete()
-                        .eq('competition_id', savedCompId)
-                        .gt('stage_number', stageRows.length);
-                    if (stDelErr) {
-                        showErr('Updated stages, but a removed stage already has registrations. Mark that stage inactive instead of deleting it.');
-                        return;
+                    if (rpcErr) {
+                        if (isSchemaMissingError(rpcErr)) {
+                            // Fallback when DB hasn't run latest UPGRADE_DATABASE.sql yet
+                            if (hasStages) {
+                                const fallbackRows = stagePayload.map(st => ({
+                                    competition_id: savedCompId,
+                                    stage_number: st.stage_number,
+                                    name: st.name,
+                                    rules: st.rules,
+                                    fee_amount: st.fee_amount,
+                                    fee_note: st.fee_note,
+                                    event_date: st.event_date,
+                                    venue: st.venue,
+                                    registration_opens_at: st.registration_opens_at,
+                                    registration_closes_at: st.registration_closes_at,
+                                    is_active: st.is_active,
+                                }));
+                                const { error: stUpErr } = await sb.from('competition_stages')
+                                    .upsert(fallbackRows, { onConflict: 'competition_id,stage_number' });
+                                if (stUpErr) { showErr(`Saved competition, but stages failed: ${stUpErr.message}`); return; }
+                                const { error: stDelErr } = await sb.from('competition_stages')
+                                    .delete()
+                                    .eq('competition_id', savedCompId)
+                                    .gt('stage_number', fallbackRows.length);
+                                if (stDelErr) { showErr('Updated stages, but a removed stage already has registrations.'); return; }
+                            } else if (prevComp?.has_stages) {
+                                await sb.from('competition_stages').delete().eq('competition_id', savedCompId);
+                            }
+                        } else {
+                            showErr(rpcErr.message);
+                            return;
+                        }
                     }
                 }
 

@@ -37,6 +37,17 @@
 html {
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 84px;
+}
+
+input,
+select,
+textarea,
+.form-control,
+.form-select,
+button[type="submit"] {
+    scroll-margin-top: 96px;
+    scroll-margin-bottom: 40px;
 }
 
 body {
@@ -603,11 +614,61 @@ input[type="datetime-local"].form-control {
     border-left-color: var(--sb-honey);
 }
 
-/* ===== Modals ===== */
+/* ===== Modals & Scrollable Forms ===== */
+.modal {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 .modal-content {
     border: 1px solid var(--sb-gray-light);
     border-radius: var(--sb-radius);
     box-shadow: var(--sb-shadow-lg);
+}
+
+.modal-dialog-scrollable {
+    height: calc(100% - var(--bs-modal-margin, 1.75rem) * 2);
+    max-height: calc(100vh - var(--bs-modal-margin, 1.75rem) * 2);
+}
+
+@supports (height: 100dvh) {
+    .modal-dialog-scrollable {
+        height: calc(100dvh - var(--bs-modal-margin, 1.75rem) * 2);
+        max-height: calc(100dvh - var(--bs-modal-margin, 1.75rem) * 2);
+    }
+}
+
+.modal-dialog-scrollable .modal-content {
+    max-height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Allow <form> inside .modal-content to preserve Bootstrap scrollable flex layout */
+.modal-dialog-scrollable .modal-content > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.modal-dialog-scrollable .modal-header,
+.modal-dialog-scrollable .modal-footer {
+    flex-shrink: 0;
+}
+
+.modal-dialog-scrollable .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
 }
 
 .modal-header {

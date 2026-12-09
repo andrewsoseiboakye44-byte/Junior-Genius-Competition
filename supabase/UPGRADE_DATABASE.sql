@@ -1,10 +1,4 @@
 -- ============================================================================
--- UPGRADE_DATABASE.sql (All-in-One Complete Schema + Migrations 001 + 002 + 003)
--- Safe to run on either a fresh database OR any existing database in
--- Supabase Dashboard -> SQL Editor -> New query.
--- ============================================================================
-
--- ============================================================================
 -- 001_initial.sql — Junior Genius Competition Database Schema & RLS
 -- ============================================================================
 
@@ -158,7 +152,10 @@ CREATE INDEX IF NOT EXISTS idx_registrations_phone
 CREATE INDEX IF NOT EXISTS idx_registrations_created
     ON public.registrations (created_at DESC);
 
--- Stage-scoped duplicate index applied below
+-- Prevent accidental duplicate non-rejected registrations for the same child
+CREATE UNIQUE INDEX IF NOT EXISTS idx_registrations_unique_child
+    ON public.registrations (competition_id, lower(trim(contestant_name)), dob, guardian_phone)
+    WHERE status <> 'rejected';
 
 DROP TRIGGER IF EXISTS trg_registrations_updated_at ON public.registrations;
 CREATE TRIGGER trg_registrations_updated_at
@@ -414,6 +411,7 @@ BEGIN
 EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'Skipped storage.objects policy creation due to table ownership; configure policies in Supabase Storage UI.';
 END $$;
+
 
 -- ============================================================================
 -- 002_eligibility_and_sms_fix.sql
@@ -1495,6 +1493,9 @@ GRANT EXECUTE ON FUNCTION public.submit_registration(UUID, TEXT, DATE, TEXT, UUI
 
 REVOKE ALL ON FUNCTION public.verify_registration(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.verify_registration(TEXT, TEXT) TO anon, authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';
+
 
 -- ============================================================================
 -- 003_stages_eligibility_and_grades.sql
@@ -2851,5 +2852,208 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_delete_competition(UUID, BOOLEAN) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_delete_competition(UUID, BOOLEAN) TO authenticated, service_role;
+
+-- ----------------------------------------------------------------------------
+-- 14. Atomic Admin Stage Builder RPC (set stage count, add, reorder, remove)
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_save_competition_stages(
+    p_competition_id UUID,
+    p_has_stages BOOLEAN,
+    p_stages JSONB DEFAULT '[]'::jsonb
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_stages JSONB := COALESCE(p_stages, '[]'::jsonb);
+    v_len INTEGER := 0;
+    v_keep_ids UUID[] := '{}';
+    v_old RECORD;
+    v_reg_cnt INTEGER := 0;
+    v_idx INTEGER;
+    v_item JSONB;
+    v_stage_id UUID;
+    v_num INTEGER;
+    v_name TEXT;
+    v_fee NUMERIC;
+    v_fee_note TEXT;
+    v_event_date DATE;
+    v_venue TEXT;
+    v_opens TIMESTAMPTZ;
+    v_closes TIMESTAMPTZ;
+    v_rules TEXT;
+    v_active BOOLEAN;
+    v_stage1_fee NUMERIC := NULL;
+    v_stage1_note TEXT := NULL;
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Forbidden: admin access required.' USING ERRCODE = '42501';
+    END IF;
+
+    PERFORM 1 FROM public.competitions WHERE id = p_competition_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Competition not found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    IF jsonb_typeof(v_stages) <> 'array' THEN
+        RAISE EXCEPTION 'Invalid stages payload.' USING ERRCODE = '22023';
+    END IF;
+
+    v_len := jsonb_array_length(v_stages);
+
+    IF NOT COALESCE(p_has_stages, false) OR v_len = 0 THEN
+        FOR v_old IN
+            SELECT id, stage_number, name
+            FROM public.competition_stages
+            WHERE competition_id = p_competition_id
+            ORDER BY stage_number
+        LOOP
+            SELECT count(*)::INTEGER INTO v_reg_cnt
+            FROM public.registrations
+            WHERE stage_id = v_old.id
+               OR (competition_id = p_competition_id AND stage_number = v_old.stage_number);
+
+            IF v_reg_cnt > 0 THEN
+                RAISE EXCEPTION 'Cannot remove Stage % ("%") because % contestant(s) are already registered under it. Mark it inactive instead.',
+                    v_old.stage_number, v_old.name, v_reg_cnt
+                    USING ERRCODE = '23503';
+            END IF;
+        END LOOP;
+
+        DELETE FROM public.competition_stages
+        WHERE competition_id = p_competition_id;
+
+        UPDATE public.competitions
+        SET has_stages = false,
+            updated_at = now()
+        WHERE id = p_competition_id;
+
+        RETURN jsonb_build_object('ok', true, 'has_stages', false, 'stage_count', 0);
+    END IF;
+
+    IF v_len > 20 THEN
+        RAISE EXCEPTION 'A competition can have at most 20 stages.' USING ERRCODE = '22023';
+    END IF;
+
+    -- Collect existing stage UUIDs being kept
+    FOR v_idx IN 0 .. v_len - 1 LOOP
+        v_item := v_stages -> v_idx;
+        IF COALESCE(NULLIF(btrim(v_item->>'id'), ''), '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+            v_keep_ids := array_append(v_keep_ids, (v_item->>'id')::UUID);
+        END IF;
+    END LOOP;
+
+    -- Verify & remove deleted stages before renumbering survivors
+    FOR v_old IN
+        SELECT id, stage_number, name
+        FROM public.competition_stages
+        WHERE competition_id = p_competition_id
+          AND NOT (id = ANY(v_keep_ids))
+        ORDER BY stage_number
+    LOOP
+        SELECT count(*)::INTEGER INTO v_reg_cnt
+        FROM public.registrations
+        WHERE stage_id = v_old.id
+           OR (competition_id = p_competition_id AND stage_number = v_old.stage_number);
+
+        IF v_reg_cnt > 0 THEN
+            RAISE EXCEPTION 'Cannot remove Stage % ("%") because % contestant(s) are already registered under it. Mark it inactive instead.',
+                v_old.stage_number, v_old.name, v_reg_cnt
+                USING ERRCODE = '23503';
+        END IF;
+
+        DELETE FROM public.competition_stages WHERE id = v_old.id;
+    END LOOP;
+
+    -- Temporarily shift remaining stages to avoid (competition_id, stage_number) unique collision
+    UPDATE public.competition_stages
+    SET stage_number = stage_number + 1000
+    WHERE competition_id = p_competition_id;
+
+    FOR v_idx IN 0 .. v_len - 1 LOOP
+        v_item := v_stages -> v_idx;
+        v_num := v_idx + 1;
+        v_name := COALESCE(NULLIF(btrim(v_item->>'name'), ''), 'Stage ' || v_num);
+        v_fee := GREATEST(0, COALESCE(NULLIF(btrim(v_item->>'fee_amount'), '')::NUMERIC, 0));
+        v_fee_note := NULLIF(btrim(COALESCE(v_item->>'fee_note', '')), '');
+        v_event_date := CASE
+            WHEN NULLIF(btrim(COALESCE(v_item->>'event_date', '')), '') IS NOT NULL
+            THEN left(btrim(v_item->>'event_date'), 10)::DATE
+            ELSE NULL
+        END;
+        v_venue := NULLIF(btrim(COALESCE(v_item->>'venue', '')), '');
+        v_opens := CASE
+            WHEN NULLIF(btrim(COALESCE(v_item->>'registration_opens_at', '')), '') IS NOT NULL
+            THEN (v_item->>'registration_opens_at')::TIMESTAMPTZ
+            ELSE NULL
+        END;
+        v_closes := CASE
+            WHEN NULLIF(btrim(COALESCE(v_item->>'registration_closes_at', '')), '') IS NOT NULL
+            THEN (v_item->>'registration_closes_at')::TIMESTAMPTZ
+            ELSE NULL
+        END;
+        v_rules := NULLIF(btrim(COALESCE(v_item->>'rules', '')), '');
+        v_active := COALESCE((v_item->>'is_active')::BOOLEAN, false);
+
+        IF v_num = 1 THEN
+            v_stage1_fee := v_fee;
+            v_stage1_note := v_fee_note;
+        END IF;
+
+        v_stage_id := NULL;
+        IF COALESCE(NULLIF(btrim(v_item->>'id'), ''), '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+            SELECT id INTO v_stage_id
+            FROM public.competition_stages
+            WHERE id = (v_item->>'id')::UUID
+              AND competition_id = p_competition_id;
+        END IF;
+
+        IF v_stage_id IS NOT NULL THEN
+            UPDATE public.competition_stages
+            SET stage_number = v_num,
+                name = v_name,
+                fee_amount = v_fee,
+                fee_note = v_fee_note,
+                event_date = v_event_date,
+                venue = v_venue,
+                registration_opens_at = v_opens,
+                registration_closes_at = v_closes,
+                rules = v_rules,
+                is_active = v_active,
+                updated_at = now()
+            WHERE id = v_stage_id;
+
+            UPDATE public.registrations
+            SET stage_number = v_num
+            WHERE stage_id = v_stage_id
+              AND stage_number IS DISTINCT FROM v_num;
+        ELSE
+            INSERT INTO public.competition_stages (
+                competition_id, stage_number, name, fee_amount, fee_note,
+                event_date, venue, registration_opens_at, registration_closes_at,
+                rules, is_active
+            ) VALUES (
+                p_competition_id, v_num, v_name, v_fee, v_fee_note,
+                v_event_date, v_venue, v_opens, v_closes,
+                v_rules, v_active
+            );
+        END IF;
+    END LOOP;
+
+    UPDATE public.competitions
+    SET has_stages = true,
+        fee_amount = COALESCE(v_stage1_fee, fee_amount),
+        fee_note = COALESCE(v_stage1_note, fee_note),
+        updated_at = now()
+    WHERE id = p_competition_id;
+
+    RETURN jsonb_build_object('ok', true, 'has_stages', true, 'stage_count', v_len);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_save_competition_stages(UUID, BOOLEAN, JSONB) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_save_competition_stages(UUID, BOOLEAN, JSONB) TO authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';

@@ -46,9 +46,9 @@ function renderStagesAndRules(comp) {
     sec.classList.remove('d-none');
     sec.innerHTML = `
       <div class="text-center mb-4">
-        <span class="section-eyebrow">Competition Structure &amp; Rules</span>
-        <h2>${stages.length ? 'Competition Stages &amp; Entry Fees' : 'Competition Rules'}</h2>
-        <p class="text-muted-sb mb-0">Review all stage requirements, fees, and advancement rules before registering</p>
+        <span class="section-eyebrow">${stages.length ? `${stages.length} Stage${stages.length > 1 ? 's' : ''} • ` : ''}Competition Structure &amp; Rules</span>
+        <h2>${stages.length ? `Competition Stages (${stages.length}) &amp; Entry Fees` : 'Competition Rules'}</h2>
+        <p class="text-muted-sb mb-0">${stages.length ? 'New applicants start at Stage 1. Only qualified contestants can move to the next stage — eliminated contestants cannot advance.' : 'Review official competition rules before registering'}</p>
       </div>
       ${stages.length ? `
         <div class="row g-3 mb-4">

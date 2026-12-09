@@ -146,12 +146,17 @@ function renderStagesOverview(comp, stages) {
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <h6 class="text-uppercase text-purple small fw-bold mb-0" style="letter-spacing:.07em;">
-            <i class="bi bi-layers me-1"></i>${hasMulti ? 'Competition Stages, Fees & Rules' : 'Competition Rules'}
+            <i class="bi bi-layers me-1"></i>${hasMulti ? `Competition Stages (${stages.length} Stage${stages.length > 1 ? 's' : ''}), Fees &amp; Rules` : 'Competition Rules'}
           </h6>
         </div>
-        ${hasMulti ? `<span class="badge-inactive">${stages.length} stage${stages.length > 1 ? 's' : ''}</span>` : ''}
+        ${hasMulti ? `<span class="badge-open">${stages.length} Total Stage${stages.length > 1 ? 's' : ''}</span>` : ''}
       </div>
       ${hasMulti ? `
+        <div class="sb-alert sb-alert-warning mb-3 small">
+          <strong><i class="bi bi-signpost-split me-1"></i>Stage Progression Rule:</strong>
+          All new contestants begin at <strong>Stage 1</strong>. After each stage, only contestants marked <strong>Qualified</strong> receive an SMS link &amp; pass to register for the next stage.
+          <strong>If a contestant is out (does not qualify), they cannot move to the next stage.</strong>
+        </div>
         <div class="row g-2 mb-3">
           ${stages.map(st => {
         const stWin = getStageWindowState(comp, st);
@@ -163,7 +168,7 @@ function renderStagesOverview(comp, stages) {
                 <div class="col-md-${stages.length >= 3 ? '4' : '6'}">
                   <div class="p-3 rounded border h-100" style="background:#faf9fd;">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                      <span class="small fw-bold text-purple">Stage ${escapeHtml(st.stage_number)}</span>
+                      <span class="small fw-bold text-purple">Stage ${escapeHtml(st.stage_number)} of ${stages.length}</span>
                       ${badge}
                     </div>
                     <div class="fw-bold">${escapeHtml(st.name)}</div>
