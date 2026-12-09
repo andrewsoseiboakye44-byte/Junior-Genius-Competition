@@ -1242,4 +1242,59 @@ GRANT EXECUTE ON FUNCTION public.admin_finalize_stage_elimination(UUID, INTEGER)
 REVOKE ALL ON FUNCTION public.admin_competition_grade_stats(UUID, INTEGER) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_competition_grade_stats(UUID, INTEGER) TO authenticated, service_role;
 
+-- ----------------------------------------------------------------------------
+-- 13. Safe Admin Competition Delete RPC (handles registrations & cascades)
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_delete_competition(
+    p_competition_id UUID,
+    p_delete_registrations BOOLEAN DEFAULT false
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_comp RECORD;
+    v_reg_count INTEGER := 0;
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Forbidden: admin access required.' USING ERRCODE = '42501';
+    END IF;
+
+    SELECT id, name, flyer_url INTO v_comp
+    FROM public.competitions
+    WHERE id = p_competition_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Competition not found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    SELECT count(*)::INTEGER INTO v_reg_count
+    FROM public.registrations
+    WHERE competition_id = p_competition_id;
+
+    IF v_reg_count > 0 AND NOT COALESCE(p_delete_registrations, false) THEN
+        RAISE EXCEPTION 'This competition has % registration(s). Confirm deletion with registrations to proceed.', v_reg_count USING ERRCODE = '23503';
+    END IF;
+
+    IF v_reg_count > 0 THEN
+        DELETE FROM public.registrations
+        WHERE competition_id = p_competition_id;
+    END IF;
+
+    DELETE FROM public.competitions
+    WHERE id = p_competition_id;
+
+    RETURN jsonb_build_object(
+        'ok', true,
+        'deleted_registrations', v_reg_count,
+        'flyer_url', v_comp.flyer_url
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_delete_competition(UUID, BOOLEAN) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_delete_competition(UUID, BOOLEAN) TO authenticated, service_role;
+
 NOTIFY pgrst, 'reload schema';

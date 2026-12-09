@@ -263,7 +263,10 @@
 
                         <div id="compError" class="sb-alert sb-alert-danger mt-3 d-none" aria-live="polite"></div>
                     </div>
-                    <div class="modal-footer">
+                    <div class="modal-footer flex-wrap gap-2">
+                        <button type="button" class="btn btn-icon btn-reject me-auto d-none" id="modalDeleteBtn">
+                            <i class="bi bi-trash"></i>Delete Competition
+                        </button>
                         <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-honey" id="saveBtn">Save Competition</button>
                     </div>
@@ -298,6 +301,38 @@
         </div>
     </div>
 
+    <!-- Delete Competition Modal -->
+    <div class="modal fade" id="deleteCompModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Delete Competition</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Are you sure you want to delete <strong id="delCompName">this competition</strong>?</p>
+                    <div id="delCompWarn" class="sb-alert sb-alert-danger d-none mb-3">
+                        <div class="fw-semibold mb-1" id="delCompRegText"></div>
+                        <div class="small">Deleting it will permanently remove this competition, its stages, and all its registrations (SMS logs are preserved).</div>
+                    </div>
+                    <div class="form-check d-none" id="delCascadeWrap">
+                        <input class="form-check-input" type="checkbox" id="delCascadeChk">
+                        <label class="form-check-label fw-semibold" for="delCascadeChk" id="delCascadeLabel">
+                            Yes, permanently delete this competition and all its registrations
+                        </label>
+                    </div>
+                    <div id="delError" class="sb-alert sb-alert-danger mt-3 d-none" aria-live="polite"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-icon btn-reject" id="confirmDeleteCompBtn">
+                        <i class="bi bi-trash"></i>Delete Permanently
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../assets/js/config.js"></script>
@@ -308,7 +343,9 @@
         let legacyGrades = [];
         let modal;
         let gradeStatsModal;
+        let deleteCompModal;
         let activeStatsComp = null;
+        let deleteTargetComp = null;
         let activePreviewObjUrl = null;
         let stateFilter = 'all';
         let stageDrafts = [];
@@ -318,6 +355,7 @@
             renderShell('competitions.html', ctx.admin);
             modal = new bootstrap.Modal(document.getElementById('compModal'));
             gradeStatsModal = new bootstrap.Modal(document.getElementById('gradeStatsModal'));
+            deleteCompModal = new bootstrap.Modal(document.getElementById('deleteCompModal'));
 
             const { data: g } = await sb.from('grade_levels').select('*').eq('is_active', true).order('sort_order');
             legacyGrades = g || [];
@@ -412,8 +450,26 @@
                 if (toggleBtn) {
                     const comp = competitions.find(x => String(x.id) === toggleBtn.dataset.toggleId);
                     if (comp) await toggleActive(comp, toggleBtn);
+                    return;
+                }
+                const delBtn = e.target.closest('button[data-delete-id]');
+                if (delBtn) {
+                    const comp = competitions.find(x => String(x.id) === delBtn.dataset.deleteId);
+                    if (comp) openDeleteCompModal(comp);
                 }
             });
+
+            document.getElementById('modalDeleteBtn').addEventListener('click', () => {
+                const id = document.querySelector('#compForm [name="id"]').value;
+                const comp = competitions.find(x => String(x.id) === String(id));
+                if (!comp) return;
+                modal.hide();
+                openDeleteCompModal(comp);
+            });
+            document.getElementById('delCascadeChk').addEventListener('change', (e) => {
+                document.getElementById('confirmDeleteCompBtn').disabled = !e.target.checked;
+            });
+            document.getElementById('confirmDeleteCompBtn').addEventListener('click', confirmDeleteCompetition);
 
             document.getElementById('gradeStatsStageFilter').addEventListener('change', loadGradeStats);
 
@@ -635,6 +691,9 @@
             </button>
             <button type="button" class="btn-icon btn-ghost sm" data-edit-id="${escapeHtml(c.id)}" title="Edit competition">
               <i class="bi bi-pencil"></i> Edit
+            </button>
+            <button type="button" class="btn-icon btn-reject sm" data-delete-id="${escapeHtml(c.id)}" title="Delete competition">
+              <i class="bi bi-trash"></i>
             </button>
           </td>
         </tr>`;
@@ -860,6 +919,7 @@
             f.reset();
             f.id.value = c?.id || '';
             document.getElementById('modalTitle').textContent = c ? 'Edit Competition' : 'New Competition';
+            document.getElementById('modalDeleteBtn').classList.toggle('d-none', !c);
             stageDrafts = [];
 
             if (c) {
@@ -1018,10 +1078,18 @@
                 let savedCompId = f.id.value || null;
                 if (savedCompId) {
                     const { error } = await sb.from('competitions').update(payload).eq('id', savedCompId);
-                    if (error) { showErr(error.message); return; }
+                    if (error) {
+                        if (isSchemaMissingError(error)) showSchemaUpgradeNotice(error.message);
+                        showErr(error.message);
+                        return;
+                    }
                 } else {
                     const { data: ins, error } = await sb.from('competitions').insert(payload).select('id').single();
-                    if (error) { showErr(error.message); return; }
+                    if (error) {
+                        if (isSchemaMissingError(error)) showSchemaUpgradeNotice(error.message);
+                        showErr(error.message);
+                        return;
+                    }
                     savedCompId = ins.id;
                 }
 
@@ -1044,10 +1112,14 @@
                         .upsert(stageRows, { onConflict: 'competition_id,stage_number' });
                     if (stUpErr) { showErr(`Saved competition, but stages failed: ${stUpErr.message}`); return; }
 
-                    await sb.from('competition_stages')
+                    const { error: stDelErr } = await sb.from('competition_stages')
                         .delete()
                         .eq('competition_id', savedCompId)
                         .gt('stage_number', stageRows.length);
+                    if (stDelErr) {
+                        showErr('Updated stages, but a removed stage already has registrations. Mark that stage inactive instead of deleting it.');
+                        return;
+                    }
                 }
 
                 const oldUrl = prevComp?.flyer_url || '';
@@ -1060,7 +1132,78 @@
                 revokePreviewObjUrl();
                 showToast('Saved', 'success');
                 modal.hide();
-                load();
+                await load();
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        function openDeleteCompModal(comp) {
+            deleteTargetComp = comp;
+            const regCount = Array.isArray(comp.registrations) ? (comp.registrations[0]?.count ?? 0) : 0;
+            document.getElementById('delCompName').textContent = comp.name;
+            document.getElementById('delError').classList.add('d-none');
+
+            const warn = document.getElementById('delCompWarn');
+            const cascadeWrap = document.getElementById('delCascadeWrap');
+            const chk = document.getElementById('delCascadeChk');
+            const confirmBtn = document.getElementById('confirmDeleteCompBtn');
+
+            chk.checked = false;
+            if (regCount > 0) {
+                document.getElementById('delCompRegText').textContent = `This competition has ${regCount} registration(s).`;
+                document.getElementById('delCascadeLabel').textContent = `Yes, permanently delete "${comp.name}" and all ${regCount} registration(s)`;
+                warn.classList.remove('d-none');
+                cascadeWrap.classList.remove('d-none');
+                confirmBtn.disabled = true;
+            } else {
+                warn.classList.add('d-none');
+                cascadeWrap.classList.add('d-none');
+                confirmBtn.disabled = false;
+            }
+            deleteCompModal.show();
+        }
+
+        async function confirmDeleteCompetition() {
+            if (!deleteTargetComp) return;
+            const btn = document.getElementById('confirmDeleteCompBtn');
+            const errEl = document.getElementById('delError');
+            errEl.classList.add('d-none');
+
+            const regCount = Array.isArray(deleteTargetComp.registrations) ? (deleteTargetComp.registrations[0]?.count ?? 0) : 0;
+            const deleteRegs = regCount > 0 && document.getElementById('delCascadeChk').checked;
+            const flyerUrl = deleteTargetComp.flyer_url || '';
+
+            setBtnLoading(btn, true, 'Deleting…');
+            try {
+                const { data, error } = await sb.rpc('admin_delete_competition', {
+                    p_competition_id: deleteTargetComp.id,
+                    p_delete_registrations: deleteRegs,
+                });
+
+                if (error) {
+                    if (isRpcMissingError(error) && regCount === 0) {
+                        const { error: directErr } = await sb.from('competitions').delete().eq('id', deleteTargetComp.id);
+                        if (directErr) throw new Error(directErr.message);
+                    } else {
+                        if (isSchemaMissingError(error)) showSchemaUpgradeNotice(error.message);
+                        throw new Error(error.message);
+                    }
+                }
+
+                const marker = '/storage/v1/object/public/competition-flyers/';
+                const resolvedFlyer = data?.flyer_url || flyerUrl;
+                if (resolvedFlyer && resolvedFlyer.includes(marker)) {
+                    const path = resolvedFlyer.split(marker)[1];
+                    if (path) await sb.storage.from('competition-flyers').remove([decodeURIComponent(path)]).catch(() => {});
+                }
+
+                showToast('Competition deleted', 'success');
+                deleteCompModal.hide();
+                await load();
+            } catch (e) {
+                errEl.textContent = e.message;
+                errEl.classList.remove('d-none');
             } finally {
                 setBtnLoading(btn, false);
             }
