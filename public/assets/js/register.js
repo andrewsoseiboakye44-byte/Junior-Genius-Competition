@@ -95,23 +95,45 @@ let eligible = false;
     const gradeSelectWrap = document.getElementById('gradeSelectWrap');
     const gradeTextWrap = document.getElementById('gradeTextWrap');
     const gradeSelect = document.getElementById('checkGrade');
+    const gradeHint = document.getElementById('checkGradeHint');
+    const gradeLabelEl = document.getElementById('checkGradeLabel');
 
     if (gradeMode === 'manual') {
         gradeSelectWrap.classList.remove('d-none');
         gradeTextWrap.classList.add('d-none');
+        if (gradeLabelEl) gradeLabelEl.textContent = 'Eligible Grade / Class *';
         manualGrades.forEach(label => {
             gradeSelect.insertAdjacentHTML('beforeend',
                 `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`);
         });
         gradeSelect.insertAdjacentHTML('beforeend',
-            '<option value="__OTHER__">Other / Grade not listed</option>');
+            '<option value="__OTHER__">Other / Not listed</option>');
+        if (manualGrades.length === 1) {
+            gradeSelect.value = manualGrades[0];
+        }
+        if (gradeHint) {
+            gradeHint.textContent = `Showing ${manualGrades.length} eligible option(s) set for this competition.`;
+        }
     } else if (gradeMode === 'legacy') {
+        const minOrder = comp.min_grade?.sort_order ?? -Infinity;
+        const maxOrder = comp.max_grade?.sort_order ?? Infinity;
+        const allowedLegacy = legacyGrades.filter(
+            gr => gr.sort_order >= minOrder && gr.sort_order <= maxOrder,
+        );
+        const listToRender = allowedLegacy.length ? allowedLegacy : legacyGrades;
+
         gradeSelectWrap.classList.remove('d-none');
         gradeTextWrap.classList.add('d-none');
-        legacyGrades.forEach(gr => {
+        if (gradeLabelEl) gradeLabelEl.textContent = 'Eligible Grade *';
+        listToRender.forEach(gr => {
             gradeSelect.insertAdjacentHTML('beforeend',
                 `<option value="${escapeHtml(gr.id)}">${escapeHtml(gr.label)}</option>`);
         });
+        gradeSelect.insertAdjacentHTML('beforeend',
+            '<option value="__OTHER__">Other / Grade not listed</option>');
+        if (gradeHint && allowedLegacy.length) {
+            gradeHint.textContent = `Showing ${allowedLegacy.length} eligible grade(s) for this competition.`;
+        }
     } else {
         gradeSelectWrap.classList.add('d-none');
         gradeSelect.required = false;
@@ -193,6 +215,7 @@ function checkEligibility(e) {
     if (!eventDate || !dobDate) {
         out.innerHTML = '<div class="sb-alert sb-alert-danger">Please enter a valid date of birth.</div>';
         return;
+        continu
     }
 
     if (dobDate > eventDate) {
@@ -243,6 +266,19 @@ function checkEligibility(e) {
         const gradeId = document.getElementById('checkGrade').value;
         if (!gradeId) {
             out.innerHTML = '<div class="sb-alert sb-alert-warning">Please select your child\'s current grade.</div>';
+            return;
+        }
+        if (gradeId === '__OTHER__') {
+            const minOrder = competition.min_grade?.sort_order ?? -Infinity;
+            const maxOrder = competition.max_grade?.sort_order ?? Infinity;
+            const allowed = legacyGrades
+                .filter(g => g.sort_order >= minOrder && g.sort_order <= maxOrder)
+                .map(g => g.label)
+                .join(', ');
+            out.innerHTML = `<div class="sb-alert sb-alert-danger">
+        <i class="bi bi-x-circle me-2"></i>
+        <strong>Not eligible.</strong> Allowed grades: <strong>${escapeHtml(allowed || 'see competition eligibility rules')}</strong>.
+      </div>`;
             return;
         }
         const grade = legacyGrades.find(g => String(g.id) === String(gradeId));
@@ -353,7 +389,28 @@ async function submitForm(e) {
             address: String(fd.get('address') || '').trim() || null,
         };
 
-        const res = await callFunction('submit-registration', payload);
+        let res;
+        const { data: rpcData, error: rpcErr } = await sb.rpc('submit_registration', {
+            p_competition_id: payload.competition_id,
+            p_contestant_name: payload.contestant_name,
+            p_dob: payload.dob,
+            p_gender: payload.gender,
+            p_grade_id: payload.grade_id,
+            p_grade_label: payload.grade_label,
+            p_school_name: payload.school_name,
+            p_guardian_name: payload.guardian_name,
+            p_guardian_phone: payload.guardian_phone,
+            p_guardian_email: payload.guardian_email,
+            p_address: payload.address,
+        });
+
+        if (!rpcErr && rpcData) {
+            res = rpcData;
+        } else if (isRpcMissingError(rpcErr)) {
+            res = await callFunction('submit-registration', payload);
+        } else {
+            throw new Error(rpcErr?.message || 'Unable to complete registration.');
+        }
 
         sessionStorage.setItem('sb_reg', JSON.stringify({
             reg_number: res.reg_number,

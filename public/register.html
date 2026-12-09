@@ -50,10 +50,10 @@
                 <div class="comp-meta-pills" id="compMeta"></div>
             </div>
 
-            <div class="row g-4 align-items-start">
+            <div class="register-grid">
 
                 <!-- Main Steps Column -->
-                <div class="col-lg-7">
+                <div class="register-main-col">
                     <!-- Step indicator -->
                     <div class="step-indicator" aria-label="Registration progress">
                         <button type="button" class="step active" id="s1">
@@ -69,8 +69,8 @@
                     <!-- STEP 1: Eligibility gate -->
                     <div class="sb-card sb-card-lg sb-card-accent" id="step1">
                         <h4 class="mb-1">Step 1 — Check Eligibility</h4>
-                        <p class="text-muted-sb mb-3">
-                            Confirm your child's age and grade before filling the registration form.
+                        <p class="text-muted-sb mb-3" id="eligIntro">
+                            Confirm your child's details against the competition eligibility rules below.
                         </p>
                         <div id="eligRequirements" class="sb-alert sb-alert-info mb-4"></div>
                         <form id="eligForm" novalidate>
@@ -83,19 +83,22 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6" id="gradeSelectWrap">
-                                    <label class="form-label" for="checkGrade">Current Grade *</label>
+                                    <label class="form-label" for="checkGrade" id="checkGradeLabel">Current Grade / Eligible Group *</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
                                         <select id="checkGrade" class="form-select" required>
-                                            <option value="">Select grade…</option>
+                                            <option value="">Select eligible grade / option…</option>
                                         </select>
                                     </div>
+                                    <div class="small text-muted-sb mt-1" id="checkGradeHint"></div>
                                 </div>
                                 <div class="col-md-6 d-none" id="gradeTextWrap">
-                                    <label class="form-label" for="checkGradeText">Current Grade / Class (optional)</label>
+                                    <label class="form-label" for="checkGradeText">Current Grade / Class
+                                        (optional)</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
-                                        <input type="text" id="checkGradeText" class="form-control" placeholder="e.g. Grade 4 or Basic 5">
+                                        <input type="text" id="checkGradeText" class="form-control"
+                                            placeholder="e.g. Grade 4 or Basic 5">
                                     </div>
                                 </div>
                             </div>
@@ -206,50 +209,49 @@
                     </div>
                 </div>
 
-                <!-- Side Column: Flyer + Quick Info -->
-                <div class="col-lg-5 register-side-sticky">
-                    <div class="sb-card flyer-card mb-3 d-none" id="flyerCard">
-                        <div class="flyer-img-wrap">
-                            <img id="compFlyerImg" class="flyer-img" alt="Competition flyer">
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-2 px-1">
-                            <span class="small fw-semibold text-muted-sb">
-                                <i class="bi bi-image me-1 text-purple"></i>Official Flyer
-                            </span>
-                            <button type="button" class="btn btn-ghost btn-sm" id="zoomFlyerBtn">
-                                <i class="bi bi-arrows-fullscreen me-1"></i>View Full
-                            </button>
-                        </div>
+                <!-- Flyer (top on mobile, top-right on desktop) -->
+                <div class="sb-card flyer-card register-flyer-slot d-none" id="flyerCard">
+                    <div class="flyer-img-wrap">
+                        <img id="compFlyerImg" class="flyer-img" alt="Competition flyer">
                     </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                        <span class="small fw-semibold text-muted-sb">
+                            <i class="bi bi-image me-1 text-purple"></i>Official Flyer
+                        </span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="zoomFlyerBtn">
+                            <i class="bi bi-arrows-fullscreen me-1"></i>View Full
+                        </button>
+                    </div>
+                </div>
 
-                    <div class="sb-card">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                            <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.06em;">
-                                Before You Submit
-                            </h6>
-                            <img src="assets/img/logo.png" alt="Junior Genius Competition"
-                                style="height:30px;width:auto;">
-                        </div>
-                        <ul class="list-unstyled small text-muted-sb mb-3 d-grid gap-2">
-                            <li class="d-flex gap-2">
-                                <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
-                                <span>Each child receives a unique registration number and downloadable PDF slip.</span>
-                            </li>
-                            <li class="d-flex gap-2">
-                                <i class="bi bi-chat-dots-fill text-purple flex-shrink-0 mt-1"></i>
-                                <span>Confirmation &amp; approval alerts are sent via SMS to the guardian's
-                                    phone.</span>
-                            </li>
-                            <li class="d-flex gap-2">
-                                <i class="bi bi-cash-coin text-honey flex-shrink-0 mt-1"></i>
-                                <span>Entry fees are paid offline at the venue on event day unless stated
-                                    otherwise.</span>
-                            </li>
-                        </ul>
-                        <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">
-                            <i class="bi bi-search me-1"></i> Already registered? Find your slip
-                        </a>
+                <!-- Quick Info -->
+                <div class="sb-card register-help-slot">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.06em;">
+                            Before You Submit
+                        </h6>
+                        <img src="assets/img/logo.png" alt="Junior Genius Competition"
+                            style="height:30px;width:auto;">
                     </div>
+                    <ul class="list-unstyled small text-muted-sb mb-3 d-grid gap-2">
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+                            <span>Each child receives a unique registration number and downloadable PDF slip.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-chat-dots-fill text-purple flex-shrink-0 mt-1"></i>
+                            <span>Confirmation &amp; approval alerts are sent via SMS to the guardian's
+                                phone.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-cash-coin text-honey flex-shrink-0 mt-1"></i>
+                            <span>Entry fees are paid offline at the venue on event day unless stated
+                                otherwise.</span>
+                        </li>
+                    </ul>
+                    <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">
+                        <i class="bi bi-search me-1"></i> Already registered? Find your slip
+                    </a>
                 </div>
 
             </div>

@@ -155,11 +155,44 @@ button.step {
     border-radius: 8px;
 }
 
-/* ===== Sticky side panel on desktop ===== */
+/* ===== Responsive two-column layout (flyer top on mobile, top-right on desktop) ===== */
+.register-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.register-flyer-slot {
+    order: 1;
+}
+
+.register-main-col {
+    order: 2;
+    min-width: 0;
+}
+
+.register-help-slot {
+    order: 3;
+}
+
 @media (min-width: 992px) {
-    .register-side-sticky {
-        position: sticky;
-        top: 5.25rem;
+    .register-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        grid-template-rows: auto 1fr;
+        column-gap: 1.5rem;
+        row-gap: 1.25rem;
+        align-items: start;
+    }
+
+    .register-main-col {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+    }
+
+    .register-flyer-slot,
+    .register-help-slot {
+        grid-column: 2;
     }
 }
 

@@ -270,11 +270,34 @@
 
             setBtnLoading(btn, true, 'Sending…');
             try {
-                const res = await adminCall('send-bulk-sms', {
-                    competition_id: comp, audience, message,
+                let res = null;
+                const { data: rpcData, error: rpcErr } = await sb.rpc('admin_broadcast_sms', {
+                    p_competition_id: comp,
+                    p_audience: audience,
+                    p_message: message,
                 });
+
+                if (!rpcErr && rpcData) {
+                    if (rpcData.no_http_extension) {
+                        try {
+                            res = await adminCall('send-bulk-sms', { competition_id: comp, audience, message });
+                        } catch {
+                            res = rpcData;
+                        }
+                    } else {
+                        res = rpcData;
+                    }
+                } else if (isRpcMissingError(rpcErr)) {
+                    res = await adminCall('send-bulk-sms', { competition_id: comp, audience, message });
+                } else if (rpcErr) {
+                    throw new Error(rpcErr.message);
+                }
+
                 confirmModal.hide();
-                showToast(`Sent: ${res.sent}, Failed: ${res.failed}`, res.failed > 0 ? 'danger' : 'success');
+                showToast(
+                    `Sent: ${res.sent ?? 0}, Failed: ${res.failed ?? 0}`,
+                    (res.failed ?? 0) > 0 ? 'danger' : 'success',
+                );
             } catch (e) {
                 showToast(e.message, 'danger');
             } finally {

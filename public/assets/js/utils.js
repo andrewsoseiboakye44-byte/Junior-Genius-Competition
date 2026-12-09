@@ -172,9 +172,10 @@ function getGradeDisplay(reg) {
 
 function formatEligibilitySummary(c) {
     if (!c) return 'Open to all';
-    if (c.eligibility_note && String(c.eligibility_note).trim()) {
-        return String(c.eligibility_note).trim();
-    }
+    const note = c.eligibility_note && String(c.eligibility_note).trim()
+        ? String(c.eligibility_note).trim()
+        : '';
+
     const parts = [];
     if (c.min_age != null && c.max_age != null) {
         parts.push(`Age ${c.min_age}–${c.max_age}`);
@@ -202,7 +203,14 @@ function formatEligibilitySummary(c) {
             parts.push(`Up to ${c.max_grade.label}`);
         }
     }
-    return parts.length ? parts.join(' • ') : 'Open to all';
+
+    const baseSummary = parts.join(' • ');
+    if (note && baseSummary) {
+        return note.toLowerCase() === baseSummary.toLowerCase()
+            ? note
+            : `${baseSummary} • ${note}`;
+    }
+    return baseSummary || note || 'Open to all';
 }
 
 function getRegistrationStatusMeta(status) {
@@ -246,7 +254,7 @@ function renderPublicNav(activeHref = '') {
               </li>
             `).join('')}
             ${activeHref !== 'register.html' ? `
-              <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+              <li class="nav-item ms-lg-3 d-none d-lg-block">
                 <a class="btn btn-honey btn-sm px-3 py-2" href="register.html">
                   Register Now <i class="bi bi-arrow-right ms-1"></i>
                 </a>
@@ -265,6 +273,47 @@ function renderSiteFooter(opts = {}) {
     const tagline = SITE_INFO?.tagline || 'Celebrating young spellers, building confidence — one word at a time.';
     const hasContact = Boolean(SITE_INFO?.supportEmail || SITE_INFO?.supportPhone);
 
+    const middleCol = adminMode
+        ? `
+          <div class="col-lg-3 col-md-3 col-6">
+            <h6>Admin Tools</h6>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              <li><a href="${root}admin/index.html">Dashboard</a></li>
+              <li><a href="${root}admin/competitions.html">Competitions</a></li>
+              <li><a href="${root}admin/registrations.html">Registrations</a></li>
+            </ul>
+          </div>`
+        : `
+          <div class="col-lg-3 col-md-3 col-6">
+            <h6>Registration Portal</h6>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              <li><a href="${root}index.html">Home</a></li>
+              <li><a href="${root}register.html">Register a Child</a></li>
+              <li><a href="${root}lookup.html">Find Registration</a></li>
+            </ul>
+          </div>`;
+
+    const rightCol = adminMode
+        ? `
+          <div class="col-lg-4 col-md-3 col-6">
+            <h6>Messaging &amp; Public</h6>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              <li><a href="${root}admin/broadcast.html"><i class="bi bi-broadcast me-2 text-honey"></i>Broadcast SMS</a></li>
+              <li><a href="${root}admin/settings.html"><i class="bi bi-gear me-2 text-honey"></i>SMS Settings</a></li>
+              <li><a href="${root}index.html"><i class="bi bi-globe me-2 text-honey"></i>Public Site</a></li>
+            </ul>
+          </div>`
+        : `
+          <div class="col-lg-4 col-md-3 col-6">
+            <h6>${hasContact ? 'Support &amp; Help' : 'Quick Help'}</h6>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              ${SITE_INFO?.supportEmail ? `<li><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</li>` : ''}
+              ${SITE_INFO?.supportPhone ? `<li><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportPhone)}</li>` : ''}
+              <li><a href="${root}lookup.html"><i class="bi bi-file-earmark-pdf me-2 text-honey"></i>Re-download Slip</a></li>
+              <li><a href="${root}index.html#faqSection"><i class="bi bi-question-circle me-2 text-honey"></i>FAQs &amp; Event Info</a></li>
+            </ul>
+          </div>`;
+
     const footerHtml = `
     <footer class="sb-footer${adminMode ? ' sb-footer-admin' : ''}">
       <div class="sb-footer-accent"></div>
@@ -278,23 +327,8 @@ function renderSiteFooter(opts = {}) {
             </div>
             <p class="mb-0">${escapeHtml(tagline)}</p>
           </div>
-          <div class="col-lg-3 col-md-3 col-6">
-            <h6>Registration Portal</h6>
-            <ul class="list-unstyled d-grid gap-2 mb-0">
-              <li><a href="${root}index.html">Home</a></li>
-              <li><a href="${root}register.html">Register a Child</a></li>
-              <li><a href="${root}lookup.html">Find Registration</a></li>
-            </ul>
-          </div>
-          <div class="col-lg-4 col-md-3 col-6">
-            <h6>${hasContact ? 'Support &amp; Portal' : 'Quick Help'}</h6>
-            <ul class="list-unstyled d-grid gap-2 mb-0">
-              ${SITE_INFO?.supportEmail ? `<li><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</li>` : ''}
-              ${SITE_INFO?.supportPhone ? `<li><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportPhone)}</li>` : ''}
-              <li><a href="${root}lookup.html"><i class="bi bi-file-earmark-pdf me-2 text-honey"></i>Re-download Slip</a></li>
-              <li><a href="${root}admin/login.html"><i class="bi bi-shield-lock me-2 text-honey"></i>Admin Portal</a></li>
-            </ul>
-          </div>
+          ${middleCol}
+          ${rightCol}
         </div>
         <hr>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
@@ -329,7 +363,27 @@ function showToast(msg, type = 'info') {
     el._t = setTimeout(() => el.classList.remove('show'), 4000);
 }
 
-/* ===== Edge Function caller ===== */
+/* ===== Edge Function & RPC callers ===== */
+function isRpcMissingError(err) {
+    if (!err) return false;
+    const code = String(err.code || '').toUpperCase();
+    const msg = String(err.message || '').toLowerCase();
+    return code === 'PGRST202' || code === '42883' || msg.includes('could not find the function');
+}
+
+async function verifyRegistrationLookup(regNumber, phone) {
+    if (!sb) throw new Error('Supabase is not configured yet.');
+    const { data, error } = await sb.rpc('verify_registration', {
+        p_reg_number: regNumber,
+        p_phone: phone,
+    });
+    if (!error && data?.registration) return data;
+    if (isRpcMissingError(error)) {
+        return callFunction('verify-reg', { reg_number: regNumber, phone });
+    }
+    throw new Error(error?.message || 'No registration found.');
+}
+
 async function callFunction(name, body, authToken = SUPABASE_ANON_KEY) {
     if (typeof isSupabaseConfigured === 'function' && !isSupabaseConfigured()) {
         throw new Error('Supabase is not configured yet. Update public/assets/js/config.js.');

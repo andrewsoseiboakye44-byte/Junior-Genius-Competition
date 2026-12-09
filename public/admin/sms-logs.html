@@ -162,6 +162,8 @@
         })();
 
         async function load() {
+            try { await sb.rpc('admin_sync_sms_logs'); } catch {}
+
             let q = sb.from('sms_logs').select('*').order('created_at', { ascending: false }).limit(250);
             const type = document.getElementById('fType').value;
             const s = sanitizeSearchTerm(document.getElementById('search').value);

@@ -30,7 +30,7 @@ renderSiteFooter();
     }
 
     try {
-        const { registration } = await callFunction('verify-reg', { reg_number, phone });
+        const { registration } = await verifyRegistrationLookup(reg_number, phone);
         document.getElementById('loading').classList.add('d-none');
         render(registration);
     } catch (err) {

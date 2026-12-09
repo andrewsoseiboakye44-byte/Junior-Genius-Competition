@@ -132,6 +132,8 @@
     <script src="assets/js/admin.js"></script>
     <script>
         let testModal;
+        let hadExistingKey = false;
+        let isActiveTouched = false;
 
         (async function () {
             const ctx = await requireAdmin(); if (!ctx) return;
@@ -141,6 +143,14 @@
             document.getElementById('saveBtn').addEventListener('click', save);
             document.getElementById('testBtn').addEventListener('click', () => testModal.show());
             document.getElementById('sendTestBtn').addEventListener('click', sendTest);
+            document.getElementById('isActive').addEventListener('change', () => {
+                isActiveTouched = true;
+            });
+            document.getElementById('apiKey').addEventListener('input', (e) => {
+                if (e.target.value.trim() && !hadExistingKey && !isActiveTouched) {
+                    document.getElementById('isActive').checked = true;
+                }
+            });
             document.getElementById('sender').addEventListener('input', (e) => {
                 document.getElementById('senderLen').textContent = e.target.value.length;
             });
@@ -156,9 +166,21 @@
         })();
 
         async function load() {
+            isActiveTouched = false;
             try {
-                const { settings } = await adminCall('admin-settings', { action: 'get' });
+                let settings = null;
+                const { data: rpcData, error: rpcErr } = await sb.rpc('admin_get_sms_settings');
+                if (!rpcErr && rpcData?.settings) {
+                    settings = rpcData.settings;
+                } else if (isRpcMissingError(rpcErr)) {
+                    const edgeRes = await adminCall('admin-settings', { action: 'get' });
+                    settings = edgeRes?.settings || null;
+                } else if (rpcErr) {
+                    throw new Error(rpcErr.message);
+                }
+
                 if (settings) {
+                    hadExistingKey = Boolean(settings.api_key_set);
                     document.getElementById('provider').value = settings.provider || 'mnotify';
                     document.getElementById('sender').value = settings.sender_id || '';
                     document.getElementById('senderLen').textContent = (settings.sender_id || '').length;
@@ -222,19 +244,37 @@
 
         async function save() {
             const btn = document.getElementById('saveBtn');
+            const provider = document.getElementById('provider').value;
+            const senderId = document.getElementById('sender').value.trim();
+            const isActive = document.getElementById('isActive').checked;
+            const key = document.getElementById('apiKey').value.trim();
+
+            if (isActive && (!senderId || (!key && !hadExistingKey))) {
+                showToast('Enter both Sender ID and API Key before activating SMS sending.', 'warning');
+                return;
+            }
+
             setBtnLoading(btn, true, 'Saving…');
             try {
-                const body = {
-                    action: 'update',
-                    provider: document.getElementById('provider').value,
-                    sender_id: document.getElementById('sender').value.trim(),
-                    is_active: document.getElementById('isActive').checked,
-                };
-                const key = document.getElementById('apiKey').value.trim();
-                if (key) body.api_key = key;
-                await adminCall('admin-settings', body);
+                const { error: rpcErr } = await sb.rpc('admin_update_sms_settings', {
+                    p_provider: provider,
+                    p_sender_id: senderId,
+                    p_api_key: key || null,
+                    p_is_active: isActive,
+                });
+
+                if (rpcErr) {
+                    if (isRpcMissingError(rpcErr)) {
+                        const body = { action: 'update', provider, sender_id: senderId, is_active: isActive };
+                        if (key) body.api_key = key;
+                        await adminCall('admin-settings', body);
+                    } else {
+                        throw new Error(rpcErr.message);
+                    }
+                }
+
                 document.getElementById('apiKey').value = '';
-                showToast('Saved', 'success');
+                showToast('SMS configuration saved', 'success');
                 await load();
             } catch (e) { showToast(e.message, 'danger'); }
             finally { setBtnLoading(btn, false); }
@@ -269,12 +309,46 @@
             const btn = document.getElementById('sendTestBtn');
             setBtnLoading(btn, true, 'Sending…');
             try {
-                const res = await adminCall('test-sms', { phone });
-                if (res.ok) {
+                let res = null;
+                const { data: rpcData, error: rpcErr } = await sb.rpc('admin_test_sms', { p_phone: phone });
+
+                if (!rpcErr && rpcData) {
+                    if (rpcData.no_http_extension) {
+                        try {
+                            res = await adminCall('test-sms', { phone });
+                        } catch {
+                            res = rpcData;
+                        }
+                    } else if (rpcData.mode === 'pg_net_async' && rpcData.log_id) {
+                        await new Promise(r => setTimeout(r, 1800));
+                        try { await sb.rpc('admin_sync_sms_logs'); } catch {}
+                        const { data: logRow } = await sb.from('sms_logs')
+                            .select('status, error_message, provider_response')
+                            .eq('id', rpcData.log_id)
+                            .maybeSingle();
+                        if (logRow?.status === 'failed') {
+                            res = { ok: false, error: logRow.error_message || 'Send failed — check SMS Logs' };
+                        } else if (logRow?.provider_response?.synced) {
+                            res = { ok: true };
+                        } else {
+                            showToast('Test SMS dispatched — check SMS Logs to confirm delivery.', 'success');
+                            testModal.hide();
+                            return;
+                        }
+                    } else {
+                        res = rpcData;
+                    }
+                } else if (isRpcMissingError(rpcErr)) {
+                    res = await adminCall('test-sms', { phone });
+                } else if (rpcErr) {
+                    throw new Error(rpcErr.message);
+                }
+
+                if (res?.ok) {
                     showToast('Test SMS sent', 'success');
                     testModal.hide();
                 } else {
-                    showToast(res.error || 'Send failed — check logs', 'danger');
+                    showToast(res?.error || 'Send failed — check SMS Logs', 'danger');
                 }
             } catch (e) { showToast(e.message, 'danger'); }
             finally { setBtnLoading(btn, false); }

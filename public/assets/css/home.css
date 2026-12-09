@@ -88,11 +88,30 @@
     font-size: 1.05rem;
 }
 
-.icon-purple { background: var(--sb-purple-soft); color: var(--sb-purple); }
-.icon-pink { background: var(--sb-pink-soft); color: var(--sb-pink); }
-.icon-honey { background: var(--sb-cream-deep); color: var(--sb-honey-dark); }
-.icon-emerald { background: #d1fae5; color: #059669; }
-.icon-sky { background: var(--sb-sky-soft); color: var(--sb-sky); }
+.icon-purple {
+    background: var(--sb-purple-soft);
+    color: var(--sb-purple);
+}
+
+.icon-pink {
+    background: var(--sb-pink-soft);
+    color: var(--sb-pink);
+}
+
+.icon-honey {
+    background: var(--sb-cream-deep);
+    color: var(--sb-honey-dark);
+}
+
+.icon-emerald {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.icon-sky {
+    background: var(--sb-sky-soft);
+    color: var(--sb-sky);
+}
 
 /* ===== Section eyebrow ===== */
 .section-eyebrow {
@@ -150,14 +169,40 @@
     border: 1px solid rgba(255, 255, 255, .08);
 }
 
-.home-flyer-thumb {
+.home-flyer-top {
+    display: block;
     width: 100%;
-    max-height: 150px;
+    padding: .85rem .85rem .55rem;
+    background: linear-gradient(180deg, #faf9fd 0%, #f3f0fa 100%);
+    border: none;
+    border-bottom: 1px solid var(--sb-gray-light);
+    text-align: center;
+    cursor: zoom-in;
+    transition: background .18s ease;
+}
+
+.home-flyer-top:hover {
+    background: linear-gradient(180deg, #f3f0fa 0%, #ebe5f7 100%);
+}
+
+.home-flyer-thumb {
+    display: block;
+    width: 100%;
+    max-height: 230px;
     object-fit: contain;
-    background: #faf9fd;
+    background: #ffffff;
     border: 1px solid var(--sb-gray-light);
     border-radius: 10px;
-    cursor: zoom-in;
+}
+
+.home-flyer-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .45rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--sb-purple);
 }
 
 /* ===== FAQ accordion ===== */

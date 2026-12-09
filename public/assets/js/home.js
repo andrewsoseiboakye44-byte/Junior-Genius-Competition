@@ -15,10 +15,11 @@ function disableCta(label) {
     cta.textContent = label;
 }
 
-function renderCardShell(title, innerHtml) {
+function renderCardShell(title, innerHtml, topHtml = '') {
     return `
     <div class="hero-info-card">
       <div class="hero-info-strip"></div>
+      ${topHtml}
       <div class="p-4">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
           <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.08em;">${escapeHtml(title)}</h6>
@@ -91,13 +92,14 @@ function renderCardShell(title, innerHtml) {
     }
 
     const hasFlyer = /^https?:\/\//i.test(comp.flyer_url || '');
+    const flyerTopHtml = hasFlyer ? `
+      <button type="button" class="home-flyer-top" id="homeFlyerThumb" aria-label="View full competition flyer">
+        <img src="${escapeHtml(comp.flyer_url)}" alt="${escapeHtml(comp.name)} flyer"
+          class="home-flyer-thumb" onerror="this.closest('.home-flyer-top')?.remove()">
+        <span class="home-flyer-hint"><i class="bi bi-arrows-fullscreen"></i> Tap to view full flyer</span>
+      </button>` : '';
 
-    document.getElementById('infoCard').innerHTML = renderCardShell('Event Details', `
-      ${hasFlyer ? `
-        <div class="mb-3">
-          <img src="${escapeHtml(comp.flyer_url)}" alt="${escapeHtml(comp.name)} flyer"
-            class="home-flyer-thumb" id="homeFlyerThumb" onerror="this.parentElement.remove()">
-        </div>` : ''}
+    document.getElementById('infoCard').innerHTML = renderCardShell('Competition Information', `
       <div class="mb-3 d-flex align-items-start gap-3">
         <span class="info-item-icon icon-purple"><i class="bi bi-calendar-event"></i></span>
         <div><small class="text-muted-sb d-block">Event Date</small><strong>${escapeHtml(formatDate(comp.event_date))}</strong></div>
@@ -125,7 +127,7 @@ function renderCardShell(title, innerHtml) {
           <strong>${escapeHtml(formatDateTime(win.state === 'scheduled' ? comp.registration_opens_at : comp.registration_closes_at))}</strong>
         </div>
       </div>
-    `);
+    `, flyerTopHtml);
 
     const thumb = document.getElementById('homeFlyerThumb');
     if (thumb && window.bootstrap?.Modal) {

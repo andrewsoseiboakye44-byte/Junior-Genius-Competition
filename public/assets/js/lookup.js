@@ -45,7 +45,7 @@ document.getElementById('lookupForm').addEventListener('submit', async (e) => {
     setBtnLoading(btn, true, 'Searching…');
 
     try {
-        const { registration } = await callFunction('verify-reg', { reg_number, phone });
+        const { registration } = await verifyRegistrationLookup(reg_number, phone);
         document.getElementById('formCard').classList.add('d-none');
         renderResult(registration);
     } catch (e2) {

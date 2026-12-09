@@ -484,16 +484,36 @@
 
             setBtnLoading(btn, true, 'Saving…');
             try {
-                if (currentTargets.length === 1) {
-                    await adminCall('review-registration', {
-                        registration_id: currentTargets[0], action: currentAction, send_sms, include_reason, reason,
-                    });
-                } else {
-                    await adminCall('bulk-review', {
-                        registration_ids: currentTargets, action: currentAction, send_sms, include_reason, reason,
-                    });
+                let res = null;
+                const { data: rpcData, error: rpcErr } = await sb.rpc('admin_review_registrations', {
+                    p_registration_ids: currentTargets,
+                    p_action: currentAction,
+                    p_send_sms: send_sms,
+                    p_include_reason: include_reason,
+                    p_reason: reason,
+                });
+
+                if (!rpcErr && rpcData) {
+                    res = rpcData;
+                } else if (isRpcMissingError(rpcErr)) {
+                    if (currentTargets.length === 1) {
+                        res = await adminCall('review-registration', {
+                            registration_id: currentTargets[0], action: currentAction, send_sms, include_reason, reason,
+                        });
+                    } else {
+                        res = await adminCall('bulk-review', {
+                            registration_ids: currentTargets, action: currentAction, send_sms, include_reason, reason,
+                        });
+                    }
+                } else if (rpcErr) {
+                    throw new Error(rpcErr.message);
                 }
-                showToast('Reviewed successfully', 'success');
+
+                if (send_sms && res?.failed > 0) {
+                    showToast(`Reviewed, but SMS failed: ${res.sms_error || 'check SMS Logs'}`, 'warning');
+                } else {
+                    showToast('Reviewed successfully', 'success');
+                }
                 reviewModal.hide();
                 await Promise.all([load(), refreshPendingBadge()]);
             } catch (err) {
