@@ -59,7 +59,7 @@ junior-genius-competition/
 ## Setup
 
 ### 1. Database Migration
-Run the SQL migrations in order in your Supabase SQL Editor (or via `supabase db push`):
+Run `supabase/UPGRADE_DATABASE.sql` once in **Supabase Dashboard → SQL Editor** (safe on both fresh and existing databases — creates all tables including `competition_stages`, policies, SMS extensions/RPCs, and reloads the schema cache), **or** run the numbered migrations in order via `supabase db push`:
 1. `supabase/migrations/001_initial.sql` (base schema, RLS policies, grade/template seeds, flyer storage)
 2. `supabase/migrations/002_eligibility_and_sms_fix.sql` (manual eligibility columns & database-native mNotify SMS RPCs)
 3. `supabase/migrations/003_stages_eligibility_and_grades.sql` (strict unguessable Registration IDs, separated Grade/Age eligibility modes, multi-stage competitions, qualification advancement, and per-grade stats)

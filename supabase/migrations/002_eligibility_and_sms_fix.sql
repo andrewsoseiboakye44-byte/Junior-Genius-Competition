@@ -1078,3 +1078,5 @@ GRANT EXECUTE ON FUNCTION public.submit_registration(UUID, TEXT, DATE, TEXT, UUI
 
 REVOKE ALL ON FUNCTION public.verify_registration(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.verify_registration(TEXT, TEXT) TO anon, authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';

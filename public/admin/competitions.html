@@ -559,7 +559,9 @@
             if (compIds.length) {
                 const { data: stageRows, error: stErr } = await sb.from('competition_stages')
                     .select('*').in('competition_id', compIds).order('stage_number');
-                if (!stErr && stageRows) {
+                if (stErr && isSchemaMissingError(stErr)) {
+                    showSchemaUpgradeNotice(stErr.message);
+                } else if (!stErr && stageRows) {
                     competitions.forEach(c => {
                         c.stages = stageRows.filter(s => String(s.competition_id) === String(c.id));
                     });

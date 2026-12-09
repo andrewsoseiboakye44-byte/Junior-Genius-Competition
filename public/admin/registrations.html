@@ -283,7 +283,7 @@
             }
 
             const [{ data: comps, error: compErr }, { data: grades }] = await Promise.all([
-                sb.from('competitions').select('id,name,has_stages').order('created_at', { ascending: false }),
+                sb.from('competitions').select('*').order('created_at', { ascending: false }),
                 sb.from('grade_levels').select('id,label,sort_order').order('sort_order'),
             ]);
             if (compErr) showToast(compErr.message, 'danger');
@@ -291,11 +291,15 @@
 
             const compIds = competitions.map(c => c.id);
             if (compIds.length) {
-                const { data: stageRows } = await sb.from('competition_stages')
+                const { data: stageRows, error: stErr } = await sb.from('competition_stages')
                     .select('*').in('competition_id', compIds).order('stage_number');
-                competitions.forEach(c => {
-                    c.stages = (stageRows || []).filter(s => String(s.competition_id) === String(c.id));
-                });
+                if (stErr && isSchemaMissingError(stErr)) {
+                    showSchemaUpgradeNotice(stErr.message);
+                } else {
+                    competitions.forEach(c => {
+                        c.stages = (stageRows || []).filter(s => String(s.competition_id) === String(c.id));
+                    });
+                }
             }
 
             competitions.forEach(c => document.getElementById('filterComp').insertAdjacentHTML('beforeend',
@@ -430,16 +434,21 @@
         async function refreshStatusCounts() {
             const comp = document.getElementById('filterComp').value;
             const stageVal = document.getElementById('filterStage').value;
-            const build = (st) => {
+            const build = (st, useStage = true) => {
                 let q = sb.from('registrations').select('*', { count: 'exact', head: true });
                 if (comp) q = q.eq('competition_id', comp);
-                if (stageVal) q = q.eq('stage_number', Number(stageVal));
+                if (useStage && stageVal) q = q.eq('stage_number', Number(stageVal));
                 if (st) q = q.eq('status', st);
                 return q;
             };
-            const [a, p, ap, r] = await Promise.all([
+            let [a, p, ap, r] = await Promise.all([
                 build(''), build('pending_review'), build('approved'), build('rejected'),
             ]);
+            if (a.error && isSchemaMissingError(a.error)) {
+                [a, p, ap, r] = await Promise.all([
+                    build('', false), build('pending_review', false), build('approved', false), build('rejected', false),
+                ]);
+            }
             document.getElementById('cntAll').textContent = a.count ?? 0;
             document.getElementById('cntPending').textContent = p.count ?? 0;
             document.getElementById('cntApproved').textContent = ap.count ?? 0;
@@ -492,7 +501,7 @@
             card.classList.remove('d-none');
         }
 
-        async function load() {
+        function buildRegistrationsQuery(legacyFallback = false) {
             const comp = document.getElementById('filterComp').value;
             const stageVal = document.getElementById('filterStage').value;
             const gradeVal = document.getElementById('filterGrade').value;
@@ -500,28 +509,35 @@
             const sortBy = document.getElementById('sortBy').value;
             const search = sanitizeSearchTerm(document.getElementById('search').value);
 
-            let q = sb.from('registrations').select(`
-        id,reg_number,contestant_name,dob,gender,school_name,grade_id,grade_label,
-        guardian_name,guardian_phone,guardian_email,address,
-        status,review_notes,reviewed_at,stage_id,stage_number,qualification_status,created_at,
-        grade:grade_id(label,sort_order),
-        stage:stage_id(name,fee_amount,stage_number),
-        competition:competition_id(id,name,has_stages,event_date,venue,fee_amount,fee_note)
-      `, { count: 'exact' }).limit(500);
+            const cols = legacyFallback
+                ? `id,reg_number,contestant_name,dob,gender,school_name,
+                   guardian_name,guardian_phone,guardian_email,address,
+                   status,review_notes,reviewed_at,created_at,
+                   grade:grade_id(label,sort_order),
+                   competition:competition_id(id,name,event_date,venue,fee_amount,fee_note)`
+                : `id,reg_number,contestant_name,dob,gender,school_name,grade_id,grade_label,
+                   guardian_name,guardian_phone,guardian_email,address,
+                   status,review_notes,reviewed_at,stage_id,stage_number,qualification_status,created_at,
+                   grade:grade_id(label,sort_order),
+                   competition:competition_id(*)`;
+
+            let q = sb.from('registrations').select(cols, { count: 'exact' }).limit(500);
 
             if (sortBy === 'reg_asc') q = q.order('reg_number', { ascending: true });
-            else if (sortBy === 'grade_asc') q = q.order('grade_label', { ascending: true, nullsFirst: false }).order('reg_number', { ascending: true });
+            else if (!legacyFallback && sortBy === 'grade_asc') q = q.order('grade_label', { ascending: true, nullsFirst: false }).order('reg_number', { ascending: true });
             else q = q.order('created_at', { ascending: false });
 
             if (comp) q = q.eq('competition_id', comp);
-            if (stageVal) q = q.eq('stage_number', Number(stageVal));
-            if (qualVal) q = q.eq('qualification_status', qualVal);
+            if (!legacyFallback && stageVal) q = q.eq('stage_number', Number(stageVal));
+            if (!legacyFallback && qualVal) q = q.eq('qualification_status', qualVal);
             if (currentStatus) q = q.eq('status', currentStatus);
 
-            if (gradeVal === '__UNSPECIFIED__') {
-                q = q.is('grade_label', null).is('grade_id', null);
-            } else if (gradeVal) {
-                q = q.ilike('grade_label', gradeVal);
+            if (!legacyFallback) {
+                if (gradeVal === '__UNSPECIFIED__') {
+                    q = q.is('grade_label', null).is('grade_id', null);
+                } else if (gradeVal) {
+                    q = q.ilike('grade_label', gradeVal);
+                }
             }
 
             if (search) {
@@ -536,10 +552,33 @@
                 });
                 q = q.or(filters.join(','));
             }
+            return q;
+        }
 
-            const [{ data, count, error }] = await Promise.all([q, refreshStatusCounts(), refreshGradeSummary()]);
+        function attachResolvedStages(list) {
+            list.forEach(r => {
+                const comp = competitions.find(c => String(c.id) === String(r.competition?.id));
+                const stages = comp?.stages || [];
+                r.stage = stages.find(s => (r.stage_id && String(s.id) === String(r.stage_id))
+                    || Number(s.stage_number) === Number(r.stage_number || 1)) || null;
+            });
+            return list;
+        }
+
+        async function load() {
+            let [mainRes] = await Promise.all([buildRegistrationsQuery(false), refreshStatusCounts(), refreshGradeSummary()]);
+            let { data, count, error } = mainRes;
+
+            if (error && isSchemaMissingError(error)) {
+                showSchemaUpgradeNotice(error.message);
+                const fbRes = await buildRegistrationsQuery(true);
+                data = fbRes.data;
+                count = fbRes.count;
+                error = fbRes.error;
+            }
+
             if (error) { showToast(error.message, 'danger'); return; }
-            rows = data || [];
+            rows = attachResolvedStages(data || []);
             selected.clear();
             const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
             if (currentPage > totalPages) currentPage = totalPages;

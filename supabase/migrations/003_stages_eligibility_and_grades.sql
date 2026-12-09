@@ -1241,3 +1241,5 @@ GRANT EXECUTE ON FUNCTION public.admin_finalize_stage_elimination(UUID, INTEGER)
 
 REVOKE ALL ON FUNCTION public.admin_competition_grade_stats(UUID, INTEGER) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_competition_grade_stats(UUID, INTEGER) TO authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';

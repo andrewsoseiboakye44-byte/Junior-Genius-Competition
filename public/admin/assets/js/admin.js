@@ -217,3 +217,30 @@ function phoneSearchVariants(clean) {
     }
     return variants;
 }
+
+function isSchemaMissingError(err) {
+    if (!err) return false;
+    const code = String(err.code || '').toUpperCase();
+    const msg = String(err.message || '').toLowerCase();
+    return ['42703', '42P01', '42883', 'PGRST200', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code)
+        || msg.includes('does not exist')
+        || msg.includes('schema cache');
+}
+
+function showSchemaUpgradeNotice(detail = '') {
+    const host = document.querySelector('.admin-content');
+    if (!host || document.getElementById('schemaUpgradeAlert')) return;
+    const div = document.createElement('div');
+    div.id = 'schemaUpgradeAlert';
+    div.className = 'sb-alert sb-alert-warning mb-3';
+    div.innerHTML = `
+      <div class="fw-bold mb-1"><i class="bi bi-database-exclamation me-1"></i>Database Upgrade Required</div>
+      <div class="small">
+        Some database tables or columns (such as stages, grade links, or SMS RPCs) are not created in Supabase yet.
+        Open <strong>Supabase Dashboard → SQL Editor</strong> and run <code>supabase/UPGRADE_DATABASE.sql</code> (or migrations <code>002</code> &amp; <code>003</code>) once, then refresh.
+        ${detail ? `<div class="mt-1 text-muted-sb"><code>${escapeHtml(detail)}</code></div>` : ''}
+      </div>`;
+    const header = host.querySelector('.admin-page-header, .admin-hero-banner');
+    if (header) header.insertAdjacentElement('afterend', div);
+    else host.prepend(div);
+}

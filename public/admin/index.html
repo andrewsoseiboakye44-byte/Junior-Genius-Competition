@@ -130,7 +130,7 @@
             document.getElementById('todayLabel').innerHTML =
                 `<i class="bi bi-calendar3"></i> ${escapeHtml(formatDate(new Date()))}`;
 
-            const [
+            let [
                 { count: total, error: e1 },
                 { count: pending, error: e2 },
                 { count: approved, error: e3 },
@@ -151,6 +151,15 @@
                     .select('type,phone,status,created_at')
                     .order('created_at', { ascending: false }).limit(4),
             ]);
+
+            if (recentErr && isSchemaMissingError(recentErr)) {
+                showSchemaUpgradeNotice(recentErr.message);
+                const fb = await sb.from('registrations')
+                    .select('reg_number,contestant_name,status,created_at,grade:grade_id(label)')
+                    .order('created_at', { ascending: false }).limit(8);
+                recent = fb.data;
+                recentErr = fb.error;
+            }
 
             if (e1 || e2 || e3 || e4) showToast((e1 || e2 || e3 || e4).message, 'danger');
             if (recentErr) showToast(recentErr.message, 'danger');
