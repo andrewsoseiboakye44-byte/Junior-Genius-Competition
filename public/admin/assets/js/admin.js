@@ -5,6 +5,17 @@
    ============================================================ */
 
 async function requireAdmin() {
+    // Prevent clickjacking by blocking embedded admin frames
+    try {
+        if (window.top !== window.self) {
+            window.top.location = window.self.location;
+            return null;
+        }
+    } catch {
+        document.body.innerHTML = '';
+        return null;
+    }
+
     if (!sb) {
         location.href = 'login.html';
         return null;
@@ -16,9 +27,17 @@ async function requireAdmin() {
         return null;
     }
 
+    // Validate JWT live against Supabase Auth server (prevents forged/revoked localStorage sessions)
+    const { data: { user }, error: userErr } = await sb.auth.getUser();
+    if (userErr || !user || user.id !== session.user.id) {
+        await sb.auth.signOut().catch(() => {});
+        location.href = 'login.html';
+        return null;
+    }
+
     const { data: admin, error: adminErr } = await sb.from('admins')
         .select('id,email,full_name')
-        .eq('id', session.user.id)
+        .eq('id', user.id)
         .maybeSingle();
 
     if (adminErr || !admin) {
@@ -26,6 +45,12 @@ async function requireAdmin() {
         location.href = 'login.html';
         return null;
     }
+
+    sb.auth.onAuthStateChange((event, nextSession) => {
+        if (event === 'SIGNED_OUT' || !nextSession) {
+            location.href = 'login.html';
+        }
+    });
 
     document.body.classList.remove('auth-checking');
     return { session, admin };

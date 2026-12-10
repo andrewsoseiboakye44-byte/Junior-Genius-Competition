@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
     <title>Admin Login — Junior Genius Competition</title>
     <link rel="icon" type="image/png" href="../assets/img/logo.png">
 
@@ -92,6 +93,15 @@
     <script src="../assets/js/utils.js"></script>
     <script>
         renderSiteFooter({ root: '../', adminMode: true });
+        try {
+            if (window.top !== window.self) window.top.location = window.self.location;
+        } catch {
+            document.body.innerHTML = '';
+        }
+
+        let failedAttempts = 0;
+        let lockUntil = 0;
+
         (async function checkExistingSession() {
             const err = document.getElementById('err');
             if (!sb) {
@@ -102,8 +112,13 @@
             }
             const { data: { session } } = await sb.auth.getSession();
             if (!session) return;
+            const { data: { user }, error: uErr } = await sb.auth.getUser();
+            if (uErr || !user) {
+                await sb.auth.signOut().catch(() => {});
+                return;
+            }
             const { data: admin } = await sb.from('admins')
-                .select('id').eq('id', session.user.id).maybeSingle();
+                .select('id').eq('id', user.id).maybeSingle();
             if (admin) {
                 location.href = 'index.html';
             } else {
@@ -125,6 +140,14 @@
             const err = document.getElementById('err');
             err.classList.add('d-none');
 
+            const now = Date.now();
+            if (now < lockUntil) {
+                const secs = Math.ceil((lockUntil - now) / 1000);
+                err.textContent = `Too many failed login attempts. Please wait ${secs}s before trying again.`;
+                err.classList.remove('d-none');
+                return;
+            }
+
             if (!sb) {
                 err.textContent = 'Supabase is not configured yet. Update public/assets/js/config.js.';
                 err.classList.remove('d-none');
@@ -140,6 +163,11 @@
                 });
 
                 if (error) {
+                    failedAttempts++;
+                    if (failedAttempts >= 5) {
+                        lockUntil = Date.now() + 30000;
+                        failedAttempts = 0;
+                    }
                     err.textContent = error.message;
                     err.classList.remove('d-none');
                     return;
@@ -163,6 +191,7 @@
                     return;
                 }
 
+                failedAttempts = 0;
                 location.href = 'index.html';
             } catch (ex) {
                 err.textContent = ex.message || 'Unable to sign in.';
