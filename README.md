@@ -12,6 +12,8 @@ junior-genius-competition/
 │   ├── register.html               # 2-step eligibility check & contestant registration
 │   ├── success.html                # Registration summary & PDF slip download
 │   ├── lookup.html                 # Public registration status & slip lookup
+│   ├── robots.txt                  # Crawler rules (admin blocked, sitemap referenced)
+│   ├── sitemap.xml                 # Public URL list for search engines
 │   ├── assets/
 │   │   ├── css/
 │   │   │   ├── theme.css           # Shared design tokens, cards, buttons, tables, alerts
@@ -40,6 +42,8 @@ junior-genius-competition/
 │           │   └── login.css
 │           └── js/
 │               └── admin.js
+├── scripts/
+│   └── generate-sitemap.mjs        # Build-time sitemap generator (Vercel build)
 └── supabase/
     ├── migrations/
     │   └── 001_initial.sql         # Tables, sequences, triggers, RLS policies, seeds
@@ -89,3 +93,13 @@ Edit `public/assets/js/config.js` and set `SUPABASE_URL` and `SUPABASE_ANON_KEY`
 1. Sign in at `public/admin/login.html`.
 2. Open **Settings** to configure your mNotify Sender ID, API key, and SMS templates, then test delivery with **Send Test SMS**.
 3. Open **Competitions** to create and activate your first competition.
+
+## SEO & Sitemap
+
+`public/sitemap.xml` lists the public pages and `public/robots.txt` references it while blocking `/admin/`.
+
+On Vercel the sitemap is regenerated during the build (`node scripts/generate-sitemap.mjs`): it reads `config.js`, queries the active competition, and stamps the homepage `lastmod` from `updated_at`/`created_at` (never a future date). The committed `sitemap.xml` is the fallback used for local/XAMPP previews, and it is rewritten automatically.
+
+To point a preview or custom domain at the correct URLs, set the `SITE_URL` environment variable in Vercel, e.g. `https://juniorgeniuscompetition.com`.
+
+After deploying, submit `https://juniorgeniuscompetition.com/sitemap.xml` in Google Search Console (and Bing Webmaster Tools).
