@@ -8,8 +8,9 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const SITE_INFO = {
     brandName: 'Junior Genius Competition',
     tagline: 'Celebrating young spellers, building confidence — one word at a time.',
-    supportEmail: '',
-    supportPhone: '',
+    supportEmail: 'juniorgeniuscompetition@gmail.com',
+    supportPhone: '+233 54 727 7233 / +233 55 677 5815',
+    supportPhones: ['+233 54 727 7233', '+233 55 677 5815'],
 };
 
 function isSupabaseConfigured() {

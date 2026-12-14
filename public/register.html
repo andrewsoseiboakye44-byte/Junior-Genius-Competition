@@ -33,8 +33,18 @@
 
         <!-- Closed / not open yet -->
         <div id="closedMsg" class="sb-alert sb-alert-danger d-none mx-auto" style="max-width:680px;">
-            <i class="bi bi-x-circle me-2"></i>
-            <strong>Registration is not open.</strong> Check back later.
+            <div id="closedMsgText">
+                <i class="bi bi-x-circle me-2"></i>
+                <strong>Registration is not open.</strong> Check back later.
+            </div>
+            <div class="small mt-2">
+                Need assistance? Call
+                <a class="alert-link" href="tel:+233547277233">+233 54 727 7233</a> /
+                <a class="alert-link" href="tel:+233556775815">+233 55 677 5815</a>
+                or email
+                <a class="alert-link"
+                    href="mailto:juniorgeniuscompetition@gmail.com">juniorgeniuscompetition@gmail.com</a>.
+            </div>
         </div>
 
         <!-- Main content -->
@@ -54,6 +64,32 @@
                 </div>
                 <div class="comp-meta-pills" id="compMeta"></div>
             </div>
+
+            <!-- Registration support contacts -->
+            <aside class="register-support" aria-label="Registration support">
+                <span class="register-support-icon" aria-hidden="true">
+                    <i class="bi bi-headset"></i>
+                </span>
+                <div class="register-support-body">
+                    <p class="register-support-title">Need help with your registration?</p>
+                    <p class="register-support-text">
+                        For more information or technical support with the registration process, contact us:
+                    </p>
+                    <div class="register-support-links">
+                        <a class="support-link" href="tel:+233547277233">
+                            <i class="bi bi-telephone-fill"></i> +233 54 727 7233
+                        </a>
+                        <a class="support-link" href="tel:+233556775815">
+                            <i class="bi bi-telephone-fill"></i> +233 55 677 5815
+                        </a>
+                        <a class="support-link support-link-email"
+                            href="mailto:juniorgeniuscompetition@gmail.com">
+                            <i class="bi bi-envelope-fill"></i>
+                            <span>juniorgeniuscompetition@gmail.com</span>
+                        </a>
+                    </div>
+                </div>
+            </aside>
 
             <!-- Competition Stages & Rules Disclosure -->
             <div id="stagesOverviewBox" class="sb-card mb-4 d-none"></div>

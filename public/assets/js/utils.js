@@ -357,6 +357,10 @@ function renderSiteFooter(opts = {}) {
     const target = opts.target || document.getElementById('siteFooter') || document.body;
     const brandName = SITE_INFO?.brandName || 'Junior Genius Competition';
     const tagline = SITE_INFO?.tagline || 'Celebrating young spellers, building confidence — one word at a time.';
+    const supportPhones = Array.isArray(SITE_INFO?.supportPhones) && SITE_INFO.supportPhones.length
+        ? SITE_INFO.supportPhones
+        : (SITE_INFO?.supportPhone ? [SITE_INFO.supportPhone] : []);
+    const telHref = phone => String(phone || '').replace(/[^\d+]/g, '');
 
     const footerHtml = `
     <footer class="sb-footer${adminMode ? ' sb-footer-admin' : ''}">
@@ -376,8 +380,8 @@ function renderSiteFooter(opts = {}) {
             <p class="mb-0 small text-white-50">${escapeHtml(tagline)}</p>
           </div>
           <div class="col-lg-5 col-md-5 text-md-end small text-white-50">
-            ${SITE_INFO?.supportEmail ? `<div><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</div>` : ''}
-            ${SITE_INFO?.supportPhone ? `<div><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportPhone)}</div>` : ''}
+            ${SITE_INFO?.supportEmail ? `<div><a href="mailto:${escapeHtml(SITE_INFO.supportEmail)}"><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</a></div>` : ''}
+            ${supportPhones.map(phone => `<div><a href="tel:${escapeHtml(telHref(phone))}"><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(phone)}</a></div>`).join('')}
             <div><i class="bi bi-patch-check-fill me-2 text-honey"></i>Verified Slip &amp; SMS Notifications</div>
           </div>
         </div>

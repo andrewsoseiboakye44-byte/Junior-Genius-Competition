@@ -19,13 +19,14 @@ let verifiedPassState = null;
 (async function init() {
     const loadingEl = document.getElementById('loading');
     const closedEl = document.getElementById('closedMsg');
+    const closedTextEl = document.getElementById('closedMsgText');
     const params = new URLSearchParams(location.search);
     const passParam = String(params.get('pass') || '').trim().toUpperCase();
     const stageParam = Number(params.get('stage') || 0);
 
     if (!sb) {
         loadingEl.classList.add('d-none');
-        closedEl.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i><strong>Setup required.</strong> Please configure Supabase in <code>assets/js/config.js</code>.';
+        closedTextEl.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i><strong>Setup required.</strong> Please configure Supabase in <code>assets/js/config.js</code>.';
         closedEl.classList.remove('d-none');
         return;
     }
@@ -34,7 +35,7 @@ let verifiedPassState = null;
 
     if (compErr) {
         loadingEl.classList.add('d-none');
-        closedEl.innerHTML = `<i class="bi bi-exclamation-circle me-2"></i><strong>Unable to load competition.</strong> ${escapeHtml(compErr.message)}`;
+        closedTextEl.innerHTML = `<i class="bi bi-exclamation-circle me-2"></i><strong>Unable to load competition.</strong> ${escapeHtml(compErr.message)}`;
         closedEl.classList.remove('d-none');
         return;
     }
@@ -67,7 +68,7 @@ let verifiedPassState = null;
         loadingEl.classList.add('d-none');
         const opensAt = stage1?.registration_opens_at || comp.registration_opens_at;
         const closesAt = stage1?.registration_closes_at || comp.registration_closes_at;
-        closedEl.innerHTML = stage1Win.state === 'scheduled'
+        closedTextEl.innerHTML = stage1Win.state === 'scheduled'
             ? `<i class="bi bi-clock me-2"></i><strong>Registration hasn't opened yet.</strong> Opens on ${escapeHtml(formatDateTime(opensAt))}.`
             : `<i class="bi bi-x-circle me-2"></i><strong>Registration has closed.</strong> Deadline was ${escapeHtml(formatDateTime(closesAt))}.`;
         closedEl.classList.remove('d-none');
