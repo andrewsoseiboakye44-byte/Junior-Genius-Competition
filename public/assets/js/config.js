@@ -11,6 +11,9 @@ const SITE_INFO = {
     supportEmail: 'juniorgeniuscompetition@gmail.com',
     supportPhone: '+233 54 727 7233 / +233 55 677 5815',
     supportPhones: ['+233 54 727 7233', '+233 55 677 5815'],
+    momoNumber: '0591380741',
+    momoAccountName: 'E. DARKO 77 ENTERPRISE',
+    paymentWhatsApp: '+233 54 727 7233',
 };
 
 function isSupabaseConfigured() {

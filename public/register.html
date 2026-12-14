@@ -91,6 +91,44 @@
                 </div>
             </aside>
 
+            <!-- Mobile Money payment -->
+            <aside class="register-payment" aria-label="Mobile Money payment instructions">
+                <span class="register-payment-icon" aria-hidden="true">
+                    <i class="bi bi-phone"></i>
+                </span>
+                <div class="register-payment-body">
+                    <p class="register-payment-title">Pay via Mobile Money</p>
+                    <p class="register-payment-text">
+                        After submitting your registration, pay the stage fee using your
+                        <strong>Registration ID</strong> as the reference. Then send your payment
+                        screenshot to us on WhatsApp so we can confirm it before approval.
+                    </p>
+                    <div class="momo-inline">
+                        <div class="momo-inline-item">
+                            <span class="momo-inline-label">MoMo Number</span>
+                            <span class="momo-inline-value">
+                                <span id="momoNumberText">0591380741</span>
+                                <button type="button" class="momo-copy-btn" id="copyMomoBtn"
+                                    aria-label="Copy Mobile Money number">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="momo-inline-item">
+                            <span class="momo-inline-label">Account Name</span>
+                            <span class="momo-inline-value" id="momoAccountNameText">E. DARKO 77 ENTERPRISE</span>
+                        </div>
+                    </div>
+                    <div class="register-payment-actions">
+                        <a class="btn btn-whatsapp btn-sm" id="momoWhatsAppLink"
+                            href="https://wa.me/233547277233" target="_blank" rel="noopener">
+                            <i class="bi bi-whatsapp"></i> Send screenshot on WhatsApp
+                        </a>
+                        <span class="register-payment-wa" id="momoWhatsAppNumber">+233 54 727 7233</span>
+                    </div>
+                </div>
+            </aside>
+
             <!-- Competition Stages & Rules Disclosure -->
             <div id="stagesOverviewBox" class="sb-card mb-4 d-none"></div>
 

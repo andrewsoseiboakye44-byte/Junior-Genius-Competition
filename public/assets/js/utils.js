@@ -68,6 +68,13 @@ function formatPhoneDisplay(p) {
     return String(p);
 }
 
+// Builds a WhatsApp click-to-chat link from a local or international number
+function whatsappHref(phone, message = '') {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const query = message ? `?text=${encodeURIComponent(message)}` : '';
+    return `https://wa.me/${digits}${query}`;
+}
+
 /* ===== Email validation ===== */
 function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());

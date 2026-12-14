@@ -309,6 +309,22 @@ a:hover {
     color: var(--sb-white);
 }
 
+.btn-whatsapp {
+    background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+    color: var(--sb-white);
+    border: 1px solid #128c7e;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(18, 140, 126, .24);
+}
+
+.btn-whatsapp:hover,
+.btn-whatsapp:focus-visible {
+    background: linear-gradient(135deg, #1ebe5a 0%, #0f766e 100%);
+    border-color: #0f766e;
+    color: var(--sb-white);
+    transform: translateY(-1px);
+}
+
 .btn-ghost {
     background: transparent;
     color: var(--sb-gray);

@@ -24,6 +24,8 @@ let verifiedPassState = null;
     const passParam = String(params.get('pass') || '').trim().toUpperCase();
     const stageParam = Number(params.get('stage') || 0);
 
+    setupPaymentInfo();
+
     if (!sb) {
         loadingEl.classList.add('d-none');
         closedTextEl.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i><strong>Setup required.</strong> Please configure Supabase in <code>assets/js/config.js</code>.';
@@ -725,4 +727,28 @@ async function submitForm(e) {
         errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         setBtnLoading(btn, false);
     }
+}
+
+/* ===== Mobile Money payment info ===== */
+function setupPaymentInfo() {
+    const number = SITE_INFO?.momoNumber || '0591380741';
+    const accountName = SITE_INFO?.momoAccountName || 'E. DARKO 77 ENTERPRISE';
+    const whatsapp = SITE_INFO?.paymentWhatsApp || '+233 54 727 7233';
+
+    const numberEl = document.getElementById('momoNumberText');
+    const accountEl = document.getElementById('momoAccountNameText');
+    const waNumberEl = document.getElementById('momoWhatsAppNumber');
+    const waLink = document.getElementById('momoWhatsAppLink');
+    const copyBtn = document.getElementById('copyMomoBtn');
+
+    if (numberEl) numberEl.textContent = number;
+    if (accountEl) accountEl.textContent = accountName;
+    if (waNumberEl) waNumberEl.textContent = whatsapp;
+    if (waLink) {
+        waLink.href = whatsappHref(
+            whatsapp,
+            'Hello Junior Genius, I have made payment for my registration and I am sending my payment screenshot for confirmation.',
+        );
+    }
+    copyBtn?.addEventListener('click', () => copyText(number, 'MoMo number copied'));
 }

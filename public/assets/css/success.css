@@ -62,6 +62,210 @@
     font-size: .95rem;
 }
 
+/* ===== Mobile Money payment card ===== */
+.payment-card {
+    margin-bottom: 1.5rem;
+    background: var(--sb-white);
+    border: 1px solid #d1fae5;
+    border-radius: var(--sb-radius-sm);
+    overflow: hidden;
+}
+
+.payment-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: .85rem;
+    padding: 1.1rem 1.2rem;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(16, 185, 129, .16), transparent 46%),
+        linear-gradient(135deg, #ecfdf5 0%, var(--sb-white) 62%);
+    border-bottom: 1px solid #d1fae5;
+}
+
+.payment-card-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--sb-white);
+    border: 1px solid #a7f3d0;
+    color: #047857;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(30, 16, 60, .05);
+}
+
+.payment-card-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.payment-card-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--sb-ink);
+    margin: 0 0 .15rem;
+}
+
+.payment-card-sub {
+    font-size: .82rem;
+    line-height: 1.45;
+    color: var(--sb-gray);
+    margin: 0;
+}
+
+.payment-card-amount {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.payment-card-amount span {
+    display: block;
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sb-gray);
+}
+
+.payment-card-amount strong {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #047857;
+}
+
+.payment-card-amount small {
+    display: block;
+    font-size: .72rem;
+    color: var(--sb-gray);
+}
+
+.payment-card-body {
+    padding: 1.15rem 1.2rem;
+}
+
+.payment-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .65rem;
+    margin-bottom: 1rem;
+}
+
+.payment-detail {
+    min-width: 0;
+    background: #f8fafc;
+    border: 1px solid var(--sb-gray-light);
+    border-radius: 10px;
+    padding: .6rem .7rem;
+}
+
+.payment-label {
+    display: block;
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sb-gray);
+    margin-bottom: .2rem;
+}
+
+.payment-value {
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--sb-ink);
+    overflow-wrap: anywhere;
+}
+
+.payment-value-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .96rem;
+    letter-spacing: .02em;
+}
+
+.payment-value-ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sb-purple);
+}
+
+.payment-value-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+}
+
+.payment-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .15rem .45rem;
+    border: 1px solid #a7f3d0;
+    border-radius: 6px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: .7rem;
+    font-weight: 700;
+    transition: background .15s ease, color .15s ease;
+}
+
+.payment-copy-btn:hover,
+.payment-copy-btn:focus-visible {
+    background: var(--sb-success);
+    border-color: var(--sb-success);
+    color: var(--sb-white);
+}
+
+.payment-steps {
+    margin: 0 0 1rem;
+    padding-left: 1.15rem;
+    font-size: .84rem;
+    line-height: 1.5;
+    color: var(--sb-gray);
+}
+
+.payment-steps li {
+    margin-bottom: .3rem;
+}
+
+.payment-steps li:last-child {
+    margin-bottom: 0;
+}
+
+.payment-steps strong {
+    color: var(--sb-ink);
+}
+
+.payment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .7rem;
+}
+
+.payment-wa-number {
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--sb-ink);
+}
+
+.payment-note {
+    margin: 0;
+    font-size: .78rem;
+    line-height: 1.45;
+    color: var(--sb-gray);
+}
+
+.payment-note i {
+    color: var(--sb-honey-dark);
+}
+
 /* ===== Mobile tweaks ===== */
 @media (max-width: 576px) {
     #summary>div:nth-last-child(2) {
@@ -83,5 +287,30 @@
 
     .success-circle i {
         font-size: 2rem;
+    }
+
+    .payment-card-head {
+        flex-wrap: wrap;
+    }
+
+    .payment-card-amount {
+        width: 100%;
+        padding-left: 3.4rem;
+        display: flex;
+        align-items: baseline;
+        gap: .5rem;
+        text-align: left;
+    }
+
+    .payment-card-amount strong {
+        font-size: 1.2rem;
+    }
+
+    .payment-details {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-actions .btn {
+        width: 100%;
     }
 }
