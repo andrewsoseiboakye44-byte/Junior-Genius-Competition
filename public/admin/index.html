@@ -1,251 +1,377 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Dashboard — Junior Genius Admin</title>
+        <link rel="icon" type="image/png" href="../assets/img/logo.png" />
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="robots" content="noindex, nofollow">
-    <title>Dashboard — Junior Genius Admin</title>
-    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <link href="../assets/css/theme.css" rel="stylesheet" />
+        <link href="assets/css/admin.css" rel="stylesheet" />
+    </head>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link href="../assets/css/theme.css" rel="stylesheet">
-    <link href="assets/css/admin.css" rel="stylesheet">
-</head>
-
-<body class="admin-body auth-checking">
-    <div class="admin-main">
-        <div class="admin-content">
-
-            <!-- Welcome Hero Banner -->
-            <div class="sb-page-banner">
-                <div class="sb-page-banner-row">
-                    <div>
-                        <span class="sb-page-banner-eyebrow" id="todayLabel">
-                            <i class="bi bi-calendar3"></i> Today
-                        </span>
-                        <h2 id="welcomeHeading">Welcome back</h2>
-                        <p class="sb-page-banner-sub">Monitor registrations, review pending contestants, and manage competition stages &amp; events.</p>
+    <body class="admin-body auth-checking">
+        <div class="admin-main">
+            <div class="admin-content">
+                <!-- Welcome hero -->
+                <section class="dash-hero">
+                    <div class="dash-hero-inner">
+                        <div>
+                            <span class="dash-eyebrow">
+                                <i class="bi bi-calendar3"></i>
+                                <span id="todayLabel">Today</span>
+                            </span>
+                            <h1 id="welcomeHeading">Welcome back</h1>
+                            <p class="dash-hero-sub">
+                                Monitor registrations, review pending contestants, and manage competition stages and
+                                events.
+                            </p>
+                        </div>
+                        <div class="dash-hero-actions">
+                            <a href="registrations.html?status=pending_review" class="btn btn-honey btn-sm px-3 py-2">
+                                <i class="bi bi-check2-square me-1"></i>Review pending
+                            </a>
+                            <a href="competitions.html" class="btn btn-glass btn-sm px-3 py-2">
+                                <i class="bi bi-trophy me-1"></i>Competitions
+                            </a>
+                            <a href="broadcast.html" class="btn btn-glass btn-sm px-3 py-2">
+                                <i class="bi bi-send me-1"></i>Broadcast
+                            </a>
+                        </div>
                     </div>
-                    <div class="sb-page-banner-actions">
-                        <a href="registrations.html?status=pending_review" class="btn btn-honey btn-sm px-3 py-2">
-                            <i class="bi bi-check2-square me-1"></i>Review Pending
-                        </a>
-                        <a href="competitions.html" class="btn btn-outline-light btn-sm px-3 py-2">
-                            <i class="bi bi-trophy me-1"></i>Competitions
-                        </a>
-                        <a href="broadcast.html" class="btn btn-outline-light btn-sm px-3 py-2">
-                            <i class="bi bi-send me-1"></i>Broadcast SMS
-                        </a>
-                    </div>
-                </div>
-            </div>
+                </section>
 
-            <!-- KPI Stat Cards -->
-            <div class="row g-3 mb-4" id="statsRow">
-                <div class="col-6 col-md-3">
-                    <div class="stat-card">
-                        <div class="stat-value">—</div>
-                        <div class="stat-label">Loading…</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Registration Ratio Breakdown -->
-            <div class="sb-card mb-4" id="ratioCard">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <h6 class="mb-0">Registration Status Breakdown</h6>
-                    <div class="d-flex flex-wrap gap-3 small text-muted-sb" id="ratioLegend">Loading…</div>
-                </div>
-                <div class="ratio-bar" id="ratioBar"></div>
-            </div>
-
-            <div class="row g-4">
-                <!-- Left: Recent Registrations -->
-                <div class="col-lg-7">
-                    <div class="sb-card p-0 overflow-hidden h-100">
-                        <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
-                            <div>
-                                <h5 class="mb-0">Recent Registrations</h5>
-                                <div class="small text-muted-sb">Latest contestant entries</div>
+                <!-- KPI stat cards (skeleton until data loads) -->
+                <div class="row g-3 mb-4" id="statsRow">
+                    <div class="col-6 col-xl-3">
+                        <div class="stat-card accent-navy">
+                            <div class="stat-top">
+                                <span class="stat-icon"><i class="bi bi-people-fill"></i></span>
+                                <span class="stat-arrow"><i class="bi bi-arrow-up-right"></i></span>
                             </div>
-                            <a href="registrations.html" class="btn btn-ghost btn-sm">View all →</a>
+                            <div class="skeleton skeleton-value"></div>
+                            <div class="skeleton skeleton-label"></div>
+                            <div class="skeleton skeleton-meta"></div>
                         </div>
-                        <div class="table-responsive">
-                            <table class="sb-table">
-                                <thead>
-                                    <tr>
-                                        <th>Reg No.</th>
-                                        <th>Contestant</th>
-                                        <th>Grade</th>
-                                        <th>Status</th>
-                                        <th>Submitted</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="recentBody">
-                                    <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted-sb">Loading…</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="stat-card">
+                            <div class="stat-top">
+                                <span class="stat-icon"><i class="bi bi-hourglass-split"></i></span>
+                                <span class="stat-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                            </div>
+                            <div class="skeleton skeleton-value"></div>
+                            <div class="skeleton skeleton-label"></div>
+                            <div class="skeleton skeleton-meta"></div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="stat-card accent-success">
+                            <div class="stat-top">
+                                <span class="stat-icon"><i class="bi bi-check-circle-fill"></i></span>
+                                <span class="stat-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                            </div>
+                            <div class="skeleton skeleton-value"></div>
+                            <div class="skeleton skeleton-label"></div>
+                            <div class="skeleton skeleton-meta"></div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="stat-card accent-danger">
+                            <div class="stat-top">
+                                <span class="stat-icon"><i class="bi bi-x-circle-fill"></i></span>
+                                <span class="stat-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                            </div>
+                            <div class="skeleton skeleton-value"></div>
+                            <div class="skeleton skeleton-label"></div>
+                            <div class="skeleton skeleton-meta"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right: Active Competition + Recent SMS -->
-                <div class="col-lg-5 d-flex flex-column gap-4">
-                    <div class="sb-card sb-card-accent">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0">Active Competition</h5>
-                            <a href="competitions.html" class="small fw-semibold text-decoration-none">Manage →</a>
+                <!-- Registration status breakdown -->
+                <div class="dash-panel mb-4" id="ratioCard">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Registration status</h2>
+                            <p class="panel-sub">Distribution across every submission</p>
                         </div>
-                        <div id="activeComp"><span class="text-muted-sb">Loading…</span></div>
+                        <span class="total-pill" id="ratioTotal">Loading…</span>
+                    </div>
+                    <div class="panel-body pt-0">
+                        <div class="ratio-legend" id="ratioLegend">Loading…</div>
+                        <div class="ratio-bar" id="ratioBar"></div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Recent registrations -->
+                    <div class="col-lg-7">
+                        <div class="dash-panel">
+                            <div class="panel-head is-divided">
+                                <div>
+                                    <h2 class="panel-title">Recent registrations</h2>
+                                    <p class="panel-sub">Latest contestant entries</p>
+                                </div>
+                                <a href="registrations.html" class="panel-link">
+                                    View all <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="sb-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="d-none d-md-table-cell">Reg No.</th>
+                                            <th>Contestant</th>
+                                            <th>Status</th>
+                                            <th class="d-none d-md-table-cell">Submitted</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentBody">
+                                        <tr>
+                                            <td class="d-none d-md-table-cell">
+                                                <div class="skeleton skeleton-row" style="width: 92px"></div>
+                                            </td>
+                                            <td><div class="skeleton skeleton-row" style="width: 150px"></div></td>
+                                            <td><div class="skeleton skeleton-row" style="width: 78px"></div></td>
+                                            <td class="d-none d-md-table-cell">
+                                                <div class="skeleton skeleton-row" style="width: 70px"></div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="d-none d-md-table-cell">
+                                                <div class="skeleton skeleton-row" style="width: 92px"></div>
+                                            </td>
+                                            <td><div class="skeleton skeleton-row" style="width: 130px"></div></td>
+                                            <td><div class="skeleton skeleton-row" style="width: 78px"></div></td>
+                                            <td class="d-none d-md-table-cell">
+                                                <div class="skeleton skeleton-row" style="width: 70px"></div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="d-none d-md-table-cell">
+                                                <div class="skeleton skeleton-row" style="width: 92px"></div>
+                                            </td>
+                                            <td><div class="skeleton skeleton-row" style="width: 160px"></div></td>
+                                            <td><div class="skeleton skeleton-row" style="width: 78px"></div></td>
+                                            <td class="d-none d-md-table-cell">
+                                                <div class="skeleton skeleton-row" style="width: 70px"></div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="sb-card">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0">Recent SMS Activity</h5>
-                            <a href="sms-logs.html" class="small fw-semibold text-decoration-none">All logs →</a>
+                    <!-- Active competition + recent SMS -->
+                    <div class="col-lg-5 d-flex flex-column gap-4">
+                        <div class="dash-panel">
+                            <div class="panel-head is-divided">
+                                <div>
+                                    <h2 class="panel-title">Active competition</h2>
+                                    <p class="panel-sub">Public registration window</p>
+                                </div>
+                                <a href="competitions.html" class="panel-link">
+                                    Manage <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                            <div class="panel-body" id="activeComp">
+                                <div class="skeleton skeleton-row" style="width: 55%; height: 16px"></div>
+                                <div class="skeleton skeleton-row mt-3" style="width: 100%; height: 52px"></div>
+                                <div class="skeleton skeleton-row mt-2" style="width: 100%; height: 52px"></div>
+                            </div>
                         </div>
-                        <div id="recentSms"><span class="text-muted-sb small">Loading…</span></div>
+
+                        <div class="dash-panel">
+                            <div class="panel-head is-divided">
+                                <div>
+                                    <h2 class="panel-title">Recent SMS activity</h2>
+                                    <p class="panel-sub">Latest delivery events</p>
+                                </div>
+                                <a href="sms-logs.html" class="panel-link">
+                                    All logs <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                            <div class="panel-body" id="recentSms">
+                                <div class="skeleton skeleton-row" style="width: 100%; height: 38px"></div>
+                                <div class="skeleton skeleton-row mt-2" style="width: 100%; height: 38px"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-
         </div>
-    </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../assets/js/config.js"></script>
-    <script src="../assets/js/utils.js"></script>
-    <script src="assets/js/admin.js"></script>
-    <script>
-        (async function () {
-            const ctx = await requireAdmin();
-            if (!ctx) return;
-            renderShell('index.html', ctx.admin);
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../assets/js/config.js"></script>
+        <script src="../assets/js/utils.js"></script>
+        <script src="assets/js/admin.js"></script>
+        <script>
+            (async function () {
+                const ctx = await requireAdmin();
+                if (!ctx) return;
+                renderShell('index.html', ctx.admin);
 
-            const name = ctx.admin.full_name || ctx.admin.email || 'Admin';
-            document.getElementById('welcomeHeading').textContent = `Welcome back, ${name}`;
-            document.getElementById('todayLabel').innerHTML =
-                `<i class="bi bi-calendar3"></i> ${escapeHtml(formatDate(new Date()))}`;
+                const name = ctx.admin.full_name || ctx.admin.email || 'Admin';
+                document.getElementById('welcomeHeading').textContent = `Welcome back, ${name}`;
+                document.getElementById('todayLabel').textContent = formatDate(new Date());
 
-            let [
-                { count: total, error: e1 },
-                { count: pending, error: e2 },
-                { count: approved, error: e3 },
-                { count: rejected, error: e4 },
-                { data: recent, error: recentErr },
-                { data: comp, error: compErr },
-                { data: smsLogs, error: smsErr },
-            ] = await Promise.all([
-                sb.from('registrations').select('*', { count: 'exact', head: true }),
-                sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'pending_review'),
-                sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
-                sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
-                sb.from('registrations')
-                    .select('reg_number,contestant_name,status,stage_number,qualification_status,created_at,grade_label,grade:grade_id(label)')
-                    .order('created_at', { ascending: false }).limit(8),
-                fetchActiveCompetition(),
-                sb.from('sms_logs')
-                    .select('type,phone,status,created_at')
-                    .order('created_at', { ascending: false }).limit(4),
-            ]);
+                let [
+                    { count: total, error: e1 },
+                    { count: pending, error: e2 },
+                    { count: approved, error: e3 },
+                    { count: rejected, error: e4 },
+                    { data: recent, error: recentErr },
+                    { data: comp, error: compErr },
+                    { data: smsLogs, error: smsErr },
+                ] = await Promise.all([
+                    sb.from('registrations').select('*', { count: 'exact', head: true }),
+                    sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'pending_review'),
+                    sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
+                    sb.from('registrations').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
+                    sb
+                        .from('registrations')
+                        .select(
+                            'reg_number,contestant_name,status,stage_number,qualification_status,created_at,grade_label,grade:grade_id(label)',
+                        )
+                        .order('created_at', { ascending: false })
+                        .limit(8),
+                    fetchActiveCompetition(),
+                    sb
+                        .from('sms_logs')
+                        .select('type,phone,status,created_at')
+                        .order('created_at', { ascending: false })
+                        .limit(4),
+                ]);
 
-            if (recentErr && isSchemaMissingError(recentErr)) {
-                showSchemaUpgradeNotice(recentErr.message);
-                const fb = await sb.from('registrations')
-                    .select('reg_number,contestant_name,status,created_at,grade:grade_id(label)')
-                    .order('created_at', { ascending: false }).limit(8);
-                recent = fb.data;
-                recentErr = fb.error;
-            }
+                if (recentErr && isSchemaMissingError(recentErr)) {
+                    showSchemaUpgradeNotice(recentErr.message);
+                    const fb = await sb
+                        .from('registrations')
+                        .select('reg_number,contestant_name,status,created_at,grade:grade_id(label)')
+                        .order('created_at', { ascending: false })
+                        .limit(8);
+                    recent = fb.data;
+                    recentErr = fb.error;
+                }
 
-            if (e1 || e2 || e3 || e4) showToast((e1 || e2 || e3 || e4).message, 'danger');
-            if (recentErr) showToast(recentErr.message, 'danger');
+                if (e1 || e2 || e3 || e4) showToast((e1 || e2 || e3 || e4).message, 'danger');
+                if (recentErr) showToast(recentErr.message, 'danger');
 
-            const tCount = total ?? 0;
-            const pCount = pending ?? 0;
-            const aCount = approved ?? 0;
-            const rCount = rejected ?? 0;
-            const pct = (n) => tCount > 0 ? Math.round((n / tCount) * 100) : 0;
+                const tCount = total ?? 0;
+                const pCount = pending ?? 0;
+                const aCount = approved ?? 0;
+                const rCount = rejected ?? 0;
+                const pct = n => (tCount > 0 ? Math.round((n / tCount) * 100) : 0);
 
-            document.getElementById('statsRow').innerHTML = `
-        <div class="col-6 col-md-3">
-          <div class="stat-card accent-navy">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <span class="stat-icon"><i class="bi bi-people-fill"></i></span>
-              <a href="registrations.html" class="small text-decoration-none">All →</a>
+                const cards = [
+                    {
+                        cls: 'accent-navy',
+                        icon: 'people-fill',
+                        value: tCount,
+                        label: 'Total registrations',
+                        meta: 'Across all competitions',
+                        href: 'registrations.html',
+                        width: 100,
+                    },
+                    {
+                        cls: '',
+                        icon: 'hourglass-split',
+                        value: pCount,
+                        label: 'Pending review',
+                        meta: `${pct(pCount)}% awaiting action`,
+                        href: 'registrations.html?status=pending_review',
+                        width: pct(pCount),
+                    },
+                    {
+                        cls: 'accent-success',
+                        icon: 'check-circle-fill',
+                        value: aCount,
+                        label: 'Approved',
+                        meta: `${pct(aCount)}% approval rate`,
+                        href: 'registrations.html?status=approved',
+                        width: pct(aCount),
+                    },
+                    {
+                        cls: 'accent-danger',
+                        icon: 'x-circle-fill',
+                        value: rCount,
+                        label: 'Rejected',
+                        meta: `${pct(rCount)}% of submissions`,
+                        href: 'registrations.html?status=rejected',
+                        width: pct(rCount),
+                    },
+                ];
+
+                document.getElementById('statsRow').innerHTML = cards
+                    .map(
+                        c => `
+        <div class="col-6 col-xl-3">
+          <a class="stat-card ${c.cls}" href="${c.href}">
+            <div class="stat-top">
+              <span class="stat-icon"><i class="bi bi-${c.icon}"></i></span>
+              <span class="stat-arrow"><i class="bi bi-arrow-up-right"></i></span>
             </div>
-            <div class="stat-value">${tCount}</div>
-            <div class="stat-label">Total Registrations</div>
-            <div class="stat-meta">Across all competitions</div>
-          </div>
+            <div class="stat-value">${c.value}</div>
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-meta">${c.meta}</div>
+            <div class="stat-track"><span style="width:${c.width}%"></span></div>
+          </a>
         </div>
-        <div class="col-6 col-md-3">
-          <div class="stat-card">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <span class="stat-icon"><i class="bi bi-hourglass-split"></i></span>
-              <a href="registrations.html?status=pending_review" class="small text-decoration-none">Review →</a>
-            </div>
-            <div class="stat-value">${pCount}</div>
-            <div class="stat-label">Pending Review</div>
-            <div class="stat-meta">${pct(pCount)}% awaiting action</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="stat-card accent-success">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <span class="stat-icon"><i class="bi bi-check-circle-fill"></i></span>
-              <a href="registrations.html?status=approved" class="small text-decoration-none">View →</a>
-            </div>
-            <div class="stat-value">${aCount}</div>
-            <div class="stat-label">Approved</div>
-            <div class="stat-meta">${pct(aCount)}% approval rate</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="stat-card accent-danger">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <span class="stat-icon"><i class="bi bi-x-circle-fill"></i></span>
-              <a href="registrations.html?status=rejected" class="small text-decoration-none">View →</a>
-            </div>
-            <div class="stat-value">${rCount}</div>
-            <div class="stat-label">Rejected</div>
-            <div class="stat-meta">${pct(rCount)}% of submissions</div>
-          </div>
-        </div>
+      `,
+                    )
+                    .join('');
+
+                document.getElementById('ratioTotal').textContent = `${tCount} total`;
+                document.getElementById('ratioLegend').innerHTML = `
+        <span class="legend-chip"><span class="legend-dot" style="background:#059669;"></span>Approved <strong>${pct(aCount)}%</strong></span>
+        <span class="legend-chip"><span class="legend-dot" style="background:#f59e0b;"></span>Pending <strong>${pct(pCount)}%</strong></span>
+        <span class="legend-chip"><span class="legend-dot" style="background:#ec4899;"></span>Rejected <strong>${pct(rCount)}%</strong></span>
       `;
-
-            document.getElementById('ratioLegend').innerHTML = `
-        <span><strong style="color:var(--sb-success);">●</strong> Approved (${pct(aCount)}%)</span>
-        <span><strong style="color:var(--sb-honey);">●</strong> Pending (${pct(pCount)}%)</span>
-        <span><strong style="color:var(--sb-pink);">●</strong> Rejected (${pct(rCount)}%)</span>
-      `;
-            document.getElementById('ratioBar').innerHTML = tCount > 0 ? `
+                document.getElementById('ratioBar').innerHTML =
+                    tCount > 0
+                        ? `
         <div class="seg-approved" style="width:${(aCount / tCount) * 100}%"></div>
         <div class="seg-pending" style="width:${(pCount / tCount) * 100}%"></div>
         <div class="seg-rejected" style="width:${(rCount / tCount) * 100}%"></div>
-      ` : '';
+      `
+                        : '';
 
-            document.getElementById('recentBody').innerHTML = (recent || []).map(r => `
+                document.getElementById('recentBody').innerHTML =
+                    (recent || [])
+                        .map(
+                            r => `
         <tr>
-          <td><span class="reg-code-pill">${escapeHtml(r.reg_number)}</span></td>
+          <td class="d-none d-md-table-cell"><span class="reg-code-pill">${escapeHtml(r.reg_number)}</span></td>
           <td>
-            <div class="d-flex align-items-center gap-2">
+            <div class="reg-person">
               <span class="avatar-initials">${escapeHtml(initialsFromName(r.contestant_name))}</span>
-              <span class="fw-semibold">${escapeHtml(r.contestant_name)}</span>
+              <div class="reg-person-text">
+                <div class="reg-person-name">${escapeHtml(r.contestant_name)}</div>
+                <div class="reg-person-sub">
+                  ${escapeHtml(getGradeDisplay(r))}${r.stage_number ? ` · Stage ${escapeHtml(r.stage_number)}` : ''}
+                </div>
+                <div class="reg-person-sub reg-person-sub-mono d-md-none">${escapeHtml(r.reg_number)}</div>
+              </div>
             </div>
           </td>
-          <td class="small text-muted-sb">${escapeHtml(getGradeDisplay(r))}</td>
           <td>${statusBadge(r.status)}</td>
-          <td class="text-muted-sb small">${escapeHtml(formatDate(r.created_at))}</td>
-        </tr>`).join('') || `
+          <td class="text-muted-sb small text-nowrap d-none d-md-table-cell">${escapeHtml(formatDate(r.created_at))}</td>
+        </tr>`,
+                        )
+                        .join('') ||
+                    `
         <tr>
-          <td colspan="5">
+          <td colspan="4">
             <div class="empty-state">
               <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
               <div class="fw-semibold mb-1">No registrations yet</div>
@@ -254,87 +380,116 @@
           </td>
         </tr>`;
 
-            const el = document.getElementById('activeComp');
-            if (compErr) {
-                el.innerHTML = `<div class="sb-alert sb-alert-danger mb-0">${escapeHtml(compErr.message)}</div>`;
-            } else if (!comp) {
-                el.innerHTML = `
-          <div class="empty-state py-3">
+                const el = document.getElementById('activeComp');
+                if (compErr) {
+                    el.innerHTML = `<div class="sb-alert sb-alert-danger mb-0">${escapeHtml(compErr.message)}</div>`;
+                } else if (!comp) {
+                    el.innerHTML = `
+          <div class="empty-state py-2">
             <div class="empty-state-icon"><i class="bi bi-trophy"></i></div>
             <div class="fw-semibold mb-1">No active competition</div>
             <div class="small mb-3">Create and activate a competition to open public registrations.</div>
-            <a href="competitions.html" class="btn btn-honey btn-sm">Create Competition →</a>
+            <a href="competitions.html" class="btn btn-honey btn-sm">Create competition <i class="bi bi-arrow-right ms-1"></i></a>
           </div>`;
-            } else {
-                const win = getCompetitionWindowState(comp);
-                const badge = win.open
-                    ? '<span class="badge-open">Open</span>'
-                    : (win.state === 'scheduled' ? '<span class="badge-scheduled">Opens Soon</span>' : '<span class="badge-closed">Closed</span>');
-                const stageList = comp.has_stages && Array.isArray(comp.stages) ? comp.stages : [];
+                } else {
+                    const win = getCompetitionWindowState(comp);
+                    const badge = win.open
+                        ? '<span class="badge-open">Open</span>'
+                        : win.state === 'scheduled'
+                          ? '<span class="badge-scheduled">Opens Soon</span>'
+                          : '<span class="badge-closed">Closed</span>';
+                    const stageList = comp.has_stages && Array.isArray(comp.stages) ? comp.stages : [];
 
-                el.innerHTML = `
-          ${/^https?:\/\//i.test(comp.flyer_url || '') ? `<div class="mb-3"><img src="${escapeHtml(comp.flyer_url)}" alt="Competition flyer" style="width:100%;max-height:175px;object-fit:contain;border-radius:10px;border:1px solid var(--sb-gray-light);background:#faf9fd;" onerror="this.parentElement.remove()"></div>` : ''}
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-            <h6 class="mb-0">${escapeHtml(comp.name)}</h6>
+                    el.innerHTML = `
+          ${/^https?:\/\//i.test(comp.flyer_url || '') ? `<img src="${escapeHtml(comp.flyer_url)}" alt="Competition flyer" class="comp-flyer" onerror="this.remove()">` : ''}
+          <div class="comp-title-row">
+            <div>
+              <h3 class="comp-title">${escapeHtml(comp.name)}</h3>
+              <div class="comp-sub">${escapeHtml(formatEligibilitySummary(comp))}</div>
+            </div>
             ${badge}
           </div>
-          <div class="d-grid gap-2 small text-muted-sb my-3">
-            <div><i class="bi bi-calendar-event me-2 text-purple"></i><strong>Event:</strong> ${escapeHtml(formatDate(comp.event_date))}</div>
-            <div><i class="bi bi-geo-alt me-2 text-purple"></i><strong>Venue:</strong> ${escapeHtml(comp.venue || '—')}</div>
-            <div><i class="bi bi-cash-coin me-2 text-honey"></i><strong>Fee:</strong> GHS ${escapeHtml(comp.fee_amount ?? 0)}</div>
-            <div><i class="bi bi-shield-check me-2 text-purple"></i><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}</div>
+          <div class="comp-meta-list">
+            <div class="comp-meta-row">
+              <i class="bi bi-calendar-event"></i>
+              <div><span class="k">Event date</span><span class="v">${escapeHtml(formatDate(comp.event_date))}</span></div>
+            </div>
+            <div class="comp-meta-row">
+              <i class="bi bi-geo-alt"></i>
+              <div><span class="k">Venue</span><span class="v">${escapeHtml(comp.venue || 'To be announced')}</span></div>
+            </div>
+            <div class="comp-meta-row">
+              <i class="bi bi-cash-coin"></i>
+              <div><span class="k">Entry fee</span><span class="v">GHS ${escapeHtml(comp.fee_amount ?? 0)}</span></div>
+            </div>
           </div>
-          ${stageList.length ? `
-            <div class="mb-3">
-              <div class="small fw-bold text-uppercase text-muted-sb mb-1" style="letter-spacing:.05em;">Stages</div>
-              <div class="d-grid gap-1">
-                ${stageList.map(st => `
-                  <div class="d-flex justify-content-between align-items-center small px-2 py-1 rounded border" style="background:#faf9fd;">
-                    <span><strong>S${st.stage_number}:</strong> ${escapeHtml(st.name)}</span>
-                    <span class="fw-semibold text-purple">GHS ${escapeHtml(st.fee_amount ?? 0)}</span>
-                  </div>`).join('')}
-              </div>
-            </div>` : ''}
+          ${
+              stageList.length
+                  ? `
+            <div class="comp-stage-chips">
+              ${stageList
+                  .map(
+                      st => `
+                <span class="comp-stage-chip">
+                  <span>S${escapeHtml(st.stage_number)}</span>${escapeHtml(st.name)} · GHS ${escapeHtml(st.fee_amount ?? 0)}
+                </span>`,
+                  )
+                  .join('')}
+            </div>`
+                  : ''
+          }
           <div id="dashGradeCounts" class="mb-3"></div>
-          <div class="d-flex flex-wrap gap-2">
-            <a href="registrations.html?comp=${encodeURIComponent(comp.id)}" class="btn btn-honey btn-sm">View Entries</a>
-            <a href="../register.html" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm">Preview Form</a>
+          <div class="comp-actions">
+            <a href="registrations.html?comp=${encodeURIComponent(comp.id)}" class="btn btn-honey btn-sm">View entries</a>
+            <a href="../register.html" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm">Preview form</a>
           </div>`;
 
-                sb.rpc('admin_competition_grade_stats', { p_competition_id: comp.id, p_stage_number: null })
-                    .then(({ data: gData }) => {
-                        const container = document.getElementById('dashGradeCounts');
-                        if (!container || !Array.isArray(gData?.grades) || !gData.grades.length) return;
-                        container.innerHTML = `
-                          <div class="small fw-bold text-uppercase text-muted-sb mb-1" style="letter-spacing:.05em;">Entries by Grade</div>
+                    sb.rpc('admin_competition_grade_stats', { p_competition_id: comp.id, p_stage_number: null }).then(
+                        ({ data: gData }) => {
+                            const container = document.getElementById('dashGradeCounts');
+                            if (!container || !Array.isArray(gData?.grades) || !gData.grades.length) return;
+                            container.innerHTML = `
+                          <div class="small fw-bold text-uppercase text-muted-sb mb-2" style="letter-spacing:.05em;">Entries by grade</div>
                           <div class="grade-summary-strip">
-                            ${gData.grades.map(g => {
-                                const gp = g.grade_label === 'Unspecified' ? '__UNSPECIFIED__' : g.grade_label;
-                                return `<a href="registrations.html?comp=${encodeURIComponent(comp.id)}&grade=${encodeURIComponent(gp)}" class="grade-filter-pill">
+                            ${gData.grades
+                                .map(g => {
+                                    const gp = g.grade_label === 'Unspecified' ? '__UNSPECIFIED__' : g.grade_label;
+                                    return `<a href="registrations.html?comp=${encodeURIComponent(comp.id)}&grade=${encodeURIComponent(gp)}" class="grade-filter-pill">
                                   ${escapeHtml(g.grade_label)} <span class="count-badge">${g.total_count}</span>
                                 </a>`;
-                            }).join('')}
+                                })
+                                .join('')}
                           </div>`;
-                    }, () => {});
-            }
+                        },
+                        () => {},
+                    );
+                }
 
-            const smsEl = document.getElementById('recentSms');
-            if (smsErr) {
-                smsEl.innerHTML = `<div class="small text-danger">${escapeHtml(smsErr.message)}</div>`;
-            } else if (!smsLogs?.length) {
-                smsEl.innerHTML = '<div class="text-muted-sb small">No SMS activity recorded yet.</div>';
-            } else {
-                smsEl.innerHTML = `<div class="d-grid gap-2">${smsLogs.map(l => `
-          <div class="d-flex justify-content-between align-items-center p-2 rounded border" style="background:#faf9fd;">
-            <div>
-              <div class="small fw-semibold text-capitalize">${escapeHtml(l.type)} • ${escapeHtml(formatPhoneDisplay(l.phone))}</div>
-              <div class="text-muted-sb" style="font-size:.74rem;">${escapeHtml(formatDateTime(l.created_at))}</div>
+                const smsEl = document.getElementById('recentSms');
+                if (smsErr) {
+                    smsEl.innerHTML = `<div class="small text-danger">${escapeHtml(smsErr.message)}</div>`;
+                } else if (!smsLogs?.length) {
+                    smsEl.innerHTML = '<div class="text-muted-sb small">No SMS activity recorded yet.</div>';
+                } else {
+                    smsEl.innerHTML = `<div class="sms-list">${smsLogs
+                        .map(
+                            l => `
+          <div class="sms-item">
+            <span class="sms-dot ${l.status === 'sent' ? 'is-sent' : 'is-failed'}">
+              <i class="bi ${l.status === 'sent' ? 'bi-check2' : 'bi-exclamation-lg'}"></i>
+            </span>
+            <div class="sms-main">
+              <div class="sms-title text-capitalize">
+                ${escapeHtml(l.type)} <span class="sms-phone">· ${escapeHtml(formatPhoneDisplay(l.phone))}</span>
+              </div>
+              <div class="sms-time">${escapeHtml(formatDateTime(l.created_at))}</div>
             </div>
             ${l.status === 'sent' ? '<span class="badge-approved">Sent</span>' : '<span class="badge-rejected">Failed</span>'}
-          </div>`).join('')}</div>`;
-            }
-        })();
-    </script>
-</body>
-
+          </div>`,
+                        )
+                        .join('')}</div>`;
+                }
+            })();
+        </script>
+    </body>
 </html>

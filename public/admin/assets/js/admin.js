@@ -21,21 +21,28 @@ async function requireAdmin() {
         return null;
     }
 
-    const { data: { session }, error: sessErr } = await sb.auth.getSession();
+    const {
+        data: { session },
+        error: sessErr,
+    } = await sb.auth.getSession();
     if (sessErr || !session) {
         location.href = 'login.html';
         return null;
     }
 
     // Validate JWT live against Supabase Auth server (prevents forged/revoked localStorage sessions)
-    const { data: { user }, error: userErr } = await sb.auth.getUser();
+    const {
+        data: { user },
+        error: userErr,
+    } = await sb.auth.getUser();
     if (userErr || !user || user.id !== session.user.id) {
         await sb.auth.signOut().catch(() => {});
         location.href = 'login.html';
         return null;
     }
 
-    const { data: admin, error: adminErr } = await sb.from('admins')
+    const { data: admin, error: adminErr } = await sb
+        .from('admins')
         .select('id,email,full_name')
         .eq('id', user.id)
         .maybeSingle();
@@ -60,9 +67,7 @@ function renderShell(active, admin) {
     const sections = [
         {
             label: 'Overview',
-            items: [
-                { href: 'index.html', label: 'Dashboard', icon: 'speedometer2' },
-            ],
+            items: [{ href: 'index.html', label: 'Dashboard', icon: 'speedometer2' }],
         },
         {
             label: 'Operations',
@@ -109,17 +114,25 @@ function renderShell(active, admin) {
       </button>
     </div>
     <nav>
-      ${sections.map(sec => `
+      ${sections
+          .map(
+              sec => `
         <div class="nav-section-label">${escapeHtml(sec.label)}</div>
-        ${sec.items.map(n => `
-          <a class="nav-item ${n.href === active ? 'active' : ''}" href="${n.href}">
+        ${sec.items
+            .map(
+                n => `
+          <a class="nav-item ${n.href === active ? 'active' : ''}" href="${n.href}"${n.href === active ? ' aria-current="page"' : ''}>
             <i class="bi bi-${n.icon}"></i>
             <span>${n.label}</span>
             ${n.badgeId ? `<span class="nav-badge-count d-none" id="${n.badgeId}"></span>` : ''}
           </a>
-        `).join('')}
-      `).join('')}
-      <div class="mt-auto pt-3" style="border-top:1px solid rgba(255,255,255,.1);">
+        `,
+            )
+            .join('')}
+      `,
+          )
+          .join('')}
+      <div class="nav-footer">
         <a class="nav-item" href="../index.html" target="_blank" rel="noopener">
           <i class="bi bi-box-arrow-up-right"></i><span>View Public Site</span>
         </a>
@@ -146,26 +159,23 @@ function renderShell(active, admin) {
       <button type="button" class="btn-icon btn-ghost d-lg-none" id="menuToggle" aria-label="Open navigation">
         <i class="bi bi-list fs-4"></i>
       </button>
-      <div class="d-none d-lg-flex align-items-center gap-2 small">
-        <span class="text-muted-sb">Junior Genius</span>
-        <i class="bi bi-chevron-right text-muted-sb" style="font-size:.7rem;"></i>
-        <span class="fw-bold" style="color:var(--sb-ink);">${escapeHtml(pageTitle)}</span>
+      <div class="admin-breadcrumb d-none d-lg-flex">
+        <span class="admin-breadcrumb-root">Admin</span>
+        <i class="bi bi-chevron-right"></i>
+        <span class="admin-breadcrumb-current">${escapeHtml(pageTitle)}</span>
       </div>
+      <span class="admin-page-title d-lg-none">${escapeHtml(pageTitle)}</span>
     </div>
-    <div class="ms-auto d-flex align-items-center gap-3">
+    <div class="admin-topbar-actions">
       <a href="../register.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm d-none d-md-inline-flex align-items-center gap-1">
         <i class="bi bi-box-arrow-up-right"></i> Registration Form
       </a>
-      <div class="d-flex align-items-center gap-2 ps-2 border-start">
-        <div class="text-end d-none d-sm-block">
-          <div class="small fw-semibold lh-sm">${displayName}</div>
-          <div class="text-muted-sb" style="font-size:.72rem;">${displayEmail}</div>
+      <div class="admin-user">
+        <div class="admin-user-text d-none d-sm-block">
+          <div class="admin-user-name">${displayName}</div>
+          <div class="admin-user-email">${displayEmail}</div>
         </div>
-        <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg, var(--sb-purple), var(--sb-navy));
-                    border:2px solid var(--sb-honey);display:flex;align-items:center;justify-content:center;
-                    font-weight:800;color:var(--sb-white);font-size:.9rem;">
-          ${initial}
-        </div>
+        <span class="admin-user-avatar">${initial}</span>
       </div>
     </div>`;
     const mainEl = document.querySelector('.admin-main');
@@ -177,7 +187,7 @@ function renderShell(active, admin) {
         backdrop.classList.remove('show');
     };
 
-    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+    document.getElementById('logoutBtn').addEventListener('click', async e => {
         e.preventDefault();
         await sb.auth.signOut();
         location.href = 'login.html';
@@ -197,7 +207,8 @@ async function refreshPendingBadge() {
     if (!sb) return;
     const badge = document.getElementById('navPendingBadge');
     if (!badge) return;
-    const { count, error } = await sb.from('registrations')
+    const { count, error } = await sb
+        .from('registrations')
         .select('*', { count: 'exact', head: true })
         .eq('status', 'pending_review');
     if (!error && count > 0) {
@@ -209,8 +220,13 @@ async function refreshPendingBadge() {
 }
 
 async function adminCall(fn, body) {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { location.href = 'login.html'; throw new Error('Not signed in'); }
+    const {
+        data: { session },
+    } = await sb.auth.getSession();
+    if (!session) {
+        location.href = 'login.html';
+        throw new Error('Not signed in');
+    }
     return callFunction(fn, body, session.access_token);
 }
 
@@ -221,7 +237,10 @@ function statusBadge(s) {
 }
 
 function initialsFromName(name) {
-    const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    const parts = String(name || '?')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
     if (!parts.length) return '?';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -229,7 +248,9 @@ function initialsFromName(name) {
 
 // Strips characters that break PostgREST .or() filter syntax
 function sanitizeSearchTerm(raw) {
-    return String(raw || '').replace(/[,()*%]/g, ' ').trim();
+    return String(raw || '')
+        .replace(/[,()*%]/g, ' ')
+        .trim();
 }
 
 // If search looks like a local Ghana phone fragment (0XX...), also return 233XX...
@@ -247,9 +268,11 @@ function isSchemaMissingError(err) {
     if (!err) return false;
     const code = String(err.code || '').toUpperCase();
     const msg = String(err.message || '').toLowerCase();
-    return ['42703', '42P01', '42883', 'PGRST200', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code)
-        || msg.includes('does not exist')
-        || msg.includes('schema cache');
+    return (
+        ['42703', '42P01', '42883', 'PGRST200', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code) ||
+        msg.includes('does not exist') ||
+        msg.includes('schema cache')
+    );
 }
 
 function showSchemaUpgradeNotice(detail = '') {
@@ -265,7 +288,7 @@ function showSchemaUpgradeNotice(detail = '') {
         Open <strong>Supabase Dashboard → SQL Editor</strong> and run <code>supabase/UPGRADE_DATABASE.sql</code> (or migrations <code>002</code> &amp; <code>003</code>) once, then refresh.
         ${detail ? `<div class="mt-1 text-muted-sb"><code>${escapeHtml(detail)}</code></div>` : ''}
       </div>`;
-    const header = host.querySelector('.sb-page-banner, .admin-page-header, .admin-hero-banner');
+    const header = host.querySelector('.dash-hero, .sb-page-banner, .admin-page-header, .admin-hero-banner');
     if (header) header.insertAdjacentElement('afterend', div);
     else host.prepend(div);
 }
