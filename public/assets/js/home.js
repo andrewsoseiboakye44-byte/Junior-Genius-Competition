@@ -7,23 +7,23 @@ renderPublicNav('index.html');
 renderSiteFooter();
 
 function disableCta(label) {
-  const cta = document.getElementById('ctaBtn');
-  cta.classList.add('disabled');
-  cta.setAttribute('aria-disabled', 'true');
-  cta.setAttribute('tabindex', '-1');
-  cta.removeAttribute('href');
-  cta.textContent = label;
+    const cta = document.getElementById('ctaBtn');
+    cta.classList.add('disabled');
+    cta.setAttribute('aria-disabled', 'true');
+    cta.setAttribute('tabindex', '-1');
+    cta.removeAttribute('href');
+    cta.textContent = label;
 }
 
 function renderCardShell(title, innerHtml, topHtml = '') {
-  return `
+    return `
     <div class="hero-info-card">
       <div class="hero-info-strip"></div>
       ${topHtml}
-      <div class="p-4">
+      <div class="p-3 p-sm-4">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
           <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.08em;">${escapeHtml(title)}</h6>
-          <img src="assets/img/logo.png" alt="Junior Genius Competition" style="height:34px;width:auto;">
+          <img src="assets/img/logo.png" alt="Junior Genius Competition" style="height:30px;width:auto;">
         </div>
         ${innerHtml}
       </div>
@@ -50,16 +50,22 @@ function renderStagesAndRules(comp) {
         <h2>${stages.length ? `Competition Stages (${stages.length}) &amp; Entry Fees` : 'Competition Rules'}</h2>
         <p class="text-muted-sb mb-0">${stages.length ? 'New applicants start at Stage 1. Only qualified contestants can move to the next stage — eliminated contestants cannot advance.' : 'Review official competition rules before registering'}</p>
       </div>
-      ${stages.length ? `
+      ${
+          stages.length
+              ? `
         <div class="row g-3 mb-4">
-          ${stages.map(st => {
-              const stWin = getStageWindowState(comp, st);
-              const badge = stWin.open
-                  ? '<span class="badge-open">Open</span>'
-                  : (stWin.state === 'scheduled' ? '<span class="badge-scheduled">Upcoming</span>'
-                      : (stWin.state === 'closed' ? '<span class="badge-closed">Closed</span>' : '<span class="badge-inactive">Locked</span>'));
-              const feeLabel = Number(st.fee_amount || 0) > 0 ? `GHS ${escapeHtml(st.fee_amount)}` : 'Free';
-              return `
+          ${stages
+              .map(st => {
+                  const stWin = getStageWindowState(comp, st);
+                  const badge = stWin.open
+                      ? '<span class="badge-open">Open</span>'
+                      : stWin.state === 'scheduled'
+                        ? '<span class="badge-scheduled">Upcoming</span>'
+                        : stWin.state === 'closed'
+                          ? '<span class="badge-closed">Closed</span>'
+                          : '<span class="badge-inactive">Locked</span>';
+                  const feeLabel = Number(st.fee_amount || 0) > 0 ? `GHS ${escapeHtml(st.fee_amount)}` : 'Free';
+                  return `
                 <div class="col-md-6 col-lg-4">
                   <div class="stage-road-card ${stWin.open ? 'is-open' : ''}">
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
@@ -76,21 +82,32 @@ function renderStagesAndRules(comp) {
                     ${st.rules ? `<div class="mt-auto pt-2 border-top small text-muted-sb">${escapeHtml(st.rules)}</div>` : ''}
                   </div>
                 </div>`;
-          }).join('')}
-        </div>` : ''}
-      ${rules ? `
+              })
+              .join('')}
+        </div>`
+              : ''
+      }
+      ${
+          rules
+              ? `
         <div class="sb-card sb-card-accent">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>
               <h5 class="mb-2"><i class="bi bi-journal-check me-2 text-purple"></i>Official Competition &amp; Advancement Rules</h5>
               <div class="text-muted-sb small" style="white-space:pre-line;">${escapeHtml(rules)}</div>
             </div>
-            ${activeAdvStage ? `
+            ${
+                activeAdvStage
+                    ? `
               <a href="register.html?stage=${activeAdvStage.stage_number}" class="btn btn-honey btn-sm flex-shrink-0">
                 Qualified for Stage ${activeAdvStage.stage_number}? Register <i class="bi bi-arrow-right ms-1"></i>
-              </a>` : ''}
+              </a>`
+                    : ''
+            }
           </div>
-        </div>` : ''}
+        </div>`
+              : ''
+      }
     `;
 }
 
@@ -108,7 +125,7 @@ function renderStagesAndRules(comp) {
         return;
     }
 
-  const { data: comp, error } = await fetchActiveCompetition();
+    const { data: comp, error } = await fetchActiveCompetition();
 
     if (error) {
         document.getElementById('statusBadge').innerHTML =
@@ -124,8 +141,7 @@ function renderStagesAndRules(comp) {
     }
 
     if (!comp) {
-        document.getElementById('statusBadge').innerHTML =
-            '<i class="bi bi-info-circle"></i> No Competition Open';
+        document.getElementById('statusBadge').innerHTML = '<i class="bi bi-info-circle"></i> No Competition Open';
         document.getElementById('heroTitle').textContent = 'No Competition Currently Open';
         document.getElementById('heroDesc').textContent =
             'Please check back later for the next Junior Genius spelling bee competition.';
@@ -140,31 +156,37 @@ function renderStagesAndRules(comp) {
     const entryStage = comp.has_stages ? getCompetitionEntryStage(comp) : null;
     const win = entryStage ? getStageWindowState(comp, entryStage) : getCompetitionWindowState(comp);
 
-  document.getElementById('heroTitle').textContent = comp.name;
-  document.getElementById('heroDesc').textContent =
-    comp.description || 'Register for the upcoming Junior Genius spelling bee competition.';
+    document.getElementById('heroTitle').textContent = comp.name;
+    document.getElementById('heroDesc').textContent =
+        comp.description || 'Register for the upcoming Junior Genius spelling bee competition.';
 
     document.getElementById('statusBadge').innerHTML = win.open
         ? `<i class="bi bi-check-circle-fill"></i> ${comp.has_stages && entryStage ? `${entryStage.name} Open` : 'Registration Open'}`
-        : (win.state === 'scheduled'
-            ? '<i class="bi bi-clock-fill"></i> Opens Soon'
-            : '<i class="bi bi-x-circle-fill"></i> Registration Closed');
+        : win.state === 'scheduled'
+          ? '<i class="bi bi-clock-fill"></i> Opens Soon'
+          : '<i class="bi bi-x-circle-fill"></i> Registration Closed';
 
     if (!win.open) {
-        disableCta(win.state === 'scheduled'
-            ? `Opens ${formatDate(entryStage?.registration_opens_at || comp.registration_opens_at)}`
-            : 'Registration Closed');
+        disableCta(
+            win.state === 'scheduled'
+                ? `Opens ${formatDate(entryStage?.registration_opens_at || comp.registration_opens_at)}`
+                : 'Registration Closed',
+        );
     } else if (comp.has_stages && entryStage) {
         document.getElementById('ctaBtn').innerHTML = `Register for Stage 1 <i class="bi bi-arrow-right ms-1"></i>`;
     }
 
-  const hasFlyer = /^https?:\/\//i.test(comp.flyer_url || '');
-  const flyerTopHtml = hasFlyer ? `
+    const hasFlyer = /^https?:\/\//i.test(comp.flyer_url || '');
+    const flyerTopHtml = hasFlyer
+        ? `
       <button type="button" class="home-flyer-top" id="homeFlyerThumb" aria-label="View full competition flyer">
-        <img src="${escapeHtml(comp.flyer_url)}" alt="${escapeHtml(comp.name)} flyer"
-          class="home-flyer-thumb" onerror="this.closest('.home-flyer-top')?.remove()">
-        <span class="home-flyer-hint"><i class="bi bi-arrows-fullscreen"></i> Tap to view full flyer</span>
-      </button>` : '';
+        <span class="home-flyer-frame">
+          <img src="${escapeHtml(comp.flyer_url)}" alt="${escapeHtml(comp.name)} flyer"
+            class="home-flyer-thumb" onerror="this.closest('.home-flyer-top')?.remove()">
+        </span>
+        <span class="home-flyer-hint"><i class="bi bi-arrows-fullscreen"></i> Click to view full flyer</span>
+      </button>`
+        : '';
 
     const displayFee = entryStage ? (entryStage.fee_amount ?? comp.fee_amount ?? 0) : (comp.fee_amount ?? 0);
     const displayFeeNote = entryStage?.fee_note || comp.fee_note;
@@ -173,46 +195,61 @@ function renderStagesAndRules(comp) {
     const displayCloses = entryStage?.registration_closes_at || comp.registration_closes_at;
     const displayOpens = entryStage?.registration_opens_at || comp.registration_opens_at;
 
-  document.getElementById('infoCard').innerHTML = renderCardShell('Competition Information', `
-      <div class="mb-3 d-flex align-items-start gap-3">
-        <span class="info-item-icon icon-purple"><i class="bi bi-calendar-event"></i></span>
-        <div><small class="text-muted-sb d-block">Event Date</small><strong>${escapeHtml(formatDate(displayEventDate))}</strong></div>
-      </div>
-      <div class="mb-3 d-flex align-items-start gap-3">
-        <span class="info-item-icon icon-pink"><i class="bi bi-geo-alt"></i></span>
-        <div><small class="text-muted-sb d-block">Venue</small><strong>${escapeHtml(displayVenue)}</strong></div>
-      </div>
-      <div class="mb-3 d-flex align-items-start gap-3">
-        <span class="info-item-icon icon-honey"><i class="bi bi-cash-coin"></i></span>
-        <div>
-          <small class="text-muted-sb d-block">${comp.has_stages ? 'Stage 1 Entry Fee' : 'Entry Fee'}</small>
-          <strong>GHS ${escapeHtml(displayFee)}</strong>
-          ${comp.has_stages && comp.stages?.length > 1 ? `<div class="text-purple small fw-semibold">${comp.stages.length} stages — see stage fees below</div>` : ''}
-          ${displayFeeNote ? `<div class="text-muted-sb small">${escapeHtml(displayFeeNote)}</div>` : ''}
+    document.getElementById('infoCard').innerHTML = renderCardShell(
+        'Competition Information',
+        `
+      <div class="hero-info-grid">
+        <div class="hero-info-tile">
+          <span class="info-item-icon icon-purple"><i class="bi bi-calendar-event"></i></span>
+          <div class="hero-info-text">
+            <small class="text-muted-sb d-block">Event Date</small>
+            <strong>${escapeHtml(formatDate(displayEventDate))}</strong>
+          </div>
+        </div>
+        <div class="hero-info-tile">
+          <span class="info-item-icon icon-pink"><i class="bi bi-geo-alt"></i></span>
+          <div class="hero-info-text">
+            <small class="text-muted-sb d-block">Venue</small>
+            <strong>${escapeHtml(displayVenue)}</strong>
+          </div>
+        </div>
+        <div class="hero-info-tile">
+          <span class="info-item-icon icon-honey"><i class="bi bi-cash-coin"></i></span>
+          <div class="hero-info-text">
+            <small class="text-muted-sb d-block">${comp.has_stages ? 'Stage 1 Entry Fee' : 'Entry Fee'}</small>
+            <strong>GHS ${escapeHtml(displayFee)}</strong>
+            ${comp.has_stages && comp.stages?.length > 1 ? `<div class="text-purple small fw-semibold">${comp.stages.length} stages total</div>` : ''}
+            ${displayFeeNote ? `<div class="text-muted-sb small">${escapeHtml(displayFeeNote)}</div>` : ''}
+          </div>
+        </div>
+        <div class="hero-info-tile">
+          <span class="info-item-icon icon-emerald"><i class="bi bi-people"></i></span>
+          <div class="hero-info-text">
+            <small class="text-muted-sb d-block">Eligibility</small>
+            <strong>${escapeHtml(formatEligibilitySummary(comp))}</strong>
+          </div>
+        </div>
+        <div class="hero-info-tile hero-info-tile-full">
+          <span class="info-item-icon icon-sky"><i class="bi bi-clock-history"></i></span>
+          <div class="hero-info-text">
+            <small class="text-muted-sb d-block">${win.state === 'scheduled' ? 'Registration Opens' : 'Registration Closes'}</small>
+            <strong>${escapeHtml(formatDateTime(win.state === 'scheduled' ? displayOpens : displayCloses))}</strong>
+          </div>
         </div>
       </div>
-      <div class="mb-3 d-flex align-items-start gap-3">
-        <span class="info-item-icon icon-emerald"><i class="bi bi-people"></i></span>
-        <div><small class="text-muted-sb d-block">Eligibility</small><strong>${escapeHtml(formatEligibilitySummary(comp))}</strong></div>
-      </div>
-      <div class="d-flex align-items-start gap-3">
-        <span class="info-item-icon icon-sky"><i class="bi bi-clock-history"></i></span>
-        <div>
-          <small class="text-muted-sb d-block">${win.state === 'scheduled' ? 'Registration Opens' : 'Registration Closes'}</small>
-          <strong>${escapeHtml(formatDateTime(win.state === 'scheduled' ? displayOpens : displayCloses))}</strong>
-        </div>
-      </div>
-    `, flyerTopHtml);
+    `,
+        flyerTopHtml,
+    );
 
     renderStagesAndRules(comp);
 
-  const thumb = document.getElementById('homeFlyerThumb');
-  if (thumb && window.bootstrap?.Modal) {
-    const modal = new bootstrap.Modal(document.getElementById('homeFlyerModal'));
-    thumb.addEventListener('click', () => {
-      document.getElementById('homeFlyerTitle').textContent = comp.name;
-      document.getElementById('homeFlyerImg').src = comp.flyer_url;
-      modal.show();
-    });
-  }
+    const thumb = document.getElementById('homeFlyerThumb');
+    if (thumb && window.bootstrap?.Modal) {
+        const modal = new bootstrap.Modal(document.getElementById('homeFlyerModal'));
+        thumb.addEventListener('click', () => {
+            document.getElementById('homeFlyerTitle').textContent = comp.name;
+            document.getElementById('homeFlyerImg').src = comp.flyer_url;
+            modal.show();
+        });
+    }
 })();
