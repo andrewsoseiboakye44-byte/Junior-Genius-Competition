@@ -31,29 +31,19 @@ let listenersBound = false;
     return;
   }
 
-  if (parsed?.registration && parsed.registration.reg_number === reg_number) {
-    await hydrateRegistrationStage(parsed.registration);
-    document.getElementById('loading').classList.add('d-none');
-    render(parsed.registration);
-    try {
-      const { registration } = await verifyRegistrationLookup(reg_number, phone);
-      if (registration) {
-        await hydrateRegistrationStage(registration);
-        sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone, registration }));
-        render(registration);
-      }
-    } catch {}
-    return;
-  }
-
+  // Always verify against the server before showing status or allowing a download.
+  // Never trust a cached registration from sessionStorage as the approval source.
   try {
     const { registration } = await verifyRegistrationLookup(reg_number, phone);
+    if (!registration) throw new Error('No registration found matching that registration number and phone number.');
     await hydrateRegistrationStage(registration);
     document.getElementById('loading').classList.add('d-none');
     sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone, registration }));
     render(registration);
   } catch (err) {
+    sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone }));
     document.getElementById('loading').classList.add('d-none');
+    document.getElementById('content').classList.add('d-none');
     document.getElementById('errorText').textContent = err.message;
     document.getElementById('errorState').classList.remove('d-none');
     showToast(err.message, 'danger');
@@ -125,10 +115,6 @@ function render(reg) {
       dlNote.classList.remove('d-none');
     }
   }
-
-  document.getElementById('copyRegBtn')?.addEventListener('click', () => {
-    copyText(reg.reg_number, 'Registration number copied');
-  });
 
   const comp = reg.competition || {};
   const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);

@@ -265,6 +265,8 @@
     <script src="assets/js/admin.js"></script>
     <script>
         const PAGE_SIZE = 25;
+        const FETCH_PAGE_SIZE = 500;
+        const RPC_BATCH_SIZE = 500;
         let competitions = [];
         let rows = [];
         let selected = new Set();
@@ -538,11 +540,11 @@
                    grade:grade_id(label,sort_order),
                    competition:competition_id(*)`;
 
-            let q = sb.from('registrations').select(cols, { count: 'exact' }).limit(500);
+            let q = sb.from('registrations').select(cols, { count: 'exact' });
 
             if (sortBy === 'reg_asc') q = q.order('reg_number', { ascending: true });
             else if (!legacyFallback && sortBy === 'grade_asc') q = q.order('grade_label', { ascending: true, nullsFirst: false }).order('reg_number', { ascending: true });
-            else q = q.order('created_at', { ascending: false });
+            else q = q.order('created_at', { ascending: false }).order('id', { ascending: false });
 
             if (comp) q = q.eq('competition_id', comp);
             if (!legacyFallback && stageVal) q = q.eq('stage_number', Number(stageVal));
@@ -582,13 +584,38 @@
             return list;
         }
 
+        async function fetchAllRegistrations(legacyFallback = false) {
+            const collected = [];
+            let from = 0;
+            let totalCount = null;
+            for (let guard = 0; guard < 200; guard++) {
+                const q = buildRegistrationsQuery(legacyFallback).range(from, from + FETCH_PAGE_SIZE - 1);
+                const { data, count, error } = await q;
+                if (error) return { data: null, count: null, error };
+                if (typeof count === 'number') totalCount = count;
+                const batch = data || [];
+                collected.push(...batch);
+                if (batch.length === 0) break;
+                if (totalCount != null && collected.length >= totalCount) break;
+                if (totalCount == null && batch.length < FETCH_PAGE_SIZE) break;
+                from += batch.length;
+            }
+            return { data: collected, count: totalCount ?? collected.length, error: null };
+        }
+
+        function chunkArray(items, size) {
+            const out = [];
+            for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+            return out;
+        }
+
         async function load() {
-            let [mainRes] = await Promise.all([buildRegistrationsQuery(false), refreshStatusCounts(), refreshGradeSummary()]);
+            let [mainRes] = await Promise.all([fetchAllRegistrations(false), refreshStatusCounts(), refreshGradeSummary()]);
             let { data, count, error } = mainRes;
 
             if (error && isSchemaMissingError(error)) {
                 showSchemaUpgradeNotice(error.message);
-                const fbRes = await buildRegistrationsQuery(true);
+                const fbRes = await fetchAllRegistrations(true);
                 data = fbRes.data;
                 count = fbRes.count;
                 error = fbRes.error;
@@ -790,6 +817,52 @@
             reviewModal.show();
         }
 
+        async function reviewBatch(ids, opts) {
+            const { data, error } = await sb.rpc('admin_review_registrations', {
+                p_registration_ids: ids,
+                p_action: opts.action,
+                p_send_sms: opts.send_sms,
+                p_include_reason: opts.include_reason,
+                p_reason: opts.reason,
+            });
+            if (!error && data) return data;
+            if (!isRpcMissingError(error)) {
+                throw new Error(error?.message || 'Review failed.');
+            }
+            if (ids.length === 1) {
+                const fallback = await adminCall('review-registration', {
+                    registration_id: ids[0],
+                    action: opts.action,
+                    send_sms: opts.send_sms,
+                    include_reason: opts.include_reason,
+                    reason: opts.reason,
+                });
+                const smsOk = Boolean(fallback?.sms?.ok);
+                const smsFailed = Boolean(opts.send_sms && fallback?.sms && !smsOk);
+                return {
+                    ok: true,
+                    updated: fallback?.registration ? 1 : 0,
+                    sent: opts.send_sms ? (smsOk ? 1 : 0) : 0,
+                    failed: smsFailed ? 1 : 0,
+                    sms_error: smsFailed ? (fallback.sms.error || null) : null,
+                };
+            }
+            const fallback = await adminCall('bulk-review', {
+                registration_ids: ids,
+                action: opts.action,
+                send_sms: opts.send_sms,
+                include_reason: opts.include_reason,
+                reason: opts.reason,
+            });
+            return {
+                ok: true,
+                updated: Number(fallback?.updated || 0),
+                sent: Number(fallback?.sent || 0),
+                failed: Number(fallback?.failed || 0),
+                sms_error: null,
+            };
+        }
+
         async function doReview() {
             const btn = document.getElementById('confirmReviewBtn');
             const send_sms = document.getElementById('sendSms').checked;
@@ -801,44 +874,33 @@
                 return;
             }
 
+            const targets = [...currentTargets];
+            const action = currentAction;
             setBtnLoading(btn, true, 'Saving…');
+            const totals = { updated: 0, sent: 0, failed: 0, sms_error: null };
             try {
-                let res = null;
-                const { data: rpcData, error: rpcErr } = await sb.rpc('admin_review_registrations', {
-                    p_registration_ids: currentTargets,
-                    p_action: currentAction,
-                    p_send_sms: send_sms,
-                    p_include_reason: include_reason,
-                    p_reason: reason,
-                });
-
-                if (!rpcErr && rpcData) {
-                    res = rpcData;
-                } else if (isRpcMissingError(rpcErr)) {
-                    if (currentTargets.length === 1) {
-                        res = await adminCall('review-registration', {
-                            registration_id: currentTargets[0], action: currentAction, send_sms, include_reason, reason,
-                        });
-                    } else {
-                        res = await adminCall('bulk-review', {
-                            registration_ids: currentTargets, action: currentAction, send_sms, include_reason, reason,
-                        });
-                    }
-                } else if (rpcErr) {
-                    throw new Error(rpcErr.message);
+                for (const batch of chunkArray(targets, RPC_BATCH_SIZE)) {
+                    const res = await reviewBatch(batch, {
+                        action, send_sms, include_reason, reason,
+                    });
+                    totals.updated += Number(res?.updated || 0);
+                    totals.sent += Number(res?.sent || 0);
+                    totals.failed += Number(res?.failed || 0);
+                    if (res?.sms_error && !totals.sms_error) totals.sms_error = res.sms_error;
                 }
 
-                if (send_sms && res?.failed > 0) {
-                    showToast(`Reviewed, but SMS failed: ${res.sms_error || 'check SMS Logs'}`, 'warning');
+                if (send_sms && totals.failed > 0) {
+                    showToast(`Reviewed, but SMS failed: ${totals.sms_error || 'check SMS Logs'}`, 'warning');
                 } else {
                     showToast('Reviewed successfully', 'success');
                 }
                 reviewModal.hide();
-                await Promise.all([load(), refreshPendingBadge()]);
             } catch (err) {
-                showToast(err.message, 'danger');
+                const prefix = totals.updated > 0 ? `Processed ${totals.updated} registration(s), but then failed: ` : '';
+                showToast(prefix + err.message, 'danger');
             } finally {
                 setBtnLoading(btn, false);
+                if (totals.updated > 0) await Promise.all([load(), refreshPendingBadge()]);
             }
         }
 
@@ -867,36 +929,48 @@
 
         async function doQualify() {
             const btn = document.getElementById('confirmQualifyBtn');
-            const sendSms = qualifyAction === 'qualified' && document.getElementById('qualifySendSms').checked;
+            const action = qualifyAction;
+            const targets = [...qualifyTargets];
+            const sendSms = action === 'qualified' && document.getElementById('qualifySendSms').checked;
             setBtnLoading(btn, true, 'Updating…');
+            const totals = { updated: 0, sent: 0, failed: 0, missing_next_stage: 0, sms_error: null };
             try {
-                const { data, error } = await sb.rpc('admin_qualify_registrations', {
-                    p_registration_ids: qualifyTargets,
-                    p_qualification_status: qualifyAction,
-                    p_send_sms: sendSms,
-                    p_site_url: window.location.origin,
-                });
-                if (error) throw new Error(error.message);
+                for (const batch of chunkArray(targets, RPC_BATCH_SIZE)) {
+                    const { data, error } = await sb.rpc('admin_qualify_registrations', {
+                        p_registration_ids: batch,
+                        p_qualification_status: action,
+                        p_send_sms: sendSms,
+                        p_site_url: window.location.origin,
+                    });
+                    if (error) throw new Error(error.message);
+                    totals.updated += Number(data?.updated || 0);
+                    totals.sent += Number(data?.sent || 0);
+                    totals.failed += Number(data?.failed || 0);
+                    totals.missing_next_stage += Number(data?.missing_next_stage || 0);
+                    if (data?.sms_error && !totals.sms_error) totals.sms_error = data.sms_error;
+                }
 
-                qualifyModal.hide();
-                if (qualifyAction === 'qualified') {
-                    if (data?.missing_next_stage > 0) {
-                        showToast(`Marked ${data.updated} qualified (create next stage in Competitions to send stage link SMS).`, 'warning');
-                    } else if (sendSms && data?.failed > 0) {
-                        showToast(`Qualified ${data.updated}, SMS sent: ${data.sent}, failed: ${data.failed}`, 'warning');
+                if (action === 'qualified') {
+                    if (totals.missing_next_stage > 0) {
+                        showToast(`Marked ${totals.updated} qualified. ${totals.missing_next_stage} have no next stage configured yet (create it in Competitions to send stage link SMS).`, 'warning');
+                    } else if (sendSms && totals.failed > 0) {
+                        showToast(`Qualified ${totals.updated}, SMS sent: ${totals.sent}, failed: ${totals.failed}${totals.sms_error ? ` (${totals.sms_error})` : ''}`, 'warning');
                     } else if (sendSms) {
-                        showToast(`Marked ${data.updated} qualified and sent ${data.sent} advancement SMS!`, 'success');
+                        showToast(`Marked ${totals.updated} qualified and sent ${totals.sent} advancement SMS!`, 'success');
                     } else {
-                        showToast(`Marked ${data.updated} qualified for the next stage.`, 'success');
+                        showToast(`Marked ${totals.updated} qualified for the next stage.`, 'success');
                     }
                 } else {
-                    showToast(`Marked ${data.updated} not qualified (Registration IDs deactivated for next stage).`, 'success');
+                    showToast(`Marked ${totals.updated} not qualified (Registration IDs deactivated for next stage).`, 'success');
                 }
-                await load();
+                qualifyModal.hide();
             } catch (err) {
-                showToast(err.message, 'danger');
+                const prefix = totals.updated > 0 ? `Processed ${totals.updated} contestant(s), but then failed: ` : '';
+                showToast(prefix + err.message, 'danger');
+                if (totals.updated > 0) qualifyModal.hide();
             } finally {
                 setBtnLoading(btn, false);
+                if (totals.updated > 0) await load();
             }
         }
 
