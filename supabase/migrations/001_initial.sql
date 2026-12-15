@@ -366,9 +366,9 @@ INSERT INTO public.sms_templates (key, body, is_enabled, description) VALUES
     ),
     (
         'approval',
-        'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has been APPROVED for {competition_name} on {event_date} at {venue}.',
+        'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.',
         true,
-        'Sent when an admin approves a registration'
+        'Sent when an admin confirms payment and approves a registration'
     ),
     (
         'rejection',

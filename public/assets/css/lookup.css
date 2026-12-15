@@ -1027,6 +1027,31 @@
     border: 1px solid var(--sb-gray-light);
 }
 
+.tracker-actions .btn:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.tracker-download-note {
+    display: flex;
+    align-items: flex-start;
+    gap: .45rem;
+    margin: .75rem 0 0;
+    padding: .65rem .8rem;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: .82rem;
+    line-height: 1.45;
+}
+
+.tracker-download-note i {
+    margin-top: .15rem;
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 991px) {
     .tracker-search-grid {

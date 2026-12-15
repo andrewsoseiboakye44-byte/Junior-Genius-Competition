@@ -204,6 +204,12 @@
                 </div>
                 <div class="modal-body">
                     <div id="reviewInfo" class="mb-3"></div>
+                    <div class="form-check mb-3 d-none" id="paymentConfirmWrap">
+                        <input class="form-check-input" type="checkbox" id="confirmPayment">
+                        <label class="form-check-label fw-semibold" for="confirmPayment">
+                            I have seen the payment screenshot and confirmed the registrant's Mobile Money payment
+                        </label>
+                    </div>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="sendSms" checked>
                         <label class="form-check-label" for="sendSms">Send SMS notification to guardian</label>
@@ -372,6 +378,11 @@
             document.getElementById('includeReason').addEventListener('change', e =>
                 document.getElementById('reasonBox').classList.toggle('d-none', !e.target.checked));
             document.getElementById('confirmReviewBtn').addEventListener('click', doReview);
+            document.getElementById('confirmPayment').addEventListener('change', (e) => {
+                if (currentAction === 'approve') {
+                    document.getElementById('confirmReviewBtn').disabled = !e.target.checked;
+                }
+            });
             document.getElementById('confirmQualifyBtn').addEventListener('click', doQualify);
             document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 
@@ -394,7 +405,7 @@
             });
 
             document.getElementById('detailPdfBtn').addEventListener('click', () => {
-                if (activeDetailRow) generateRegistrationPdf(activeDetailRow);
+                if (activeDetailRow) generateRegistrationPdf(activeDetailRow, { allowUnapproved: true });
             });
             document.getElementById('detailApproveBtn').addEventListener('click', () => {
                 if (!activeDetailRow) return;
@@ -740,6 +751,7 @@
           <div class="col-sm-6"><div class="detail-label">Address</div><div class="detail-value">${escapeHtml(r.address || '—')}</div></div>
           <div class="col-sm-6"><div class="detail-label">Competition</div><div class="detail-value">${escapeHtml(r.competition?.name || '—')}</div></div>
           <div class="col-sm-6"><div class="detail-label">Stage &amp; Fee</div><div class="detail-value">${escapeHtml(r.stage?.name || `Stage ${r.stage_number || 1}`)} (GHS ${escapeHtml(r.stage?.fee_amount ?? r.competition?.fee_amount ?? 0)})</div></div>
+          <div class="col-sm-6"><div class="detail-label">Form Download</div><div class="detail-value">${r.status === 'approved' ? 'Unlocked (approved)' : 'Locked until payment is confirmed and approved'}</div></div>
           ${r.review_notes ? `<div class="col-12"><div class="sb-alert sb-alert-info mb-0"><strong>Review Note:</strong> ${escapeHtml(r.review_notes)}</div></div>` : ''}
         </div>`;
 
@@ -753,15 +765,22 @@
             if (!ids.length) return;
             currentAction = action;
             currentTargets = ids;
+            const isApprove = action === 'approve';
             document.getElementById('reviewTitle').textContent =
-                (action === 'approve' ? 'Approve' : 'Reject') + ` ${ids.length} registration${ids.length > 1 ? 's' : ''}`;
-            document.getElementById('reviewInfo').innerHTML =
-                `<div class="sb-alert sb-alert-info">${ids.length} registration(s) will be marked as <strong>${action === 'approve' ? 'approved' : 'rejected'}</strong>.</div>`;
-            document.getElementById('sendSms').checked = action === 'approve';
-            document.getElementById('reasonWrap').classList.toggle('d-none', action === 'approve');
+                (isApprove ? 'Approve' : 'Reject') + ` ${ids.length} registration${ids.length > 1 ? 's' : ''}`;
+            document.getElementById('reviewInfo').innerHTML = isApprove
+                ? `<div class="sb-alert sb-alert-warning"><strong>Confirm payment first.</strong> Check the registrant's payment screenshot on WhatsApp before approving. ${ids.length} registration(s) will be marked <strong>approved</strong>, the registration form download will unlock for the registrant, and an approval SMS will be sent.</div>`
+                : `<div class="sb-alert sb-alert-info">${ids.length} registration(s) will be marked <strong>rejected</strong>.</div>`;
+            document.getElementById('paymentConfirmWrap').classList.toggle('d-none', !isApprove);
+            document.getElementById('confirmPayment').checked = false;
+            document.getElementById('sendSms').checked = isApprove;
+            document.getElementById('reasonWrap').classList.toggle('d-none', isApprove);
             document.getElementById('includeReason').checked = false;
             document.getElementById('reasonBox').classList.add('d-none');
             document.getElementById('reasonText').value = '';
+            const confirmBtn = document.getElementById('confirmReviewBtn');
+            confirmBtn.textContent = isApprove ? 'Confirm Payment & Approve' : 'Confirm Reject';
+            confirmBtn.disabled = isApprove;
             reviewModal.show();
         }
 
@@ -770,6 +789,11 @@
             const send_sms = document.getElementById('sendSms').checked;
             const include_reason = currentAction === 'reject' && document.getElementById('includeReason').checked;
             const reason = include_reason ? document.getElementById('reasonText').value.trim() : null;
+
+            if (currentAction === 'approve' && !document.getElementById('confirmPayment').checked) {
+                showToast('Please confirm the registrant\'s payment screenshot before approving.', 'warning');
+                return;
+            }
 
             setBtnLoading(btn, true, 'Saving…');
             try {

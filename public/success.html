@@ -82,9 +82,11 @@
                 <div id="paymentCard" class="payment-card d-none"></div>
 
                 <div class="d-grid gap-2">
-                    <button type="button" class="btn btn-honey btn-lg" id="downloadBtn">
-                        <i class="bi bi-download me-2"></i>Download Registration Slip (PDF)
+                    <button type="button" class="btn btn-honey btn-lg" id="downloadBtn" disabled
+                        aria-disabled="true">
+                        <i class="bi bi-lock me-2"></i>Download Locked Until Approved
                     </button>
+                    <p class="download-lock-note d-none" id="downloadNote"></p>
                     <div class="row g-2">
                         <div class="col-sm-6">
                             <a class="btn btn-outline-navy w-100" href="register.html" id="anotherBtn">

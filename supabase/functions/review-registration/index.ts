@@ -10,7 +10,7 @@ import {
 
 const DEFAULT_TEMPLATES: Record<'approve' | 'reject', string> = {
     approve:
-        'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has been APPROVED for {competition_name} on {event_date} at {venue}.',
+        'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.',
     reject:
         'Dear {guardian_name}, registration {reg_number} for {contestant_name} was not approved for {competition_name}.',
 };

@@ -586,6 +586,62 @@ function loadPdfLogo() {
     return _pdfLogoPromise;
 }
 
+/* Load the Inter font files once so the PDF uses a clean, readable typeface. */
+let _pdfFontsPromise = null;
+function loadPdfFonts() {
+    if (_pdfFontsPromise) return _pdfFontsPromise;
+    _pdfFontsPromise = (async () => {
+        const files = {
+            regular: 'Inter_400Regular.ttf',
+            bold: 'Inter_600SemiBold.ttf',
+            italic: 'Inter_400Regular_Italic.ttf',
+        };
+        const bases = ['assets/fonts/', '../assets/fonts/', '/assets/fonts/'];
+        const toBinary = (buffer) => {
+            const bytes = new Uint8Array(buffer);
+            const chunk = 0x8000;
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += chunk) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+            }
+            return binary;
+        };
+        const loadBase = async (base) => {
+            const [regularRes, boldRes, italicRes] = await Promise.all([
+                fetch(base + files.regular, { cache: 'force-cache' }),
+                fetch(base + files.bold, { cache: 'force-cache' }),
+                fetch(base + files.italic, { cache: 'force-cache' }),
+            ]);
+            if (!regularRes.ok || !boldRes.ok || !italicRes.ok) {
+                throw new Error('PDF fonts could not be loaded.');
+            }
+            const [regular, bold, italic] = await Promise.all([
+                regularRes.arrayBuffer(),
+                boldRes.arrayBuffer(),
+                italicRes.arrayBuffer(),
+            ]);
+            return {
+                regular: toBinary(regular),
+                bold: toBinary(bold),
+                italic: toBinary(italic),
+            };
+        };
+        const fallback = new Promise((resolve) => {
+            setTimeout(() => resolve(null), 9000);
+        });
+        const attempt = (async () => {
+            for (const base of bases) {
+                try {
+                    return await loadBase(base);
+                } catch {}
+            }
+            return null;
+        })();
+        return Promise.race([attempt, fallback]);
+    })();
+    return _pdfFontsPromise;
+}
+
 /* Stage rows are used to enrich the PDF with every stage's rules. */
 async function fetchPdfStages(comp) {
     if (!comp?.id || typeof sb === 'undefined' || !sb) return [];
@@ -604,7 +660,7 @@ async function fetchPdfStages(comp) {
     }
 }
 
-async function generateRegistrationPdf(reg) {
+async function generateRegistrationPdf(reg, options = {}) {
     if (!window.jspdf?.jsPDF) {
         showToast('PDF library failed to load. Please refresh and try again.', 'danger');
         return;
@@ -613,14 +669,37 @@ async function generateRegistrationPdf(reg) {
         showToast('Registration details are still loading. Please try again.', 'warning');
         return;
     }
+    if (!options.allowUnapproved && reg.status !== 'approved') {
+        showToast('Download is available only after your payment is confirmed and your registration is approved.', 'warning');
+        return;
+    }
 
     const { jsPDF } = window.jspdf;
     const comp = reg.competition || {};
-    const [logo, fetchedStages] = await Promise.all([loadPdfLogo(), fetchPdfStages(comp)]);
+    const [logo, fetchedStages, fonts] = await Promise.all([
+        loadPdfLogo(),
+        fetchPdfStages(comp),
+        loadPdfFonts(),
+    ]);
     const pdfStages = fetchedStages.length
         ? fetchedStages
         : (Array.isArray(comp.stages) ? comp.stages : []);
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    let FONT = 'helvetica';
+    if (fonts) {
+        try {
+            doc.addFileToVFS('Inter-Regular.ttf', fonts.regular);
+            doc.addFont('Inter-Regular.ttf', 'Inter', 'normal');
+            doc.addFileToVFS('Inter-SemiBold.ttf', fonts.bold);
+            doc.addFont('Inter-SemiBold.ttf', 'Inter', 'bold');
+            doc.addFileToVFS('Inter-Italic.ttf', fonts.italic);
+            doc.addFont('Inter-Italic.ttf', 'Inter', 'italic');
+            doc.setFont('Inter', 'normal');
+            FONT = 'Inter';
+        } catch {
+            FONT = 'helvetica';
+        }
+    }
 
     /* ---------- Palette & page geometry ---------- */
     const NAVY = [30, 16, 60];
@@ -629,8 +708,8 @@ async function generateRegistrationPdf(reg) {
     const HONEY = [245, 158, 11];
     const HONEY_LIGHT = [252, 211, 77];
     const INK = [15, 23, 42];
-    const GRAY = [100, 116, 139];
-    const MUTED = [148, 163, 184];
+    const GRAY = [71, 85, 105];
+    const MUTED = [100, 116, 139];
     const LIGHT = [248, 250, 252];
     const BORDER = [226, 232, 240];
     const WHITE = [255, 255, 255];
@@ -683,7 +762,7 @@ async function generateRegistrationPdf(reg) {
 
     try {
         doc.setProperties({
-            title: `Registration Slip - ${regNo}`,
+            title: `Registration Form - ${regNo}`,
             subject: compName,
             author: brandName,
             creator: brandName,
@@ -713,19 +792,19 @@ async function generateRegistrationPdf(reg) {
         doc.rect(140, 16, 70, 1.1, 'F');
 
         doc.setTextColor(...WHITE);
-        doc.setFont('helvetica', 'bold');
+        doc.setFont(FONT, 'bold');
         doc.setFontSize(8);
         doc.text(fitOneLine(brandUpper, 102), M, 7.6);
-        doc.setFont('helvetica', 'normal');
+        doc.setFont(FONT, 'normal');
         doc.setFontSize(6.7);
         doc.setTextColor(214, 211, 226);
         doc.text(fitOneLine(compName, 102), M, 11.9);
 
-        doc.setFont('helvetica', 'bold');
+        doc.setFont(FONT, 'bold');
         doc.setFontSize(6.7);
         doc.setTextColor(...HONEY_LIGHT);
-        doc.text('REGISTRATION SLIP', 194, 7.6, { align: 'right' });
-        doc.setFont('helvetica', 'normal');
+        doc.text('REGISTRATION FORM', 194, 7.6, { align: 'right' });
+        doc.setFont(FONT, 'normal');
         doc.setTextColor(...WHITE);
         doc.text(regNo, 194, 11.9, { align: 'right' });
     };
@@ -744,8 +823,8 @@ async function generateRegistrationPdf(reg) {
         ensure(16);
         doc.setFillColor(...PURPLE);
         doc.roundedRect(M, y - 2.6, 2.4, 2.4, 0.5, 0.5, 'F');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9.2);
+        doc.setFont(FONT, 'bold');
+        doc.setFontSize(9.5);
         doc.setTextColor(...NAVY);
         doc.text(String(title).toUpperCase(), M + 5, y);
         doc.setDrawColor(...BORDER);
@@ -756,22 +835,22 @@ async function generateRegistrationPdf(reg) {
 
     const drawRow = (label, value) => {
         const labelW = 43;
-        const lineH = 4.35;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
+        const lineH = 4.55;
+        doc.setFont(FONT, 'bold');
+        doc.setFontSize(9.4);
         const lines = doc.splitTextToSize(pdfSafe(value, 'N/A'), CW - labelW - 2);
-        const rowH = Math.max(6.8, lines.length * lineH + 2.6);
+        const rowH = Math.max(7, lines.length * lineH + 2.6);
         ensure(rowH + 1.2);
 
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.1);
+        doc.setFont(FONT, 'normal');
+        doc.setFontSize(8.4);
         doc.setTextColor(...GRAY);
-        doc.text(pdfSafe(label, ''), M + 1.5, y + 4.5);
+        doc.text(pdfSafe(label, ''), M + 1.5, y + 4.6);
 
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
+        doc.setFont(FONT, 'bold');
+        doc.setFontSize(9.4);
         doc.setTextColor(...INK);
-        lines.forEach((line, i) => doc.text(line, M + labelW, y + 4.5 + i * lineH));
+        lines.forEach((line, i) => doc.text(line, M + labelW, y + 4.6 + i * lineH));
 
         doc.setDrawColor(...BORDER);
         doc.setLineWidth(0.2);
@@ -780,41 +859,41 @@ async function generateRegistrationPdf(reg) {
     };
 
     const drawSubheading = (title, small = false) => {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(small ? 8.1 : 8.9);
+        doc.setFont(FONT, 'bold');
+        doc.setFontSize(small ? 8.4 : 9.3);
         const lines = doc.splitTextToSize(pdfSafe(title, ''), CW);
-        ensure(lines.length * 4.1 + 10);
+        ensure(lines.length * 4.3 + 10);
         doc.setTextColor(...(small ? INK : PURPLE));
-        lines.forEach((line, i) => doc.text(line, M, y + 3.4 + i * 4.1));
-        y += lines.length * 4.1 + 2.6;
+        lines.forEach((line, i) => doc.text(line, M, y + 3.5 + i * 4.3));
+        y += lines.length * 4.3 + 2.8;
     };
 
     const drawParagraph = (text, opts = {}) => {
-        const size = opts.size || 8.7;
+        const size = opts.size || 9.1;
         const lineH = size * 0.52;
         const marker = opts.marker || null;
         const dot = Boolean(opts.dot);
         const indent = (marker || dot) ? 6 : 0;
 
-        doc.setFont('helvetica', opts.italic ? 'italic' : 'normal');
+        doc.setFont(FONT, opts.italic ? 'italic' : 'normal');
         doc.setFontSize(size);
         doc.setTextColor(...(opts.color || INK));
         const lines = doc.splitTextToSize(pdfSafe(text, ''), CW - indent);
 
         lines.forEach((line, i) => {
-            ensure(lineH + 0.4);
+            ensure(lineH + 0.5);
             if (i === 0 && dot) {
                 doc.setFillColor(...PURPLE);
-                doc.circle(M + 2, y + 1.5, 0.8, 'F');
+                doc.circle(M + 2, y + 1.6, 0.85, 'F');
             }
             if (i === 0 && marker) {
-                doc.setFont('helvetica', 'bold');
+                doc.setFont(FONT, 'bold');
                 doc.setTextColor(...PURPLE);
-                doc.text(marker, M + 0.5, y + 3.4);
-                doc.setFont('helvetica', opts.italic ? 'italic' : 'normal');
+                doc.text(marker, M + 0.5, y + 3.5);
+                doc.setFont(FONT, opts.italic ? 'italic' : 'normal');
                 doc.setTextColor(...(opts.color || INK));
             }
-            doc.text(line, M + indent, y + 3.4);
+            doc.text(line, M + indent, y + 3.5);
             y += lineH;
         });
 
@@ -869,27 +948,27 @@ async function generateRegistrationPdf(reg) {
         doc.addImage(logo.dataUrl, 'PNG', M + (30 - lw) / 2, 8.5 + (25 - lh) / 2, lw, lh);
     } else {
         doc.setTextColor(...NAVY);
-        doc.setFont('helvetica', 'bold');
+        doc.setFont(FONT, 'bold');
         doc.setFontSize(14);
         doc.text('JG', M + 15, 23.5, { align: 'center' });
     }
 
     doc.setTextColor(...WHITE);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(12.2);
     doc.text(fitOneLine(brandUpper, 78), M + 35, 16.5);
 
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(FONT, 'normal');
     doc.setFontSize(7.2);
     doc.setTextColor(216, 213, 226);
     doc.text('Official Competition Registration System', M + 35, 21.5);
 
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(8.7);
     doc.setTextColor(...HONEY_LIGHT);
     doc.text(fitOneLine(compName, 80), M + 35, 28.5);
 
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(FONT, 'normal');
     doc.setFontSize(7.1);
     doc.setTextColor(230, 232, 240);
     doc.text(fitOneLine(email, 60), 194, 12.3, { align: 'right' });
@@ -899,19 +978,19 @@ async function generateRegistrationPdf(reg) {
     doc.setDrawColor(85, 66, 125);
     doc.setLineWidth(0.25);
     doc.line(136, 24.6, 194, 24.6);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(6.4);
     doc.setTextColor(...HONEY_LIGHT);
     doc.text('OFFICIAL REGISTRATION DOCUMENT', 194, 29.8, { align: 'right' });
 
     /* ---------- Title & registration ID ---------- */
     y = 55;
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(17);
     doc.setTextColor(...NAVY);
-    doc.text('REGISTRATION SLIP', M, y);
+    doc.text('REGISTRATION FORM', M, y);
 
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(FONT, 'normal');
     doc.setFontSize(8.6);
     doc.setTextColor(...GRAY);
     doc.text(
@@ -920,7 +999,7 @@ async function generateRegistrationPdf(reg) {
         y + 6.4
     );
 
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(6.5);
     doc.setTextColor(...MUTED);
     doc.text('REGISTRATION ID', 194, y - 4.5, { align: 'right' });
@@ -928,7 +1007,7 @@ async function generateRegistrationPdf(reg) {
     doc.setTextColor(...NAVY);
     doc.text(regNo, 194, y + 2, { align: 'right' });
 
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(7.4);
     const pillW = Math.max(30, doc.getTextWidth(statusMeta.pdfLabel) + 12);
     doc.setFillColor(...statusMeta.color);
@@ -954,7 +1033,7 @@ async function generateRegistrationPdf(reg) {
     cells.forEach(([label, value], i) => {
         const cx = M + i * cellW + 5;
         const maxW = cellW - 9;
-        doc.setFont('helvetica', 'bold');
+        doc.setFont(FONT, 'bold');
         doc.setFontSize(6.2);
         doc.setTextColor(...MUTED);
         doc.text(label, cx, summaryY + 6.4);
@@ -1020,29 +1099,33 @@ async function generateRegistrationPdf(reg) {
     doc.setLineWidth(0.3);
     doc.roundedRect(M, y, CW, panelH, 3, 3, 'FD');
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.8);
+    doc.setFont(FONT, 'normal');
+    doc.setFontSize(7);
     doc.setTextColor(146, 64, 14);
     doc.text(reg.status === 'pending_review' ? 'AMOUNT DUE' : 'ENTRY FEE', M + 6, y + 7.5);
 
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(FONT, 'bold');
     doc.setFontSize(16);
     doc.setTextColor(...NAVY);
     doc.text(`GHS ${fee}`, M + 6, y + 17);
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.3);
+    doc.setFont(FONT, 'normal');
+    doc.setFontSize(7.7);
     doc.setTextColor(146, 64, 14);
     doc.text(`Reference: ${regNo}`, M + 6, y + 23);
-    doc.text(`Status: ${statusMeta.label}`, M + 6, y + 28.5);
+    doc.text(
+        reg.status === 'approved' ? 'Payment: Confirmed' : 'Payment: Pending confirmation',
+        M + 6,
+        y + 28.5
+    );
 
     doc.setDrawColor(253, 230, 138);
     doc.setLineWidth(0.3);
     doc.line(M + 58, y + 4, M + 58, y + panelH - 3);
 
     const rx = M + 66;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.8);
+    doc.setFont(FONT, 'bold');
+    doc.setFontSize(7);
     doc.setTextColor(146, 64, 14);
     doc.text('MOBILE MONEY PAYMENT', rx, y + 7.5);
 
@@ -1050,27 +1133,33 @@ async function generateRegistrationPdf(reg) {
     doc.setTextColor(...NAVY);
     doc.text(fitOneLine(momoNumber, CW - 66), rx, y + 14);
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.6);
+    doc.setFont(FONT, 'normal');
+    doc.setFontSize(8);
     doc.setTextColor(...INK);
     doc.text(fitOneLine(momoName, CW - 66), rx, y + 19);
 
-    doc.setFontSize(7.3);
+    doc.setFontSize(7.7);
     doc.setTextColor(146, 64, 14);
-    doc.text('Send your payment screenshot on WhatsApp', rx, y + 25);
+    doc.text(
+        reg.status === 'approved'
+            ? 'Payment confirmed. Keep this form for stage day.'
+            : 'Send your payment screenshot on WhatsApp',
+        rx,
+        y + 25
+    );
     doc.text(fitOneLine(whatsapp, CW - 66), rx, y + 30.5);
 
     y += panelH + 3;
 
     if (feeNote) {
-        drawParagraph(feeNote, { italic: true, size: 7.7, color: GRAY });
+        drawParagraph(feeNote, { italic: true, size: 8.1, color: GRAY });
     }
 
     /* ---------- Rules ---------- */
     sectionHeading('Competition rules & guidelines');
     drawParagraph(
         'Please read these rules carefully. Participation in the competition is subject to the rules set out below.',
-        { italic: true, size: 8.3, color: GRAY }
+        { italic: true, size: 8.8, color: GRAY }
     );
 
     const generalRules = comp.competition_rules && String(comp.competition_rules).trim();
@@ -1110,17 +1199,17 @@ async function generateRegistrationPdf(reg) {
     if (!generalRules && !ruleStages.length) {
         drawParagraph(
             'Competition rules will be communicated by the organisers. Please contact us using the details on the letterhead for any clarification.',
-            { italic: true, size: 8.3, color: GRAY }
+            { italic: true, size: 8.8, color: GRAY }
         );
     }
 
     /* ---------- Important information ---------- */
     sectionHeading('Important information');
     [
-        'Present this slip at the venue on the event date. A printed or digital copy is acceptable.',
+        'Print this approved registration form and present it at the venue on the stage day. You may also keep a digital copy on your phone.',
         'Bring a valid guardian identification and arrive at least 30 minutes before the session starts.',
         `Keep your Registration ID (${regNo}) safe - it is required for every stage of the competition.`,
-        'This slip is valid only for the contestant, competition and stage shown above.',
+        'This form is valid only for the contestant, competition and stage shown above.',
         `For enquiries, contact ${email} or ${phoneLine}.`,
     ].forEach((item) => drawParagraph(item, { dot: true }));
 
@@ -1128,7 +1217,7 @@ async function generateRegistrationPdf(reg) {
     sectionHeading('Declaration');
     drawParagraph(
         'I confirm that the information provided in this registration is true and correct to the best of my knowledge. I accept the competition rules and consent to the use of this information for competition administration.',
-        { size: 8.5 }
+        { size: 8.9 }
     );
 
     ensure(26);
@@ -1137,8 +1226,8 @@ async function generateRegistrationPdf(reg) {
     doc.setLineWidth(0.3);
     doc.line(M, signatureY, M + 78, signatureY);
     doc.line(M + 100, signatureY, M + 178, signatureY);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.1);
+    doc.setFont(FONT, 'normal');
+    doc.setFontSize(7.6);
     doc.setTextColor(...GRAY);
     doc.text('Parent / guardian signature', M, signatureY + 4);
     doc.text('Organiser stamp & signature', M + 100, signatureY + 4);
@@ -1151,8 +1240,8 @@ async function generateRegistrationPdf(reg) {
         doc.setDrawColor(...BORDER);
         doc.setLineWidth(0.3);
         doc.line(M, 277, M + CW, 277);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6.6);
+        doc.setFont(FONT, 'normal');
+        doc.setFontSize(7);
         doc.setTextColor(...GRAY);
         doc.text(`${brandName}  |  ${host}`, M, 282);
         doc.text(`Generated ${stamp}  |  Page ${p} of ${totalPages}`, M + CW, 282, { align: 'right' });

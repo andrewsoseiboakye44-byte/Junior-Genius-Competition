@@ -330,8 +330,8 @@ function buildOverallCallout(reg, context) {
           <div class="journey-callout is-warning">
             <span class="journey-callout-icon"><i class="bi bi-hourglass-split"></i></span>
             <div>
-              <div class="journey-callout-title">Awaiting approval — ${escapeHtml(currentName)}</div>
-              <p>This registration has been received. The stage status will update here after the admin reviews it.</p>
+              <div class="journey-callout-title">Awaiting payment confirmation &amp; approval — ${escapeHtml(currentName)}</div>
+              <p>This registration has been received. Send your payment screenshot on WhatsApp so the admin can confirm your payment and approve it. Once approved, you will receive an SMS and can download your registration form here.</p>
             </div>
           </div>`;
     }
@@ -342,7 +342,7 @@ function buildOverallCallout(reg, context) {
             <span class="journey-callout-icon"><i class="bi bi-patch-check-fill"></i></span>
             <div>
               <div class="journey-callout-title">Approved — awaiting ${escapeHtml(currentName)} result</div>
-              <p>This entry is approved. The qualification result will appear here after judging is completed.</p>
+              <p>This entry is approved and your registration form is ready. Download and print it to present at the venue on the stage day. The qualification result will appear here after judging is completed.</p>
             </div>
           </div>`;
     }
@@ -407,6 +407,7 @@ async function renderResult(reg) {
 
     const statusMeta = getRegistrationStatusMeta(reg.status);
     const qualMeta = getQualificationStatusMeta(reg.qualification_status);
+    const canDownload = reg.status === 'approved';
     const showQualification = reg.qualification_status && reg.qualification_status !== 'not_reviewed';
     const viewedStage = stages.find((s) => Number(s.stage_number) === viewedStageNumber);
     const viewedStageName = viewedStage?.name || `Stage ${viewedStageNumber}`;
@@ -448,7 +449,7 @@ async function renderResult(reg) {
                 ${isViewing
                     ? '<span class="journey-viewing"><i class="bi bi-eye"></i> Viewing this slip</span>'
                     : `<button type="button" class="btn btn-outline-navy btn-sm" data-switch-reg="${escapeHtml(historyEntry.reg_number)}">
-                         <i class="bi bi-file-earmark-text me-1"></i>View stage slip
+                         <i class="bi bi-file-earmark-text me-1"></i>View stage form
                        </button>`}
               </div>`
             : '';
@@ -571,20 +572,36 @@ async function renderResult(reg) {
           ${reviewNote}
 
           <div class="tracker-actions">
-            <button type="button" class="btn btn-navy btn-lg" id="dlBtn">
-              <i class="bi bi-file-earmark-pdf me-2"></i>Download ${escapeHtml(viewedStageName)} slip
+            <button type="button" class="btn btn-navy btn-lg" id="dlBtn" ${canDownload ? '' : 'disabled aria-disabled="true"'}>
+              <i class="bi bi-${canDownload ? 'file-earmark-pdf' : 'lock'} me-2"></i>
+              ${canDownload
+                ? `Download ${escapeHtml(viewedStageName)} form`
+                : 'Download locked until approved'}
             </button>
             <button type="button" class="btn btn-ghost tracker-secondary" id="newSearchBtn">
               <i class="bi bi-arrow-repeat me-1"></i>Search another
             </button>
           </div>
+          ${canDownload ? '' : `
+          <p class="tracker-download-note">
+            <i class="bi bi-info-circle"></i>
+            ${reg.status === 'rejected'
+              ? 'This registration was not approved, so the form cannot be downloaded.'
+              : 'Your registration form can be downloaded after your payment is confirmed and the admin approves your registration.'}
+          </p>`}
         </div>
       </article>`;
 
     document.getElementById('copyLookupBtn')?.addEventListener('click', () => {
         copyText(reg.reg_number, 'Registration number copied');
     });
-    document.getElementById('dlBtn')?.addEventListener('click', () => generateRegistrationPdf(reg));
+    document.getElementById('dlBtn')?.addEventListener('click', () => {
+        if (reg.status !== 'approved') {
+            showToast('Download is available only after your payment is confirmed and your registration is approved.', 'warning');
+            return;
+        }
+        generateRegistrationPdf(reg);
+    });
     el.querySelectorAll('button[data-switch-reg]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             setBtnLoading(btn, true, 'Loading…');

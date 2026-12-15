@@ -78,9 +78,12 @@ function render(reg) {
 
   if (reg.status === 'approved') {
     title.textContent = 'Registration Approved!';
-    subtitle.textContent = 'Your child is approved to participate. Download your official slip below.';
+    subtitle.textContent = 'Your child is approved to participate. Download and print your official registration form below.';
+    circle.style.background = '';
+    icon.className = 'bi bi-check-lg';
+    icon.style.color = '';
     nextBox.className = 'sb-alert sb-alert-success mb-4';
-    nextBox.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i><strong>Approved!</strong> Present your printed or digital PDF slip at the venue on event day.';
+    nextBox.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i><strong>Approved!</strong> Download and print your registration form and present it at the venue on the stage day.';
   } else if (reg.status === 'rejected') {
     title.textContent = 'Registration Not Approved';
     subtitle.textContent = 'This registration was not approved. See details below.';
@@ -91,6 +94,36 @@ function render(reg) {
     nextBox.innerHTML = reg.review_notes
       ? `<i class="bi bi-info-circle me-2"></i><strong>Review note:</strong> ${escapeHtml(reg.review_notes)}`
       : '<i class="bi bi-info-circle me-2"></i>Please contact the Junior Genius team if you need further clarification.';
+  } else {
+    title.textContent = 'Registration Received — Awaiting Approval';
+    subtitle.textContent = 'Your registration has been submitted. Download will unlock after your payment is confirmed and your registration is approved.';
+    circle.style.background = '#fef3c7';
+    icon.className = 'bi bi-hourglass-split';
+    icon.style.color = '#b45309';
+    nextBox.className = 'sb-alert sb-alert-warning mb-4';
+    nextBox.innerHTML = '<i class="bi bi-hourglass-split me-2"></i><strong>Payment confirmation pending.</strong> Send your payment screenshot on WhatsApp using the card below. Once the admin confirms your payment and approves your registration, you will receive an SMS and can download your registration form.';
+  }
+
+  const canDownload = reg.status === 'approved';
+  const dlBtn = document.getElementById('downloadBtn');
+  const dlNote = document.getElementById('downloadNote');
+  if (dlBtn) {
+    dlBtn.disabled = !canDownload;
+    dlBtn.setAttribute('aria-disabled', String(!canDownload));
+    dlBtn.innerHTML = canDownload
+      ? '<i class="bi bi-download me-2"></i>Download Registration Form (PDF)'
+      : '<i class="bi bi-lock me-2"></i>Download Locked Until Approved';
+  }
+  if (dlNote) {
+    if (canDownload) {
+      dlNote.textContent = '';
+      dlNote.classList.add('d-none');
+    } else {
+      dlNote.textContent = reg.status === 'rejected'
+        ? 'This registration was not approved, so the registration form cannot be downloaded.'
+        : 'The registration form can only be downloaded after the admin confirms your payment and approves your registration.';
+      dlNote.classList.remove('d-none');
+    }
   }
 
   document.getElementById('copyRegBtn')?.addEventListener('click', () => {
@@ -160,7 +193,12 @@ function render(reg) {
       if (currentReg) copyText(currentReg.reg_number, 'Registration number copied');
     });
     document.getElementById('downloadBtn').addEventListener('click', () => {
-      if (currentReg) generateRegistrationPdf(currentReg);
+      if (!currentReg) return;
+      if (currentReg.status !== 'approved') {
+        showToast('Download is available only after your payment is confirmed and your registration is approved.', 'warning');
+        return;
+      }
+      generateRegistrationPdf(currentReg);
     });
     document.getElementById('anotherBtn').addEventListener('click', () => {
       sessionStorage.removeItem('sb_reg');
