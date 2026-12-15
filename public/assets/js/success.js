@@ -81,9 +81,10 @@ function render(reg) {
     icon.className = 'bi bi-x-lg';
     icon.style.color = '#e11d48';
     nextBox.className = 'sb-alert sb-alert-danger mb-4';
+    const brandName = getSiteConfig().brandName || 'competition';
     nextBox.innerHTML = reg.review_notes
       ? `<i class="bi bi-info-circle me-2"></i><strong>Review note:</strong> ${escapeHtml(reg.review_notes)}`
-      : '<i class="bi bi-info-circle me-2"></i>Please contact the Junior Genius team if you need further clarification.';
+      : `<i class="bi bi-info-circle me-2"></i>Please contact the ${escapeHtml(brandName)} team if you need further clarification.`;
   } else {
     title.textContent = 'Registration Received — Awaiting Approval';
     subtitle.textContent = 'Your registration has been submitted. Download will unlock after your payment is confirmed and your registration is approved.';
@@ -212,10 +213,13 @@ function renderPaymentCard(reg, amount, stageName, showStage) {
     return;
   }
 
-  const momoNumber = SITE_INFO?.momoNumber || '0591380741';
-  const accountName = SITE_INFO?.momoAccountName || 'E. DARKO 77 ENTERPRISE';
-  const whatsapp = SITE_INFO?.paymentWhatsApp || '+233 54 727 7233';
-  const waMessage = `Hello Junior Genius, I have made payment for ${reg.contestant_name} (Registration ID: ${reg.reg_number}). Amount: GHS ${fee}${showStage ? ` for ${stageName}` : ''}. I have attached my payment screenshot for confirmation.`;
+  const { momoNumber, momoAccountName: accountName, paymentWhatsApp: whatsapp, brandName } = getSiteConfig();
+  if (!momoNumber || !accountName) {
+    card.classList.add('d-none');
+    card.innerHTML = '';
+    return;
+  }
+  const waMessage = `Hello ${brandName || 'there'}, I have made payment for ${reg.contestant_name} (Registration ID: ${reg.reg_number}). Amount: GHS ${fee}${showStage ? ` for ${stageName}` : ''}. I have attached my payment screenshot for confirmation.`;
 
   card.classList.remove('d-none');
   card.innerHTML = `
@@ -261,13 +265,14 @@ function renderPaymentCard(reg, amount, stageName, showStage) {
         <li>Use <strong>${escapeHtml(reg.reg_number)}</strong> as the payment reference.</li>
         <li>Send the payment screenshot to us on WhatsApp for confirmation.</li>
       </ol>
+      ${whatsapp ? `
       <div class="payment-actions">
         <a class="btn btn-whatsapp" id="paymentWhatsAppBtn"
           href="${escapeHtml(whatsappHref(whatsapp, waMessage))}" target="_blank" rel="noopener">
           <i class="bi bi-whatsapp"></i> Send payment screenshot
         </a>
         <span class="payment-wa-number">WhatsApp ${escapeHtml(whatsapp)}</span>
-      </div>
+      </div>` : ''}
       <p class="payment-note">
         <i class="bi bi-info-circle"></i>
         Your registration will be approved after your payment is confirmed.

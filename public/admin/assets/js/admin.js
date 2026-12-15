@@ -127,6 +127,7 @@ function renderShell(active, admin) {
     const allItems = sections.flatMap(s => s.items);
     const currentItem = allItems.find(n => n.href === active);
     const pageTitle = currentItem ? currentItem.label : 'Admin';
+    const brandName = escapeHtml(getSiteConfig().brandName || 'Admin');
     const displayName = escapeHtml(admin.full_name || admin.email || 'Admin');
     const displayEmail = escapeHtml(admin.email || 'Administrator');
     const initial = escapeHtml((admin.full_name || admin.email || 'A').charAt(0).toUpperCase());
@@ -141,9 +142,9 @@ function renderShell(active, admin) {
     sidebar.id = 'sbSidebar';
     sidebar.innerHTML = `
     <div class="brand">
-      <a href="index.html" class="brand-stack text-decoration-none" aria-label="Junior Genius Admin">
+      <a href="index.html" class="brand-stack text-decoration-none" aria-label="${brandName} Admin">
         <span class="brand-logo-wrap">
-          <img src="../assets/img/logo.png" alt="Junior Genius Competition" class="brand-logo-sidebar">
+          <img src="../assets/img/logo.png" alt="${brandName}" class="brand-logo-sidebar">
         </span>
         <span class="brand-subtitle">Admin Portal</span>
       </a>

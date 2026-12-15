@@ -16,6 +16,7 @@ function disableCta(label) {
 }
 
 function renderCardShell(title, innerHtml, topHtml = '') {
+    const brandName = getSiteConfig().brandName;
     return `
     <div class="hero-info-card">
       <div class="hero-info-strip"></div>
@@ -23,7 +24,7 @@ function renderCardShell(title, innerHtml, topHtml = '') {
       <div class="p-3 p-sm-4">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
           <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.08em;">${escapeHtml(title)}</h6>
-          <img src="assets/img/logo.png" alt="Junior Genius Competition" style="height:30px;width:auto;">
+          <img src="assets/img/logo.png" alt="${escapeHtml(brandName)}" style="height:30px;width:auto;">
         </div>
         ${innerHtml}
       </div>
@@ -149,10 +150,12 @@ function renderStagesAndRules(comp) {
     }
 
     if (!comp) {
+        const brandName = getSiteConfig().brandName;
         document.getElementById('statusBadge').innerHTML = '<i class="bi bi-info-circle"></i> No Competition Open';
         document.getElementById('heroTitle').textContent = 'No Competition Currently Open';
-        document.getElementById('heroDesc').textContent =
-            'Please check back later for the next Junior Genius spelling bee competition.';
+        document.getElementById('heroDesc').textContent = brandName
+            ? `Please check back later for the next ${brandName} competition.`
+            : 'Please check back later for the next competition.';
         disableCta('Registration Closed');
         document.getElementById('infoCard').innerHTML = renderCardShell(
             'Competition Information',
@@ -166,7 +169,7 @@ function renderStagesAndRules(comp) {
 
     document.getElementById('heroTitle').textContent = comp.name;
     document.getElementById('heroDesc').textContent =
-        comp.description || 'Register for the upcoming Junior Genius spelling bee competition.';
+        comp.description || 'Register for the upcoming competition.';
 
     document.getElementById('statusBadge').innerHTML = win.open
         ? `<i class="bi bi-check-circle-fill"></i> ${comp.has_stages && entryStage ? `${entryStage.name} Open` : 'Registration Open'}`

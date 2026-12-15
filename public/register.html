@@ -37,14 +37,7 @@
                 <i class="bi bi-x-circle me-2"></i>
                 <strong>Registration is not open.</strong> Check back later.
             </div>
-            <div class="small mt-2">
-                Need assistance? Call
-                <a class="alert-link" href="tel:+233547277233">+233 54 727 7233</a> /
-                <a class="alert-link" href="tel:+233556775815">+233 55 677 5815</a>
-                or email
-                <a class="alert-link"
-                    href="mailto:juniorgeniuscompetition@gmail.com">juniorgeniuscompetition@gmail.com</a>.
-            </div>
+            <div class="small mt-2 d-none" id="closedSupport"></div>
         </div>
 
         <!-- Main content -->
@@ -65,8 +58,8 @@
                 <div class="comp-meta-pills" id="compMeta"></div>
             </div>
 
-            <!-- Registration support contacts -->
-            <aside class="register-support" aria-label="Registration support">
+            <!-- Registration support contacts (populated from SITE_INFO) -->
+            <aside class="register-support" id="registerSupport" aria-label="Registration support">
                 <span class="register-support-icon" aria-hidden="true">
                     <i class="bi bi-headset"></i>
                 </span>
@@ -75,24 +68,12 @@
                     <p class="register-support-text">
                         For more information or technical support with the registration process, contact us:
                     </p>
-                    <div class="register-support-links">
-                        <a class="support-link" href="tel:+233547277233">
-                            <i class="bi bi-telephone-fill"></i> +233 54 727 7233
-                        </a>
-                        <a class="support-link" href="tel:+233556775815">
-                            <i class="bi bi-telephone-fill"></i> +233 55 677 5815
-                        </a>
-                        <a class="support-link support-link-email"
-                            href="mailto:juniorgeniuscompetition@gmail.com">
-                            <i class="bi bi-envelope-fill"></i>
-                            <span>juniorgeniuscompetition@gmail.com</span>
-                        </a>
-                    </div>
+                    <div class="register-support-links" id="registerSupportLinks"></div>
                 </div>
             </aside>
 
-            <!-- Mobile Money payment -->
-            <aside class="register-payment" aria-label="Mobile Money payment instructions">
+            <!-- Mobile Money payment (populated from SITE_INFO) -->
+            <aside class="register-payment" id="paymentAside" aria-label="Mobile Money payment instructions">
                 <span class="register-payment-icon" aria-hidden="true">
                     <i class="bi bi-phone"></i>
                 </span>
@@ -107,7 +88,7 @@
                         <div class="momo-inline-item">
                             <span class="momo-inline-label">MoMo Number</span>
                             <span class="momo-inline-value">
-                                <span id="momoNumberText">0591380741</span>
+                                <span id="momoNumberText"></span>
                                 <button type="button" class="momo-copy-btn" id="copyMomoBtn"
                                     aria-label="Copy Mobile Money number">
                                     <i class="bi bi-clipboard"></i>
@@ -116,15 +97,15 @@
                         </div>
                         <div class="momo-inline-item">
                             <span class="momo-inline-label">Account Name</span>
-                            <span class="momo-inline-value" id="momoAccountNameText">E. DARKO 77 ENTERPRISE</span>
+                            <span class="momo-inline-value" id="momoAccountNameText"></span>
                         </div>
                     </div>
-                    <div class="register-payment-actions">
+                    <div class="register-payment-actions" id="paymentActions">
                         <a class="btn btn-whatsapp btn-sm" id="momoWhatsAppLink"
-                            href="https://wa.me/233547277233" target="_blank" rel="noopener">
+                            target="_blank" rel="noopener">
                             <i class="bi bi-whatsapp"></i> Send screenshot on WhatsApp
                         </a>
-                        <span class="register-payment-wa" id="momoWhatsAppNumber">+233 54 727 7233</span>
+                        <span class="register-payment-wa" id="momoWhatsAppNumber"></span>
                     </div>
                 </div>
             </aside>
@@ -401,7 +382,7 @@
                         </li>
                     </ul>
                     <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">
-                        <i class="bi bi-search me-1"></i> Already registered? Find your slip
+                        <i class="bi bi-search me-1"></i> Already registered? Find your registration
                     </a>
                 </div>
 

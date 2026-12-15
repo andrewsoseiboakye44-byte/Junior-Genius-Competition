@@ -24,6 +24,7 @@ let verifiedPassState = null;
     const passParam = String(params.get('pass') || '').trim().toUpperCase();
     const stageParam = Number(params.get('stage') || 0);
 
+    setupSupportInfo();
     setupPaymentInfo();
 
     if (!sb) {
@@ -802,26 +803,68 @@ async function submitForm(e) {
     }
 }
 
+/* ===== Support contacts ===== */
+function setupSupportInfo() {
+    const { supportEmail: email, supportPhones: phones } = getSiteConfig();
+    const telHref = phone => String(phone || '').replace(/[^\d+]/g, '');
+    const links = [
+        ...phones.map(phone => `
+            <a class="support-link" href="tel:${escapeHtml(telHref(phone))}">
+                <i class="bi bi-telephone-fill"></i> ${escapeHtml(phone)}
+            </a>`),
+        email
+            ? `<a class="support-link support-link-email" href="mailto:${escapeHtml(email)}">
+                <i class="bi bi-envelope-fill"></i><span>${escapeHtml(email)}</span>
+            </a>`
+            : '',
+    ].join('');
+
+    const linksEl = document.getElementById('registerSupportLinks');
+    if (linksEl) linksEl.innerHTML = links;
+    document.getElementById('registerSupport')?.classList.toggle('d-none', !links);
+
+    const closed = document.getElementById('closedSupport');
+    if (!closed) return;
+    if (!links) {
+        closed.classList.add('d-none');
+        return;
+    }
+    const bits = [];
+    if (phones.length) {
+        bits.push(`Call ${phones.map(phone => `<a class="alert-link" href="tel:${escapeHtml(telHref(phone))}">${escapeHtml(phone)}</a>`).join(' / ')}`);
+    }
+    if (email) bits.push(`email <a class="alert-link" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`);
+    closed.innerHTML = `Need assistance? ${bits.join(' or ')}.`;
+    closed.classList.remove('d-none');
+}
+
 /* ===== Mobile Money payment info ===== */
 function setupPaymentInfo() {
-    const number = SITE_INFO?.momoNumber || '0591380741';
-    const accountName = SITE_INFO?.momoAccountName || 'E. DARKO 77 ENTERPRISE';
-    const whatsapp = SITE_INFO?.paymentWhatsApp || '+233 54 727 7233';
+    const { momoNumber: number, momoAccountName: accountName, paymentWhatsApp: whatsapp, brandName } = getSiteConfig();
+    const section = document.getElementById('paymentAside');
+    if (!number || !accountName) {
+        section?.classList.add('d-none');
+        return;
+    }
 
     const numberEl = document.getElementById('momoNumberText');
     const accountEl = document.getElementById('momoAccountNameText');
     const waNumberEl = document.getElementById('momoWhatsAppNumber');
     const waLink = document.getElementById('momoWhatsAppLink');
+    const actionsEl = document.getElementById('paymentActions');
     const copyBtn = document.getElementById('copyMomoBtn');
 
     if (numberEl) numberEl.textContent = number;
     if (accountEl) accountEl.textContent = accountName;
     if (waNumberEl) waNumberEl.textContent = whatsapp;
     if (waLink) {
-        waLink.href = whatsappHref(
-            whatsapp,
-            'Hello Junior Genius, I have made payment for my registration and I am sending my payment screenshot for confirmation.',
-        );
+        waLink.href = whatsapp
+            ? whatsappHref(
+                whatsapp,
+                `Hello ${brandName || 'there'}, I have made payment for my registration and I am sending my payment screenshot for confirmation.`,
+            )
+            : '#';
     }
+    actionsEl?.classList.toggle('d-none', !whatsapp);
     copyBtn?.addEventListener('click', () => copyText(number, 'MoMo number copied'));
 }

@@ -1,5 +1,5 @@
 /* ============================================================
-   utils.js — Shared utilities, layout shells, & PDF slip generator
+   utils.js — Shared utilities, layout shells, & PDF registration form generator
    Depends on: config.js (sb, FN_URL, SUPABASE_ANON_KEY, SITE_INFO)
    ============================================================ */
 
@@ -329,11 +329,44 @@ function getRegistrationStatusMeta(status) {
     return { label: 'Pending Review', badgeClass: 'badge-pending', pdfLabel: 'PENDING REVIEW', color: [245, 158, 11] };
 }
 
+/* ===== Site configuration helpers (single source: SITE_INFO in config.js) ===== */
+function getSiteConfig() {
+    const info = (typeof SITE_INFO !== 'undefined' && SITE_INFO) ? SITE_INFO : {};
+    const phones = Array.isArray(info.supportPhones)
+        ? info.supportPhones.map(p => String(p || '').trim()).filter(Boolean)
+        : [];
+    if (!phones.length && info.supportPhone) {
+        String(info.supportPhone).split('/').forEach(p => {
+            const clean = p.trim();
+            if (clean) phones.push(clean);
+        });
+    }
+    return {
+        brandName: String(info.brandName || '').trim(),
+        tagline: String(info.tagline || '').trim(),
+        website: String(info.website || '').trim(),
+        supportEmail: String(info.supportEmail || '').trim(),
+        supportPhones: phones,
+        momoNumber: String(info.momoNumber || '').trim(),
+        momoAccountName: String(info.momoAccountName || '').trim(),
+        paymentWhatsApp: String(info.paymentWhatsApp || '').trim(),
+    };
+}
+
+function siteBrandInitials(name = '') {
+    const brand = String(name || getSiteConfig().brandName || '').trim();
+    const parts = brand.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 /* ===== Shared Public Navbar & Unified Site Footer ===== */
 function renderPublicNav(activeHref = '') {
     const mount = document.getElementById('siteNav');
     if (!mount) return;
 
+    const site = getSiteConfig();
     const links = [
         { href: 'index.html', label: 'Home' },
         { href: 'register.html', label: 'Register' },
@@ -343,9 +376,9 @@ function renderPublicNav(activeHref = '') {
     mount.innerHTML = `
     <nav class="sb-navbar navbar navbar-expand-lg">
       <div class="container">
-        <a class="navbar-brand" href="index.html" aria-label="${escapeHtml(SITE_INFO?.brandName || 'Junior Genius Competition')}">
+        <a class="navbar-brand" href="index.html" aria-label="${escapeHtml(site.brandName)}">
           <span class="brand-logo-pill">
-            <img src="assets/img/logo.png" alt="${escapeHtml(SITE_INFO?.brandName || 'Junior Genius Competition')}" class="brand-logo">
+            <img src="assets/img/logo.png" alt="${escapeHtml(site.brandName)}" class="brand-logo">
           </span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
@@ -375,11 +408,10 @@ function renderSiteFooter(opts = {}) {
     const root = opts.root || '';
     const adminMode = Boolean(opts.adminMode);
     const target = opts.target || document.getElementById('siteFooter') || document.body;
-    const brandName = SITE_INFO?.brandName || 'Junior Genius Competition';
-    const tagline = SITE_INFO?.tagline || 'Celebrating young spellers, building confidence — one word at a time.';
-    const supportPhones = Array.isArray(SITE_INFO?.supportPhones) && SITE_INFO.supportPhones.length
-        ? SITE_INFO.supportPhones
-        : (SITE_INFO?.supportPhone ? [SITE_INFO.supportPhone] : []);
+    const site = getSiteConfig();
+    const brandName = site.brandName;
+    const tagline = site.tagline;
+    const supportPhones = site.supportPhones;
     const telHref = phone => String(phone || '').replace(/[^\d+]/g, '');
 
     const footerHtml = `
@@ -400,9 +432,9 @@ function renderSiteFooter(opts = {}) {
             <p class="mb-0 small text-white-50">${escapeHtml(tagline)}</p>
           </div>
           <div class="col-lg-5 col-md-5 text-md-end small text-white-50">
-            ${SITE_INFO?.supportEmail ? `<div><a href="mailto:${escapeHtml(SITE_INFO.supportEmail)}"><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(SITE_INFO.supportEmail)}</a></div>` : ''}
+            ${site.supportEmail ? `<div><a href="mailto:${escapeHtml(site.supportEmail)}"><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(site.supportEmail)}</a></div>` : ''}
             ${supportPhones.map(phone => `<div><a href="tel:${escapeHtml(telHref(phone))}"><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(phone)}</a></div>`).join('')}
-            <div><i class="bi bi-patch-check-fill me-2 text-honey"></i>Verified Slip &amp; SMS Notifications</div>
+            <div><i class="bi bi-patch-check-fill me-2 text-honey"></i>Verified Registration &amp; SMS Notifications</div>
           </div>
         </div>
         <hr>
@@ -539,7 +571,7 @@ function setBtnLoading(btn, loading, label = null) {
     }
 }
 
-/* ===== PDF slip generator ===== */
+/* ===== PDF registration form generator ===== */
 function pdfSafe(val, fallback = 'N/A') {
     const raw = String(val ?? '').trim();
     if (!raw) return fallback;
@@ -734,8 +766,8 @@ async function generateRegistrationPdf(reg, options = {}) {
     const CONT_TOP = 18;
 
     /* ---------- Registration data ---------- */
-    const support = (typeof SITE_INFO !== 'undefined' && SITE_INFO) ? SITE_INFO : {};
-    const brandName = pdfSafe(support.brandName, 'Junior Genius Competition');
+    const site = getSiteConfig();
+    const brandName = pdfSafe(site.brandName, 'Official Registration');
     const brandUpper = brandName.toUpperCase();
     const regNo = pdfSafe(reg.reg_number, 'UNKNOWN');
     const stageNo = Number(reg.stage_number || 1);
@@ -756,22 +788,19 @@ async function generateRegistrationPdf(reg, options = {}) {
     const host = (() => {
         try {
             const h = window.location.hostname;
-            return h && !/^(localhost|127\.0\.0\.1)$/i.test(h)
-                ? h.replace(/^www\./i, '')
-                : 'juniorgeniuscompetition.com';
+            if (h && !/^(localhost|127\.0\.0\.1)$/i.test(h)) return h.replace(/^www\./i, '');
+        } catch {}
+        try {
+            return new URL(site.website).hostname.replace(/^www\./i, '');
         } catch {
-            return 'juniorgeniuscompetition.com';
+            return '';
         }
     })();
-    const email = pdfSafe(support.supportEmail, 'juniorgeniuscompetition@gmail.com');
-    const phones = (Array.isArray(support.supportPhones) && support.supportPhones.length
-        ? support.supportPhones
-        : [support.supportPhone]
-    ).filter(Boolean);
-    const phoneLine = pdfSafe(phones.join(' / '), '+233 54 727 7233');
-    const momoNumber = pdfSafe(support.momoNumber, 'N/A');
-    const momoName = pdfSafe(support.momoAccountName, 'N/A');
-    const whatsapp = pdfSafe(support.paymentWhatsApp, phoneLine);
+    const email = pdfSafe(site.supportEmail, '');
+    const phoneLine = pdfSafe(site.supportPhones.join(' / '), '');
+    const momoNumber = pdfSafe(site.momoNumber, 'N/A');
+    const momoName = pdfSafe(site.momoAccountName, 'N/A');
+    const whatsapp = pdfSafe(site.paymentWhatsApp, phoneLine || 'N/A');
 
     try {
         doc.setProperties({
@@ -932,7 +961,7 @@ async function generateRegistrationPdf(reg, options = {}) {
         doc.setTextColor(...NAVY);
         doc.setFont(FONT, 'bold');
         doc.setFontSize(14);
-        doc.text('JG', M + 15, 23.5, { align: 'center' });
+        doc.text(siteBrandInitials(site.brandName) || 'R', M + 15, 23.5, { align: 'center' });
     }
 
     doc.setTextColor(...WHITE);
@@ -953,9 +982,11 @@ async function generateRegistrationPdf(reg, options = {}) {
     doc.setFont(FONT, 'normal');
     doc.setFontSize(7.1);
     doc.setTextColor(230, 232, 240);
-    doc.text(fitOneLine(email, 60), 194, 12.3, { align: 'right' });
-    doc.text(fitOneLine(phoneLine, 60), 194, 16.8, { align: 'right' });
-    doc.text(fitOneLine(host, 60), 194, 21.3, { align: 'right' });
+    let headerLineY = 12.3;
+    [email, phoneLine, host].filter(Boolean).forEach((line) => {
+        doc.text(fitOneLine(line, 60), 194, headerLineY, { align: 'right' });
+        headerLineY += 4.5;
+    });
 
     doc.setDrawColor(85, 66, 125);
     doc.setLineWidth(0.25);
@@ -1187,14 +1218,16 @@ async function generateRegistrationPdf(reg, options = {}) {
 
     /* ---------- Important information ---------- */
     sectionHeading('Important information');
-    [
+    const contactLine = [email, phoneLine].filter(Boolean).join(' or ');
+    const importantNotes = [
         'Print this approved registration form and present it at the venue on the stage day. You may also keep a digital copy on your phone.',
         'Stage 1 requirement: bring a copy of the contestant\'s valid previous exam report and attach a passport photograph to this form.',
         'Bring a valid guardian identification and arrive at least 30 minutes before the session starts.',
         `Keep your Registration ID (${regNo}) safe - it is required for every stage of the competition.`,
         'This form is valid only for the contestant, competition and stage shown above.',
-        `For enquiries, contact ${email} or ${phoneLine}.`,
-    ].forEach((item) => drawParagraph(item, { dot: true }));
+    ];
+    if (contactLine) importantNotes.push(`For enquiries, contact ${contactLine}.`);
+    importantNotes.forEach((item) => drawParagraph(item, { dot: true }));
 
     /* ---------- Declaration ---------- */
     sectionHeading('Declaration');
@@ -1226,7 +1259,7 @@ async function generateRegistrationPdf(reg, options = {}) {
         doc.setFont(FONT, 'normal');
         doc.setFontSize(7);
         doc.setTextColor(...GRAY);
-        doc.text(`${brandName}  |  ${host}`, M, 282);
+        doc.text([brandName, host].filter(Boolean).join('  |  '), M, 282);
         doc.text(`Generated ${stamp}  |  Page ${p} of ${totalPages}`, M + CW, 282, { align: 'right' });
     }
 

@@ -101,7 +101,7 @@ async function loadCompetitionStages(reg) {
         byNumber.set(Number(stage.stage_number), stage);
     });
 
-    // Keep slips for stages that exist in the registration history even if the
+    // Keep stage forms for stages that exist in the registration history even if the
     // competition stage row is no longer listed.
     history.forEach((entry) => {
         const num = Number(entry.stage_number);
@@ -275,7 +275,7 @@ function buildOverallCallout(reg, context) {
                 <span class="journey-callout-icon"><i class="bi bi-check2-circle"></i></span>
                 <div>
                   <div class="journey-callout-title">Already registered for ${escapeHtml(next.name)}</div>
-                  <p>Your next-stage entry is recorded. Scroll to that stage below to view its slip.</p>
+                  <p>Your next-stage entry is recorded. Scroll to that stage below to view its form.</p>
                 </div>
               </div>`;
         }
@@ -359,7 +359,7 @@ function buildOverallCallout(reg, context) {
 
 function nameInitials(name) {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return 'JG';
+    if (!parts.length) return siteBrandInitials();
     return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
 }
 
@@ -447,7 +447,7 @@ async function renderResult(reg) {
             ? `
               <div class="journey-actions">
                 ${isViewing
-                    ? '<span class="journey-viewing"><i class="bi bi-eye"></i> Viewing this slip</span>'
+                    ? '<span class="journey-viewing"><i class="bi bi-eye"></i> Viewing this form</span>'
                     : `<button type="button" class="btn btn-outline-navy btn-sm" data-switch-reg="${escapeHtml(historyEntry.reg_number)}">
                          <i class="bi bi-file-earmark-text me-1"></i>View stage form
                        </button>`}

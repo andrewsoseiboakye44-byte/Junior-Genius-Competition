@@ -64,7 +64,7 @@
                                 <div class="d-flex flex-wrap gap-1" id="presetBtns">
                                     <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="reminder">Event Reminder</button>
                                     <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="venue">Venue Notice</button>
-                                    <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="slip">Slip &amp; Fee</button>
+                                    <button type="button" class="btn btn-ghost btn-sm border py-0 px-2" data-preset="form">Registration Form</button>
                                 </div>
                             </div>
                             <textarea id="message" class="form-control" rows="5" maxlength="480"
@@ -99,14 +99,14 @@
                     <div class="sb-card mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="mb-0">Device Preview</h6>
-                            <span class="badge-inactive">Sample Recipient</span>
+                            <span class="badge-inactive">Preview</span>
                         </div>
                         <div class="phone-mockup">
                             <div class="phone-mockup-screen">
                                 <div class="phone-mockup-bar">
-                                    <span class="phone-mockup-avatar">JG</span>
+                                    <span class="phone-mockup-avatar" id="previewAvatar">…</span>
                                     <div>
-                                        <div class="small fw-bold lh-sm">Junior Genius</div>
+                                        <div class="small fw-bold lh-sm" id="previewBrand">…</div>
                                         <div class="text-muted-sb" style="font-size:.7rem;">SMS Message</div>
                                     </div>
                                 </div>
@@ -135,7 +135,7 @@
                 </div>
                 <div class="modal-body">
                     <div class="sb-alert sb-alert-info mb-3" id="confirmBroadcastSummary"></div>
-                    <div class="small fw-semibold text-muted-sb mb-1">Sample Personalized Message</div>
+                    <div class="small fw-semibold text-muted-sb mb-1">Personalized Message Preview</div>
                     <div class="broadcast-preview" id="confirmBroadcastSample"></div>
                 </div>
                 <div class="modal-footer">
@@ -156,8 +156,8 @@
     <script>
         const PRESETS = {
             reminder: 'Hello {guardian_first_name}, reminder that {contestant_name} ({reg_number}) is scheduled for {competition_name} on {event_date} at {venue}. Please arrive 30 minutes early.',
-            venue: 'Hello {guardian_first_name}, venue update for {competition_name} ({event_date}): {venue}. Keep {contestant_name}\'s slip ({reg_number}) ready for check-in.',
-            slip: 'Hello {guardian_first_name}, please remember to bring {contestant_name}\'s printed or digital PDF slip ({reg_number}) to {venue} on {event_date}.',
+            venue: 'Hello {guardian_first_name}, venue update for {competition_name} ({event_date}): {venue}. Keep {contestant_name}\'s registration form ({reg_number}) ready for check-in.',
+            form: 'Hello {guardian_first_name}, please remember to bring {contestant_name}\'s printed or digital registration form ({reg_number}) to {venue} on {event_date}.',
         };
 
         let competitions = [];
@@ -169,6 +169,10 @@
             const ctx = await requireAdmin(); if (!ctx) return;
             renderShell('broadcast.html', ctx.admin);
             confirmModal = new bootstrap.Modal(document.getElementById('confirmBroadcastModal'));
+
+            const site = getSiteConfig();
+            document.getElementById('previewBrand').textContent = site.brandName;
+            document.getElementById('previewAvatar').textContent = siteBrandInitials(site.brandName) || '…';
 
             const { data: comps, error } = await sb.from('competitions')
                 .select('id,name,event_date,venue').order('created_at', { ascending: false });
@@ -213,13 +217,13 @@
 
         function buildSamplePreview(msg, selectedComp) {
             return msg
-                .replace(/{guardian_first_name}/g, 'Kofi')
-                .replace(/{guardian_name}/g, 'Kofi Mensah')
-                .replace(/{contestant_name}/g, 'Ama Mensah')
-                .replace(/{reg_number}/g, 'JG2026-0001')
-                .replace(/{competition_name}/g, selectedComp?.name || 'Junior Genius National Spelling Bee')
-                .replace(/{event_date}/g, selectedComp ? formatDate(selectedComp.event_date) : '12 Dec 2026')
-                .replace(/{venue}/g, selectedComp?.venue || 'Accra Conference Centre');
+                .replace(/{guardian_first_name}/g, '[Guardian]')
+                .replace(/{guardian_name}/g, '[Guardian name]')
+                .replace(/{contestant_name}/g, '[Contestant name]')
+                .replace(/{reg_number}/g, '[Registration ID]')
+                .replace(/{competition_name}/g, selectedComp?.name || '[Competition]')
+                .replace(/{event_date}/g, (selectedComp?.event_date && formatDate(selectedComp.event_date)) || '[Event date]')
+                .replace(/{venue}/g, selectedComp?.venue || '[Venue]');
         }
 
         async function updatePreview() {
