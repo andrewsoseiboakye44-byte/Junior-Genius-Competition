@@ -68,7 +68,12 @@ Deno.serve(async (req) => {
                 .eq('key', tplKey)
                 .maybeSingle();
 
-            const rawTpl = tpl?.body?.trim() || DEFAULT_TEMPLATES[action];
+            const LEGACY_APPROVAL =
+                'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has been APPROVED for {competition_name} on {event_date} at {venue}.';
+            let rawTpl = tpl?.body?.trim() || DEFAULT_TEMPLATES[action];
+            if (tplKey === 'approval' && rawTpl === LEGACY_APPROVAL) {
+                rawTpl = DEFAULT_TEMPLATES.approve;
+            }
             const comp = Array.isArray(updated.competition) ? updated.competition[0] : updated.competition;
 
             let message = renderTemplate(rawTpl, {

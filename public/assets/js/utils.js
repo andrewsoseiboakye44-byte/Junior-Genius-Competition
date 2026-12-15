@@ -718,7 +718,7 @@ async function generateRegistrationPdf(reg, options = {}) {
     const M = 16;
     const CW = 178;
     const BOTTOM = 268;
-    const CONT_TOP = 27;
+    const CONT_TOP = 18;
 
     /* ---------- Registration data ---------- */
     const support = (typeof SITE_INFO !== 'undefined' && SITE_INFO) ? SITE_INFO : {};
@@ -779,41 +779,10 @@ async function generateRegistrationPdf(reg, options = {}) {
         return `${value}...`;
     };
 
-    const drawContinuationHeader = () => {
-        doc.setFillColor(...NAVY);
-        doc.rect(0, 0, PAGE_W, 16, 'F');
-        doc.setFillColor(43, 20, 82);
-        doc.rect(132, 0, 78, 16, 'F');
-        doc.setFillColor(...PURPLE);
-        doc.rect(0, 16, 70, 1.1, 'F');
-        doc.setFillColor(...PINK);
-        doc.rect(70, 16, 70, 1.1, 'F');
-        doc.setFillColor(...HONEY);
-        doc.rect(140, 16, 70, 1.1, 'F');
-
-        doc.setTextColor(...WHITE);
-        doc.setFont(FONT, 'bold');
-        doc.setFontSize(8);
-        doc.text(fitOneLine(brandUpper, 102), M, 7.6);
-        doc.setFont(FONT, 'normal');
-        doc.setFontSize(6.7);
-        doc.setTextColor(214, 211, 226);
-        doc.text(fitOneLine(compName, 102), M, 11.9);
-
-        doc.setFont(FONT, 'bold');
-        doc.setFontSize(6.7);
-        doc.setTextColor(...HONEY_LIGHT);
-        doc.text('REGISTRATION FORM', 194, 7.6, { align: 'right' });
-        doc.setFont(FONT, 'normal');
-        doc.setTextColor(...WHITE);
-        doc.text(regNo, 194, 11.9, { align: 'right' });
-    };
-
     let y = 0;
     const ensure = (needed) => {
         if (y + needed > BOTTOM) {
             doc.addPage();
-            drawContinuationHeader();
             y = CONT_TOP;
         }
     };

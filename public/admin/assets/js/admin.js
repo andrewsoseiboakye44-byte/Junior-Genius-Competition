@@ -4,6 +4,29 @@
    Depends on: config.js, utils.js
    ============================================================ */
 
+const APPROVAL_SMS_BODY = 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.';
+const APPROVAL_SMS_DESCRIPTION = 'Sent when an admin confirms payment and approves a registration';
+const LEGACY_APPROVAL_SMS_BODY = 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has been APPROVED for {competition_name} on {event_date} at {venue}.';
+
+async function syncApprovalSmsTemplate() {
+    if (!sb) return false;
+    try {
+        const { data, error } = await sb
+            .from('sms_templates')
+            .select('key,body')
+            .eq('key', 'approval')
+            .maybeSingle();
+        if (error || !data || String(data.body || '').trim() !== LEGACY_APPROVAL_SMS_BODY) return false;
+        const { error: updateErr } = await sb
+            .from('sms_templates')
+            .update({ body: APPROVAL_SMS_BODY, description: APPROVAL_SMS_DESCRIPTION })
+            .eq('key', 'approval');
+        return !updateErr;
+    } catch {
+        return false;
+    }
+}
+
 async function requireAdmin() {
     // Prevent clickjacking by blocking embedded admin frames
     try {
@@ -59,6 +82,7 @@ async function requireAdmin() {
         }
     });
 
+    await syncApprovalSmsTemplate();
     document.body.classList.remove('auth-checking');
     return { session, admin };
 }

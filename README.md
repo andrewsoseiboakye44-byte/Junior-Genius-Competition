@@ -67,6 +67,7 @@ Run `supabase/UPGRADE_DATABASE.sql` once in **Supabase Dashboard → SQL Editor*
 1. `supabase/migrations/001_initial.sql` (base schema, RLS policies, grade/template seeds, flyer storage)
 2. `supabase/migrations/002_eligibility_and_sms_fix.sql` (manual eligibility columns & database-native mNotify SMS RPCs)
 3. `supabase/migrations/003_stages_eligibility_and_grades.sql` (strict unguessable Registration IDs, separated Grade/Age eligibility modes, multi-stage competitions, qualification advancement, and per-grade stats)
+4. `supabase/migrations/004_approval_download_restriction.sql` (short approval SMS with registration form download/print instructions)
 
 ### 2. Create First Admin User
 1. Create a user in **Supabase Dashboard → Authentication → Users**.
