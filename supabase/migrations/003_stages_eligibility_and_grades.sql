@@ -269,7 +269,7 @@ ALTER TABLE public.sms_logs
 INSERT INTO public.sms_templates (key, body, is_enabled, description) VALUES
     (
         'stage_advancement',
-        'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}',
+        'Congratulations {guardian_first_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}',
         true,
         'Sent when an admin marks a contestant qualified for the next stage'
     )
@@ -995,7 +995,7 @@ BEGIN
         WHERE key = 'stage_advancement';
 
         IF COALESCE(trim(v_raw_tpl), '') = '' THEN
-            v_raw_tpl := 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}';
+            v_raw_tpl := 'Congratulations {guardian_first_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}';
         END IF;
     END IF;
 
@@ -1046,6 +1046,7 @@ BEGIN
             v_link := v_base_url || '/register.html?pass=' || v_pass;
             v_msg := public.render_sms_template(v_raw_tpl, jsonb_build_object(
                 'guardian_name', v_rec.guardian_name,
+                'guardian_first_name', public.guardian_first_name(v_rec.guardian_name),
                 'contestant_name', v_rec.contestant_name,
                 'reg_number', v_rec.reg_number,
                 'competition_name', v_rec.comp_name,

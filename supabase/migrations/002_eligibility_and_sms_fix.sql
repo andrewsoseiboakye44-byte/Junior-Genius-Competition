@@ -117,6 +117,31 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.guardian_first_name(p_name TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+    v_clean TEXT := btrim(regexp_replace(COALESCE(p_name, ''), '[[:space:]]+', ' ', 'g'));
+    v_part TEXT;
+BEGIN
+    IF v_clean = '' THEN
+        RETURN '';
+    END IF;
+    v_part := split_part(v_clean, ' ', 1);
+    WHILE length(v_clean) > length(v_part)
+      AND lower(regexp_replace(v_part, '[^a-zA-Z]', '', 'g')) = ANY (
+          ARRAY['mr', 'mrs', 'miss', 'ms', 'dr', 'prof', 'rev', 'sir', 'madam', 'pastor', 'mx']
+      )
+    LOOP
+        v_clean := btrim(substr(v_clean, length(v_part) + 1));
+        v_part := split_part(v_clean, ' ', 1);
+    END LOOP;
+    RETURN v_part;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.render_sms_template(p_template TEXT, p_vars JSONB)
 RETURNS TEXT
 LANGUAGE plpgsql
@@ -124,10 +149,19 @@ IMMUTABLE
 AS $$
 DECLARE
     v_out TEXT := COALESCE(p_template, '');
+    v_vars JSONB := COALESCE(p_vars, '{}'::jsonb);
     v_k TEXT;
     v_v TEXT;
 BEGIN
-    FOR v_k, v_v IN SELECT key, value FROM jsonb_each_text(COALESCE(p_vars, '{}'::jsonb)) LOOP
+    IF NOT (v_vars ? 'guardian_first_name') AND (v_vars ? 'guardian_name') THEN
+        v_vars := jsonb_set(
+            v_vars,
+            '{guardian_first_name}',
+            to_jsonb(public.guardian_first_name(v_vars->>'guardian_name'))
+        );
+    END IF;
+
+    FOR v_k, v_v IN SELECT key, value FROM jsonb_each_text(v_vars) LOOP
         v_out := replace(v_out, '{' || v_k || '}', COALESCE(v_v, ''));
     END LOOP;
     RETURN v_out;
@@ -350,6 +384,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.url_encode(TEXT) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.mask_api_key(TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.guardian_first_name(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.guardian_first_name(TEXT) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.render_sms_template(TEXT, JSONB) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.send_sms_via_db(TEXT, TEXT, TEXT, UUID, UUID, UUID, BOOLEAN) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.send_sms_via_db(TEXT, TEXT, TEXT, UUID, UUID, UUID, BOOLEAN) TO service_role;
@@ -604,7 +640,7 @@ BEGIN
         RAISE EXCEPTION 'Message must be 480 characters or fewer.' USING ERRCODE = '22023';
     END IF;
 
-    IF p_audience NOT IN ('approved', 'pending', 'approved_pending', 'all') THEN
+    IF p_audience NOT IN ('approved', 'pending', 'approved_pending', 'qualified', 'all') THEN
         RAISE EXCEPTION 'Invalid audience filter.' USING ERRCODE = '22023';
     END IF;
 
@@ -625,12 +661,14 @@ BEGIN
               (p_audience = 'approved' AND status = 'approved')
               OR (p_audience = 'pending' AND status = 'pending_review')
               OR (p_audience = 'approved_pending' AND status IN ('approved', 'pending_review'))
+              OR (p_audience = 'qualified' AND qualification_status = 'qualified')
               OR (p_audience = 'all')
           )
     LOOP
         v_total := v_total + 1;
         v_personalized := public.render_sms_template(v_msg_tpl, jsonb_build_object(
             'guardian_name', v_rec.guardian_name,
+            'guardian_first_name', public.guardian_first_name(v_rec.guardian_name),
             'contestant_name', v_rec.contestant_name,
             'reg_number', v_rec.reg_number,
             'competition_name', v_comp.name,

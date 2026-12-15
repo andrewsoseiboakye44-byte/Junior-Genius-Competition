@@ -75,12 +75,27 @@ export function formatDateLabel(dateStr: string | null | undefined): string {
     });
 }
 
+export function guardianFirstName(input: unknown): string {
+    const clean = String(input ?? '').trim().replace(/\s+/g, ' ');
+    if (!clean) return '';
+    const parts = clean.split(' ');
+    const titles = new Set(['mr', 'mrs', 'miss', 'ms', 'dr', 'prof', 'rev', 'sir', 'madam', 'pastor', 'mx']);
+    while (parts.length > 1 && titles.has(parts[0].replace(/[^a-zA-Z]/g, '').toLowerCase())) {
+        parts.shift();
+    }
+    return parts[0] || '';
+}
+
 export function renderTemplate(
     template: string,
     vars: Record<string, string | number | null | undefined>,
 ): string {
+    const resolved: Record<string, string | number | null | undefined> = { ...vars };
+    if (resolved.guardian_first_name === undefined && resolved.guardian_name !== undefined) {
+        resolved.guardian_first_name = guardianFirstName(resolved.guardian_name);
+    }
     let out = template;
-    for (const [k, v] of Object.entries(vars)) {
+    for (const [k, v] of Object.entries(resolved)) {
         out = out.replaceAll(`{${k}}`, String(v ?? ''));
     }
     return out;

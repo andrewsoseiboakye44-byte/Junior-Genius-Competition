@@ -75,6 +75,19 @@ function whatsappHref(phone, message = '') {
     return `https://wa.me/${digits}${query}`;
 }
 
+// Extracts the guardian's first name for friendly SMS greetings.
+// Strips common titles (Mr., Mrs., Dr., etc.) and returns the first remaining word.
+function guardianFirstName(name) {
+    const clean = String(name ?? '').trim().replace(/\s+/g, ' ');
+    if (!clean) return '';
+    const parts = clean.split(' ');
+    const titles = new Set(['mr', 'mrs', 'miss', 'ms', 'dr', 'prof', 'rev', 'sir', 'madam', 'pastor', 'mx']);
+    if (parts.length > 1 && titles.has(parts[0].replace(/[^a-zA-Z]/g, '').toLowerCase())) {
+        return parts[1];
+    }
+    return parts[0];
+}
+
 /* ===== Email validation ===== */
 function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());

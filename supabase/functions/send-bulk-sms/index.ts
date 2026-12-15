@@ -2,6 +2,7 @@ import { errorResponse, handleOptions, jsonResponse } from '../_shared/cors.ts';
 import {
     formatDateLabel,
     getServiceClient,
+    guardianFirstName,
     HttpError,
     renderTemplate,
     sendSms,
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
         if (messageTemplate.length > 480) {
             return errorResponse('Message must be 480 characters or fewer.');
         }
-        if (!['approved', 'pending', 'approved_pending', 'all'].includes(audience)) {
+        if (!['approved', 'pending', 'approved_pending', 'qualified', 'all'].includes(audience)) {
             return errorResponse('Invalid audience filter.');
         }
 
@@ -53,6 +54,7 @@ Deno.serve(async (req) => {
         if (audience === 'approved') q = q.eq('status', 'approved');
         else if (audience === 'pending') q = q.eq('status', 'pending_review');
         else if (audience === 'approved_pending') q = q.in('status', ['approved', 'pending_review']);
+        else if (audience === 'qualified') q = q.eq('qualification_status', 'qualified');
 
         const { data: recipients, error: recErr } = await q;
         if (recErr) throw new HttpError(500, recErr.message);
@@ -67,6 +69,7 @@ Deno.serve(async (req) => {
         for (const r of recipients) {
             const personalized = renderTemplate(messageTemplate, {
                 guardian_name: r.guardian_name,
+                guardian_first_name: guardianFirstName(r.guardian_name),
                 contestant_name: r.contestant_name,
                 reg_number: r.reg_number,
                 competition_name: comp.name,

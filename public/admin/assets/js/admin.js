@@ -4,27 +4,41 @@
    Depends on: config.js, utils.js
    ============================================================ */
 
-const APPROVAL_SMS_BODY = 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.';
-const APPROVAL_SMS_DESCRIPTION = 'Sent when an admin confirms payment and approves a registration';
-const LEGACY_APPROVAL_SMS_BODY = 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has been APPROVED for {competition_name} on {event_date} at {venue}.';
+// Safe template migrations that work with both old and new database RPCs.
+// (The stage_advancement template is migrated together with its RPC in migration 005,
+// so it is intentionally not auto-synced here.)
+const SMS_TEMPLATE_SYNCS = [
+    {
+        key: 'approval',
+        legacyBody: 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has been APPROVED for {competition_name} on {event_date} at {venue}.',
+        body: 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.',
+        description: 'Sent when an admin confirms payment and approves a registration',
+    },
+];
 
-async function syncApprovalSmsTemplate() {
+async function syncSmsTemplates() {
     if (!sb) return false;
-    try {
-        const { data, error } = await sb
-            .from('sms_templates')
-            .select('key,body')
-            .eq('key', 'approval')
-            .maybeSingle();
-        if (error || !data || String(data.body || '').trim() !== LEGACY_APPROVAL_SMS_BODY) return false;
-        const { error: updateErr } = await sb
-            .from('sms_templates')
-            .update({ body: APPROVAL_SMS_BODY, description: APPROVAL_SMS_DESCRIPTION })
-            .eq('key', 'approval');
-        return !updateErr;
-    } catch {
-        return false;
+    let synced = false;
+    for (const item of SMS_TEMPLATE_SYNCS) {
+        try {
+            const { data, error } = await sb
+                .from('sms_templates')
+                .select('key,body')
+                .eq('key', item.key)
+                .maybeSingle();
+            if (error || !data || String(data.body || '').trim() !== item.legacyBody) continue;
+            const updates = { body: item.body };
+            if (item.description) updates.description = item.description;
+            const { error: updateErr } = await sb
+                .from('sms_templates')
+                .update(updates)
+                .eq('key', item.key);
+            if (!updateErr) synced = true;
+        } catch {
+            // ignore and try next template
+        }
     }
+    return synced;
 }
 
 async function requireAdmin() {
@@ -82,7 +96,7 @@ async function requireAdmin() {
         }
     });
 
-    await syncApprovalSmsTemplate();
+    await syncSmsTemplates();
     document.body.classList.remove('auth-checking');
     return { session, admin };
 }

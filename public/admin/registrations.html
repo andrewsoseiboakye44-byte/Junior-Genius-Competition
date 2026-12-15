@@ -133,7 +133,7 @@
                     <table class="sb-table">
                         <thead>
                             <tr>
-                                <th style="width:36px;"><input type="checkbox" id="selAll" aria-label="Select all visible rows"></th>
+                                <th style="width:36px;"><input type="checkbox" id="selAll" aria-label="Select all filtered rows" title="Select all filtered registrations"></th>
                                 <th>Reg ID</th>
                                 <th>Contestant</th>
                                 <th>Grade &amp; Stage</th>
@@ -664,7 +664,7 @@
             <button type="button" class="btn-icon btn-ghost sm" data-action="view" data-id="${escapeHtml(r.id)}" title="View Details"><i class="bi bi-eye"></i></button>
             <button type="button" class="btn-icon btn-approve sm" data-action="approve" data-id="${escapeHtml(r.id)}" title="Approve"><i class="bi bi-check-lg"></i></button>
             <button type="button" class="btn-icon btn-reject sm" data-action="reject" data-id="${escapeHtml(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>
-            <button type="button" class="btn-icon btn-ghost sm text-purple" data-action="qualify" data-id="${escapeHtml(r.id)}" title="Mark Qualified for Next Stage"><i class="bi bi-award"></i></button>
+            <button type="button" class="btn-icon btn-ghost sm text-purple" data-action="qualify" data-id="${escapeHtml(r.id)}" title="${r.qualification_status === 'qualified' ? 'Resend Qualification SMS' : 'Qualify & Send SMS'}"><i class="bi bi-award"></i></button>
           </td>
         </tr>`).join('') || `
         <tr>
@@ -697,9 +697,15 @@
         }
 
         function toggleAll(e) {
+            // Select/deselect ALL filtered registrations, not just the current page,
+            // so bulk actions (approve, qualify & SMS) reach every matching registrant.
+            if (e.target.checked) {
+                rows.forEach(r => selected.add(r.id));
+            } else {
+                selected.clear();
+            }
             document.querySelectorAll('.rowChk').forEach(cb => {
                 cb.checked = e.target.checked;
-                e.target.checked ? selected.add(cb.dataset.id) : selected.delete(cb.dataset.id);
             });
             updateBulkBar();
         }
@@ -841,14 +847,21 @@
             qualifyAction = status;
             qualifyTargets = ids;
             const isQual = status === 'qualified';
+            const alreadyQualified = ids.length === 1
+                && rows.find(r => String(r.id) === String(ids[0]))?.qualification_status === 'qualified';
             document.getElementById('qualifyTitle').textContent = isQual
-                ? `Qualify ${ids.length} Contestant${ids.length > 1 ? 's' : ''} for Next Stage`
+                ? (alreadyQualified
+                    ? 'Resend Qualification SMS'
+                    : `Qualify ${ids.length} Contestant${ids.length > 1 ? 's' : ''} for Next Stage`)
                 : `Mark ${ids.length} Contestant${ids.length > 1 ? 's' : ''} Not Qualified`;
             document.getElementById('qualifyInfo').innerHTML = isQual
-                ? `<div class="sb-alert sb-alert-success"><strong>${ids.length}</strong> contestant(s) will be marked <strong>Qualified</strong> for the next stage. Their Registration ID(s) will unlock next-stage registration &amp; payment.</div>`
+                ? (alreadyQualified
+                    ? `<div class="sb-alert sb-alert-info">This contestant is already marked <strong>Qualified</strong>. Confirm below to resend their personalized qualification SMS to the guardian's phone.</div>`
+                    : `<div class="sb-alert sb-alert-success"><strong>${ids.length}</strong> contestant(s) will be marked <strong>Qualified</strong> for the next stage. Their Registration ID(s) will unlock next-stage registration &amp; payment.</div>`)
                 : `<div class="sb-alert sb-alert-danger"><strong>${ids.length}</strong> contestant(s) will be marked <strong>Not Qualified</strong>. Their Registration IDs for this competition will no longer work to enter subsequent stages.</div>`;
             document.getElementById('qualifySmsWrap').classList.toggle('d-none', !isQual);
             document.getElementById('qualifySendSms').checked = isQual;
+            document.getElementById('confirmQualifyBtn').textContent = alreadyQualified ? 'Send SMS' : 'Confirm';
             qualifyModal.show();
         }
 

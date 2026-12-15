@@ -52,6 +52,7 @@
                                     <option value="approved">Approved only</option>
                                     <option value="pending">Pending only</option>
                                     <option value="approved_pending">Approved + Pending</option>
+                                    <option value="qualified">Qualified for next stage</option>
                                     <option value="all">All registrants</option>
                                 </select>
                             </div>
@@ -77,6 +78,7 @@
                         <div class="sb-alert sb-alert-info">
                             <div class="small fw-semibold mb-2">Click to insert placeholder:</div>
                             <div class="d-flex flex-wrap gap-1" id="placeholderChips">
+                                <button type="button" class="placeholder-chip" data-ph="{guardian_first_name}">{guardian_first_name}</button>
                                 <button type="button" class="placeholder-chip" data-ph="{guardian_name}">{guardian_name}</button>
                                 <button type="button" class="placeholder-chip" data-ph="{contestant_name}">{contestant_name}</button>
                                 <button type="button" class="placeholder-chip" data-ph="{reg_number}">{reg_number}</button>
@@ -153,9 +155,9 @@
     <script src="assets/js/admin.js"></script>
     <script>
         const PRESETS = {
-            reminder: 'Dear {guardian_name}, reminder that {contestant_name} ({reg_number}) is scheduled for {competition_name} on {event_date} at {venue}. Please arrive 30 minutes early.',
-            venue: 'Hello {guardian_name}, venue update for {competition_name} ({event_date}): {venue}. Keep {contestant_name}\'s slip ({reg_number}) ready for check-in.',
-            slip: 'Dear {guardian_name}, please remember to bring {contestant_name}\'s printed or digital PDF slip ({reg_number}) to {venue} on {event_date}.',
+            reminder: 'Hello {guardian_first_name}, reminder that {contestant_name} ({reg_number}) is scheduled for {competition_name} on {event_date} at {venue}. Please arrive 30 minutes early.',
+            venue: 'Hello {guardian_first_name}, venue update for {competition_name} ({event_date}): {venue}. Keep {contestant_name}\'s slip ({reg_number}) ready for check-in.',
+            slip: 'Hello {guardian_first_name}, please remember to bring {contestant_name}\'s printed or digital PDF slip ({reg_number}) to {venue} on {event_date}.',
         };
 
         let competitions = [];
@@ -211,7 +213,8 @@
 
         function buildSamplePreview(msg, selectedComp) {
             return msg
-                .replace(/{guardian_name}/g, 'Mr. Mensah')
+                .replace(/{guardian_first_name}/g, 'Kofi')
+                .replace(/{guardian_name}/g, 'Kofi Mensah')
                 .replace(/{contestant_name}/g, 'Ama Mensah')
                 .replace(/{reg_number}/g, 'JG2026-0001')
                 .replace(/{competition_name}/g, selectedComp?.name || 'Junior Genius National Spelling Bee')
@@ -242,6 +245,7 @@
             if (audience === 'approved') q = q.eq('status', 'approved');
             else if (audience === 'pending') q = q.eq('status', 'pending_review');
             else if (audience === 'approved_pending') q = q.in('status', ['approved', 'pending_review']);
+            else if (audience === 'qualified') q = q.eq('qualification_status', 'qualified');
             const { count, error } = await q;
             if (seq !== previewSeq) return;
             if (error) {
@@ -295,7 +299,7 @@
                     } else {
                         res = rpcData;
                     }
-                } else if (isRpcMissingError(rpcErr)) {
+                } else if (isRpcMissingError(rpcErr) || (audience === 'qualified' && /audience/i.test(rpcErr.message || ''))) {
                     res = await adminCall('send-bulk-sms', { competition_id: comp, audience, message });
                 } else if (rpcErr) {
                     throw new Error(rpcErr.message);

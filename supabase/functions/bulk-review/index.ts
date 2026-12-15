@@ -2,6 +2,7 @@ import { errorResponse, handleOptions, jsonResponse } from '../_shared/cors.ts';
 import {
     formatDateLabel,
     getServiceClient,
+    guardianFirstName,
     HttpError,
     renderTemplate,
     sendSms,
@@ -81,6 +82,7 @@ Deno.serve(async (req) => {
                 const comp = Array.isArray(row.competition) ? row.competition[0] : row.competition;
                 let message = renderTemplate(rawTpl, {
                     guardian_name: row.guardian_name,
+                    guardian_first_name: guardianFirstName(row.guardian_name),
                     contestant_name: row.contestant_name,
                     reg_number: row.reg_number,
                     competition_name: comp?.name || 'Junior Genius Competition',
