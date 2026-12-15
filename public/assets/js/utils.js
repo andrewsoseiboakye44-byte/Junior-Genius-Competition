@@ -531,13 +531,80 @@ function pdfSafe(val, fallback = 'N/A') {
     const raw = String(val ?? '').trim();
     if (!raw) return fallback;
     return raw
+        .replace(/\r\n?/g, '\n')
+        .replace(/\t/g, ' ')
         .replace(/[\u2013\u2014]/g, '-')
         .replace(/\u2022/g, '*')
         .replace(/[\u2018\u2019]/g, "'")
-        .replace(/[\u201C\u201D]/g, '"');
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\u2026/g, '...')
+        .replace(/\u00A0/g, ' ');
 }
 
-function generateRegistrationPdf(reg) {
+/* Load the organisation logo as a data URL so it can be embedded in the PDF. */
+let _pdfLogoPromise = null;
+function loadPdfLogo() {
+    if (_pdfLogoPromise) return _pdfLogoPromise;
+    _pdfLogoPromise = new Promise((resolve) => {
+        const candidates = ['assets/img/logo.png', '../assets/img/logo.png', '/assets/img/logo.png'];
+        let settled = false;
+        let index = 0;
+
+        const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            resolve(value);
+        };
+
+        const tryNext = () => {
+            if (index >= candidates.length) {
+                finish(null);
+                return;
+            }
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth || img.width;
+                    canvas.height = img.naturalHeight || img.height;
+                    canvas.getContext('2d').drawImage(img, 0, 0);
+                    finish({
+                        dataUrl: canvas.toDataURL('image/png'),
+                        ratio: canvas.width / canvas.height,
+                    });
+                } catch {
+                    finish(null);
+                }
+            };
+            img.onerror = tryNext;
+            img.src = candidates[index++];
+        };
+
+        setTimeout(() => finish(null), 4000);
+        tryNext();
+    });
+    return _pdfLogoPromise;
+}
+
+/* Stage rows are used to enrich the PDF with every stage's rules. */
+async function fetchPdfStages(comp) {
+    if (!comp?.id || typeof sb === 'undefined' || !sb) return [];
+    try {
+        const query = sb.from('competition_stages')
+            .select('stage_number, name, rules, fee_amount, fee_note, event_date, venue, is_active')
+            .eq('competition_id', comp.id)
+            .order('stage_number');
+        const timeout = new Promise((resolve) => {
+            setTimeout(() => resolve({ data: null }), 5000);
+        });
+        const { data } = await Promise.race([query, timeout]);
+        return Array.isArray(data) ? data : [];
+    } catch {
+        return [];
+    }
+}
+
+async function generateRegistrationPdf(reg) {
     if (!window.jspdf?.jsPDF) {
         showToast('PDF library failed to load. Please refresh and try again.', 'danger');
         return;
@@ -548,166 +615,552 @@ function generateRegistrationPdf(reg) {
     }
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const comp = reg.competition || {};
-    const grade = pdfSafe(getGradeDisplay(reg) === '—' ? '' : getGradeDisplay(reg), 'Not specified');
+    const [logo, fetchedStages] = await Promise.all([loadPdfLogo(), fetchPdfStages(comp)]);
+    const pdfStages = fetchedStages.length
+        ? fetchedStages
+        : (Array.isArray(comp.stages) ? comp.stages : []);
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+    /* ---------- Palette & page geometry ---------- */
+    const NAVY = [30, 16, 60];
+    const PURPLE = [109, 40, 217];
+    const PINK = [236, 72, 153];
+    const HONEY = [245, 158, 11];
+    const HONEY_LIGHT = [252, 211, 77];
+    const INK = [15, 23, 42];
+    const GRAY = [100, 116, 139];
+    const MUTED = [148, 163, 184];
+    const LIGHT = [248, 250, 252];
+    const BORDER = [226, 232, 240];
+    const WHITE = [255, 255, 255];
+
+    const PAGE_W = 210;
+    const M = 16;
+    const CW = 178;
+    const BOTTOM = 268;
+    const CONT_TOP = 27;
+
+    /* ---------- Registration data ---------- */
+    const support = (typeof SITE_INFO !== 'undefined' && SITE_INFO) ? SITE_INFO : {};
+    const brandName = pdfSafe(support.brandName, 'Junior Genius Competition');
+    const brandUpper = brandName.toUpperCase();
     const regNo = pdfSafe(reg.reg_number, 'UNKNOWN');
+    const stageNo = Number(reg.stage_number || 1);
+    const stageRow = pdfStages.find((s) => Number(s.stage_number) === stageNo) || null;
+    const showStage = Boolean(comp.has_stages || reg.stage?.name || stageNo > 1);
+    const stageName = pdfSafe(reg.stage?.name || stageRow?.name || `Stage ${stageNo}`);
+    const isFirstStage = stageNo === 1;
+    const stageFee = reg.stage?.fee_amount ?? stageRow?.fee_amount ?? comp.fee_amount ?? 0;
+    const fee = Number(stageFee) || 0;
+    const eventDate = formatDate(
+        reg.stage?.event_date || stageRow?.event_date || (isFirstStage ? comp.event_date : null)
+    ) || 'TBA';
+    const venue = pdfSafe(reg.stage?.venue || stageRow?.venue || (isFirstStage ? comp.venue : null) || 'TBA');
+    const feeNote = reg.stage?.fee_note || stageRow?.fee_note || comp.fee_note || '';
+    const grade = pdfSafe(getGradeDisplay(reg) === '—' ? '' : getGradeDisplay(reg), 'Not specified');
     const statusMeta = getRegistrationStatusMeta(reg.status);
-    const showStage = Boolean(comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1));
-    const stageName = pdfSafe(reg.stage?.name || `Stage ${reg.stage_number || 1}`);
-    const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
-    const fallbackToComp = !showStage || Number(reg.stage_number || 1) === 1;
-    const effectiveEventDate = reg.stage?.event_date || (fallbackToComp ? comp.event_date : null);
-    const effectiveVenue = reg.stage?.venue || (fallbackToComp ? comp.venue : null);
-
-    /* --- Header band --- */
-    doc.setFillColor(30, 16, 60);
-    doc.rect(0, 0, 210, 34, 'F');
-    doc.setFillColor(245, 158, 11);
-    doc.rect(0, 34, 210, 3, 'F');
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(20);
-    doc.setFont('helvetica', 'bold');
-    doc.text('JUNIOR GENIUS', 15, 15);
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(showStage ? `Official Registration Slip - ${stageName}` : 'Official Registration Slip', 15, 22);
-    doc.setFontSize(9);
-    const compHeaderLines = doc.splitTextToSize(pdfSafe(comp.name, ''), 175);
-    doc.text(compHeaderLines[0] || '', 15, 29);
-
-    /* --- Reg number --- */
-    doc.setTextColor(30, 16, 60);
-    doc.setFontSize(21);
-    doc.setFont('helvetica', 'bold');
-    doc.text(regNo, 195, 57, { align: 'right' });
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
-    doc.text('REGISTRATION ID', 195, 50, { align: 'right' });
-
-    /* --- Status badge --- */
-    doc.setFillColor(...statusMeta.color);
-    doc.roundedRect(15, 48, 46, 9, 2, 2, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'bold');
-    doc.text(statusMeta.pdfLabel, 38, 54, { align: 'center' });
-
-    const ensureSpace = (curY, needed = 28) => {
-        if (curY + needed > 268) {
-            doc.addPage();
-            return 22;
+    const compName = pdfSafe(comp.name, brandName);
+    const host = (() => {
+        try {
+            const h = window.location.hostname;
+            return h && !/^(localhost|127\.0\.0\.1)$/i.test(h)
+                ? h.replace(/^www\./i, '')
+                : 'juniorgeniuscompetition.com';
+        } catch {
+            return 'juniorgeniuscompetition.com';
         }
-        return curY;
-    };
+    })();
+    const email = pdfSafe(support.supportEmail, 'juniorgeniuscompetition@gmail.com');
+    const phones = (Array.isArray(support.supportPhones) && support.supportPhones.length
+        ? support.supportPhones
+        : [support.supportPhone]
+    ).filter(Boolean);
+    const phoneLine = pdfSafe(phones.join(' / '), '+233 54 727 7233');
+    const momoNumber = pdfSafe(support.momoNumber, 'N/A');
+    const momoName = pdfSafe(support.momoAccountName, 'N/A');
+    const whatsapp = pdfSafe(support.paymentWhatsApp, phoneLine);
 
-    const drawSection = (title, rows, startY) => {
-        let curY = ensureSpace(startY, 32);
-        doc.setTextColor(30, 16, 60);
-        doc.setFontSize(12);
-        doc.setFont('helvetica', 'bold');
-        doc.text(title, 15, curY);
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.3);
-        doc.line(15, curY + 2, 195, curY + 2);
-
-        curY += 10;
-        doc.setFontSize(10);
-        rows.forEach(([label, val]) => {
-            curY = ensureSpace(curY, 10);
-            doc.setTextColor(100, 116, 139);
-            doc.setFont('helvetica', 'normal');
-            doc.text(pdfSafe(label, ''), 15, curY);
-            doc.setTextColor(15, 23, 42);
-            doc.setFont('helvetica', 'bold');
-            const wrapped = doc.splitTextToSize(pdfSafe(val), 126);
-            doc.text(wrapped, 67, curY);
-            curY += Math.max(1, wrapped.length) * 5 + 2;
+    try {
+        doc.setProperties({
+            title: `Registration Slip - ${regNo}`,
+            subject: compName,
+            author: brandName,
+            creator: brandName,
         });
-        doc.setFont('helvetica', 'normal');
-        return curY + 4;
+    } catch {}
+
+    /* ---------- Small helpers ---------- */
+    const fitOneLine = (text, maxWidth) => {
+        let value = String(text ?? '');
+        if (doc.getTextWidth(value) <= maxWidth) return value;
+        while (value.length > 1 && doc.getTextWidth(`${value}...`) > maxWidth) {
+            value = value.slice(0, -1);
+        }
+        return `${value}...`;
     };
 
-    const contestantRows = [
-        ['Full Name', reg.contestant_name],
-        ['Grade / Class', grade],
-    ];
-    if (reg.dob) {
-        contestantRows.push(['Date of Birth', formatDate(reg.dob)]);
-    }
-    contestantRows.push(
-        ['Gender', reg.gender || 'N/A'],
-        ['School', reg.school_name || 'N/A'],
-    );
+    const drawContinuationHeader = () => {
+        doc.setFillColor(...NAVY);
+        doc.rect(0, 0, PAGE_W, 16, 'F');
+        doc.setFillColor(43, 20, 82);
+        doc.rect(132, 0, 78, 16, 'F');
+        doc.setFillColor(...PURPLE);
+        doc.rect(0, 16, 70, 1.1, 'F');
+        doc.setFillColor(...PINK);
+        doc.rect(70, 16, 70, 1.1, 'F');
+        doc.setFillColor(...HONEY);
+        doc.rect(140, 16, 70, 1.1, 'F');
 
-    let y = drawSection('Contestant Details', contestantRows, 74);
-
-    y = drawSection('Guardian Details', [
-        ['Name', reg.guardian_name],
-        ['Phone', formatPhoneDisplay(reg.guardian_phone) || 'N/A'],
-        ['Email', reg.guardian_email || 'N/A'],
-        ['Address', reg.address || 'N/A'],
-    ], y);
-
-    const compRows = [
-        ['Competition', comp.name || 'N/A'],
-    ];
-    if (showStage) {
-        compRows.push(['Stage', stageName]);
-    }
-    if (reg.parent_reg_number) {
-        compRows.push(['Previous Stage ID', reg.parent_reg_number]);
-    }
-    compRows.push(
-        ['Event Date', formatDate(effectiveEventDate) || 'TBA'],
-        ['Venue', effectiveVenue || 'TBA'],
-        ['Fee', 'GHS ' + displayFee],
-    );
-    if (reg.qualification_status && reg.qualification_status !== 'not_reviewed') {
-        compRows.push(['Stage Result', getQualificationStatusMeta(reg.qualification_status).label]);
-    }
-
-    y = drawSection('Competition & Stage', compRows, y);
-
-    const effectiveFeeNote = reg.stage?.fee_note || comp.fee_note;
-    if (effectiveFeeNote) {
-        doc.setFontSize(9);
-        const noteLines = doc.splitTextToSize(pdfSafe(effectiveFeeNote, ''), 170);
-        const boxHeight = Math.max(14, 10 + noteLines.length * 4.5);
-        y = ensureSpace(y, boxHeight + 6);
-        doc.setFillColor(255, 251, 235);
-        doc.setDrawColor(245, 158, 11);
-        doc.roundedRect(15, y, 180, boxHeight, 2, 2, 'FD');
-        doc.setTextColor(146, 64, 14);
+        doc.setTextColor(...WHITE);
         doc.setFont('helvetica', 'bold');
-        doc.text('PAYMENT NOTE', 20, y + 5.5);
+        doc.setFontSize(8);
+        doc.text(fitOneLine(brandUpper, 102), M, 7.6);
         doc.setFont('helvetica', 'normal');
-        doc.text(noteLines, 20, y + 10.5);
-        y += boxHeight + 6;
-    }
+        doc.setFontSize(6.7);
+        doc.setTextColor(214, 211, 226);
+        doc.text(fitOneLine(compName, 102), M, 11.9);
 
-    if (reg.review_notes) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.7);
+        doc.setTextColor(...HONEY_LIGHT);
+        doc.text('REGISTRATION SLIP', 194, 7.6, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...WHITE);
+        doc.text(regNo, 194, 11.9, { align: 'right' });
+    };
+
+    let y = 0;
+    const ensure = (needed) => {
+        if (y + needed > BOTTOM) {
+            doc.addPage();
+            drawContinuationHeader();
+            y = CONT_TOP;
+        }
+    };
+
+    const sectionHeading = (title) => {
+        y += 4;
+        ensure(16);
+        doc.setFillColor(...PURPLE);
+        doc.roundedRect(M, y - 2.6, 2.4, 2.4, 0.5, 0.5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.2);
+        doc.setTextColor(...NAVY);
+        doc.text(String(title).toUpperCase(), M + 5, y);
+        doc.setDrawColor(...BORDER);
+        doc.setLineWidth(0.25);
+        doc.line(M, y + 2.3, M + CW, y + 2.3);
+        y += 8;
+    };
+
+    const drawRow = (label, value) => {
+        const labelW = 43;
+        const lineH = 4.35;
+        doc.setFont('helvetica', 'bold');
         doc.setFontSize(9);
-        const revLines = doc.splitTextToSize('Review note: ' + pdfSafe(reg.review_notes, ''), 180);
-        y = ensureSpace(y, revLines.length * 4.5 + 6);
-        doc.setTextColor(100, 116, 139);
-        doc.text(revLines, 15, y);
+        const lines = doc.splitTextToSize(pdfSafe(value, 'N/A'), CW - labelW - 2);
+        const rowH = Math.max(6.8, lines.length * lineH + 2.6);
+        ensure(rowH + 1.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.1);
+        doc.setTextColor(...GRAY);
+        doc.text(pdfSafe(label, ''), M + 1.5, y + 4.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(...INK);
+        lines.forEach((line, i) => doc.text(line, M + labelW, y + 4.5 + i * lineH));
+
+        doc.setDrawColor(...BORDER);
+        doc.setLineWidth(0.2);
+        doc.line(M, y + rowH, M + CW, y + rowH);
+        y += rowH + 1.2;
+    };
+
+    const drawSubheading = (title, small = false) => {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(small ? 8.1 : 8.9);
+        const lines = doc.splitTextToSize(pdfSafe(title, ''), CW);
+        ensure(lines.length * 4.1 + 10);
+        doc.setTextColor(...(small ? INK : PURPLE));
+        lines.forEach((line, i) => doc.text(line, M, y + 3.4 + i * 4.1));
+        y += lines.length * 4.1 + 2.6;
+    };
+
+    const drawParagraph = (text, opts = {}) => {
+        const size = opts.size || 8.7;
+        const lineH = size * 0.52;
+        const marker = opts.marker || null;
+        const dot = Boolean(opts.dot);
+        const indent = (marker || dot) ? 6 : 0;
+
+        doc.setFont('helvetica', opts.italic ? 'italic' : 'normal');
+        doc.setFontSize(size);
+        doc.setTextColor(...(opts.color || INK));
+        const lines = doc.splitTextToSize(pdfSafe(text, ''), CW - indent);
+
+        lines.forEach((line, i) => {
+            ensure(lineH + 0.4);
+            if (i === 0 && dot) {
+                doc.setFillColor(...PURPLE);
+                doc.circle(M + 2, y + 1.5, 0.8, 'F');
+            }
+            if (i === 0 && marker) {
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(...PURPLE);
+                doc.text(marker, M + 0.5, y + 3.4);
+                doc.setFont('helvetica', opts.italic ? 'italic' : 'normal');
+                doc.setTextColor(...(opts.color || INK));
+            }
+            doc.text(line, M + indent, y + 3.4);
+            y += lineH;
+        });
+
+        y += opts.gap != null ? opts.gap : 1.7;
+    };
+
+    const drawRichText = (raw) => {
+        String(raw || '')
+            .replace(/\r/g, '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .forEach((paragraph) => {
+                const numMatch = paragraph.match(/^(\d{1,3}[.)])\s+(.*)$/);
+                if (numMatch) {
+                    drawParagraph(numMatch[2], { marker: numMatch[1] });
+                    return;
+                }
+                const bulletMatch = paragraph.match(/^[-*•▪◦]\s*(.+)$/);
+                if (bulletMatch) {
+                    drawParagraph(bulletMatch[1], { dot: true });
+                    return;
+                }
+                drawParagraph(paragraph);
+            });
+    };
+
+    /* ---------- Letterhead ---------- */
+    const HEADER_H = 43;
+    doc.setFillColor(...NAVY);
+    doc.rect(0, 0, PAGE_W, HEADER_H, 'F');
+    doc.setFillColor(43, 20, 82);
+    doc.rect(132, 0, 78, HEADER_H, 'F');
+    doc.setFillColor(...PURPLE);
+    doc.rect(0, HEADER_H, 70, 1.4, 'F');
+    doc.setFillColor(...PINK);
+    doc.rect(70, HEADER_H, 70, 1.4, 'F');
+    doc.setFillColor(...HONEY);
+    doc.rect(140, HEADER_H, 70, 1.4, 'F');
+
+    doc.setFillColor(...WHITE);
+    doc.roundedRect(M, 8.5, 30, 25, 3.5, 3.5, 'F');
+
+    if (logo?.dataUrl) {
+        const ratio = Number(logo.ratio) || 1.8;
+        let lw = 26;
+        let lh = lw / ratio;
+        if (lh > 19) {
+            lh = 19;
+            lw = lh * ratio;
+        }
+        doc.addImage(logo.dataUrl, 'PNG', M + (30 - lw) / 2, 8.5 + (25 - lh) / 2, lw, lh);
+    } else {
+        doc.setTextColor(...NAVY);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.text('JG', M + 15, 23.5, { align: 'center' });
     }
 
+    doc.setTextColor(...WHITE);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.2);
+    doc.text(fitOneLine(brandUpper, 78), M + 35, 16.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.2);
+    doc.setTextColor(216, 213, 226);
+    doc.text('Official Competition Registration System', M + 35, 21.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.7);
+    doc.setTextColor(...HONEY_LIGHT);
+    doc.text(fitOneLine(compName, 80), M + 35, 28.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.1);
+    doc.setTextColor(230, 232, 240);
+    doc.text(fitOneLine(email, 60), 194, 12.3, { align: 'right' });
+    doc.text(fitOneLine(phoneLine, 60), 194, 16.8, { align: 'right' });
+    doc.text(fitOneLine(host, 60), 194, 21.3, { align: 'right' });
+
+    doc.setDrawColor(85, 66, 125);
+    doc.setLineWidth(0.25);
+    doc.line(136, 24.6, 194, 24.6);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.4);
+    doc.setTextColor(...HONEY_LIGHT);
+    doc.text('OFFICIAL REGISTRATION DOCUMENT', 194, 29.8, { align: 'right' });
+
+    /* ---------- Title & registration ID ---------- */
+    y = 55;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(17);
+    doc.setTextColor(...NAVY);
+    doc.text('REGISTRATION SLIP', M, y);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.6);
+    doc.setTextColor(...GRAY);
+    doc.text(
+        showStage ? `Official confirmation for ${stageName}` : 'Official registration confirmation',
+        M,
+        y + 6.4
+    );
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...MUTED);
+    doc.text('REGISTRATION ID', 194, y - 4.5, { align: 'right' });
+    doc.setFontSize(14.5);
+    doc.setTextColor(...NAVY);
+    doc.text(regNo, 194, y + 2, { align: 'right' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    const pillW = Math.max(30, doc.getTextWidth(statusMeta.pdfLabel) + 12);
+    doc.setFillColor(...statusMeta.color);
+    doc.roundedRect(194 - pillW, y + 5.6, pillW, 7.2, 2, 2, 'F');
+    doc.setTextColor(...WHITE);
+    doc.text(statusMeta.pdfLabel, 194 - pillW / 2, y + 10.3, { align: 'center' });
+
+    /* ---------- Summary card ---------- */
+    const summaryY = 74;
+    const summaryH = 24;
+    doc.setFillColor(...LIGHT);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(M, summaryY, CW, summaryH, 3, 3, 'FD');
+
+    const cells = [
+        ['STAGE', showStage ? stageName : 'Main competition'],
+        ['EVENT DATE', eventDate],
+        ['VENUE', venue],
+        ['ENTRY FEE', `GHS ${fee}`],
+    ];
+    const cellW = CW / 4;
+    cells.forEach(([label, value], i) => {
+        const cx = M + i * cellW + 5;
+        const maxW = cellW - 9;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.2);
+        doc.setTextColor(...MUTED);
+        doc.text(label, cx, summaryY + 6.4);
+        doc.setFontSize(8.2);
+        doc.setTextColor(...NAVY);
+        let lines = doc.splitTextToSize(pdfSafe(value, 'N/A'), maxW);
+        if (lines.length > 2) {
+            lines = lines.slice(0, 2);
+            let last = lines[1];
+            while (last.length > 1 && doc.getTextWidth(`${last}...`) > maxW) {
+                last = last.slice(0, -1);
+            }
+            lines[1] = `${last}...`;
+        }
+        lines.forEach((line, li) => doc.text(line, cx, summaryY + 12.5 + li * 3.7));
+    });
+    for (let i = 1; i < 4; i++) {
+        doc.setDrawColor(...BORDER);
+        doc.setLineWidth(0.2);
+        doc.line(M + i * cellW, summaryY + 4, M + i * cellW, summaryY + summaryH - 4);
+    }
+
+    y = summaryY + summaryH + 5;
+
+    /* ---------- Contestant ---------- */
+    sectionHeading('Contestant details');
+    drawRow('Full name', reg.contestant_name);
+    drawRow('Grade / class', grade);
+    if (reg.dob) drawRow('Date of birth', formatDate(reg.dob));
+    drawRow('Gender', reg.gender || 'N/A');
+    drawRow('School', reg.school_name || 'N/A');
+    y += 3;
+
+    /* ---------- Guardian ---------- */
+    sectionHeading('Guardian details');
+    drawRow('Name', reg.guardian_name);
+    drawRow('Phone', formatPhoneDisplay(reg.guardian_phone) || 'N/A');
+    drawRow('Email', reg.guardian_email || 'N/A');
+    drawRow('Address', reg.address || 'N/A');
+    y += 3;
+
+    /* ---------- Competition & stage ---------- */
+    sectionHeading('Competition & stage');
+    drawRow('Competition', compName);
+    if (showStage) drawRow('Stage', stageName);
+    if (reg.parent_reg_number) drawRow('Previous stage ID', reg.parent_reg_number);
+    drawRow('Event date', eventDate);
+    drawRow('Venue', venue);
+    drawRow('Entry fee', `GHS ${fee}`);
+    if (reg.qualification_status && reg.qualification_status !== 'not_reviewed') {
+        drawRow('Stage result', getQualificationStatusMeta(reg.qualification_status).label);
+    }
+    drawRow('Registration status', statusMeta.label);
+    drawRow('Submitted', formatDate(reg.created_at) || 'N/A');
+    y += 3;
+
+    /* ---------- Payment ---------- */
+    sectionHeading('Payment details');
+    const panelH = 38;
+    ensure(panelH + 3);
+    doc.setFillColor(255, 251, 235);
+    doc.setDrawColor(252, 211, 77);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(M, y, CW, panelH, 3, 3, 'FD');
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(146, 64, 14);
+    doc.text(reg.status === 'pending_review' ? 'AMOUNT DUE' : 'ENTRY FEE', M + 6, y + 7.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(...NAVY);
+    doc.text(`GHS ${fee}`, M + 6, y + 17);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.3);
+    doc.setTextColor(146, 64, 14);
+    doc.text(`Reference: ${regNo}`, M + 6, y + 23);
+    doc.text(`Status: ${statusMeta.label}`, M + 6, y + 28.5);
+
+    doc.setDrawColor(253, 230, 138);
+    doc.setLineWidth(0.3);
+    doc.line(M + 58, y + 4, M + 58, y + panelH - 3);
+
+    const rx = M + 66;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(146, 64, 14);
+    doc.text('MOBILE MONEY PAYMENT', rx, y + 7.5);
+
+    doc.setFontSize(10.5);
+    doc.setTextColor(...NAVY);
+    doc.text(fitOneLine(momoNumber, CW - 66), rx, y + 14);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(...INK);
+    doc.text(fitOneLine(momoName, CW - 66), rx, y + 19);
+
+    doc.setFontSize(7.3);
+    doc.setTextColor(146, 64, 14);
+    doc.text('Send your payment screenshot on WhatsApp', rx, y + 25);
+    doc.text(fitOneLine(whatsapp, CW - 66), rx, y + 30.5);
+
+    y += panelH + 3;
+
+    if (feeNote) {
+        drawParagraph(feeNote, { italic: true, size: 7.7, color: GRAY });
+    }
+
+    /* ---------- Rules ---------- */
+    sectionHeading('Competition rules & guidelines');
+    drawParagraph(
+        'Please read these rules carefully. Participation in the competition is subject to the rules set out below.',
+        { italic: true, size: 8.3, color: GRAY }
+    );
+
+    const generalRules = comp.competition_rules && String(comp.competition_rules).trim();
+    if (generalRules) {
+        drawSubheading('General competition rules');
+        drawRichText(generalRules);
+    }
+
+    const ruleStages = pdfStages
+        .filter((s) => s.rules && String(s.rules).trim())
+        .sort((a, b) => Number(a.stage_number) - Number(b.stage_number));
+    if (
+        reg.stage?.rules
+        && String(reg.stage.rules).trim()
+        && !ruleStages.some((s) => Number(s.stage_number) === stageNo)
+    ) {
+        ruleStages.push({ stage_number: stageNo, name: reg.stage.name || stageName, rules: reg.stage.rules });
+        ruleStages.sort((a, b) => Number(a.stage_number) - Number(b.stage_number));
+    }
+
+    if (ruleStages.length) {
+        drawSubheading('Stage rules & qualification');
+        ruleStages.forEach((s) => {
+            const sNum = s.stage_number || 1;
+            const sName = String(s.name || '').trim();
+            const hasStagePrefix = new RegExp(`^stage\\s*${sNum}\\b`, 'i').test(sName);
+            const stageLabel = !sName
+                ? `Stage ${sNum}`
+                : hasStagePrefix
+                    ? sName
+                    : `Stage ${sNum} - ${sName}`;
+            drawSubheading(stageLabel, true);
+            drawRichText(s.rules);
+        });
+    }
+
+    if (!generalRules && !ruleStages.length) {
+        drawParagraph(
+            'Competition rules will be communicated by the organisers. Please contact us using the details on the letterhead for any clarification.',
+            { italic: true, size: 8.3, color: GRAY }
+        );
+    }
+
+    /* ---------- Important information ---------- */
+    sectionHeading('Important information');
+    [
+        'Present this slip at the venue on the event date. A printed or digital copy is acceptable.',
+        'Bring a valid guardian identification and arrive at least 30 minutes before the session starts.',
+        `Keep your Registration ID (${regNo}) safe - it is required for every stage of the competition.`,
+        'This slip is valid only for the contestant, competition and stage shown above.',
+        `For enquiries, contact ${email} or ${phoneLine}.`,
+    ].forEach((item) => drawParagraph(item, { dot: true }));
+
+    /* ---------- Declaration ---------- */
+    sectionHeading('Declaration');
+    drawParagraph(
+        'I confirm that the information provided in this registration is true and correct to the best of my knowledge. I accept the competition rules and consent to the use of this information for competition administration.',
+        { size: 8.5 }
+    );
+
+    ensure(26);
+    const signatureY = y + 13;
+    doc.setDrawColor(...MUTED);
+    doc.setLineWidth(0.3);
+    doc.line(M, signatureY, M + 78, signatureY);
+    doc.line(M + 100, signatureY, M + 178, signatureY);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.1);
+    doc.setTextColor(...GRAY);
+    doc.text('Parent / guardian signature', M, signatureY + 4);
+    doc.text('Organiser stamp & signature', M + 100, signatureY + 4);
+
+    /* ---------- Footer on every page ---------- */
     const totalPages = doc.getNumberOfPages();
+    const stamp = pdfSafe(formatDateTime(new Date()), '');
     for (let p = 1; p <= totalPages; p++) {
         doc.setPage(p);
-        doc.setDrawColor(226, 232, 240);
-        doc.line(15, 275, 195, 275);
-        doc.setTextColor(100, 116, 139);
-        doc.setFontSize(8);
-        doc.text('Generated ' + pdfSafe(formatDateTime(new Date()), ''), 15, 282);
-        doc.text(`Present this slip at the venue (Page ${p}/${totalPages})`, 195, 282, { align: 'right' });
+        doc.setDrawColor(...BORDER);
+        doc.setLineWidth(0.3);
+        doc.line(M, 277, M + CW, 277);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.6);
+        doc.setTextColor(...GRAY);
+        doc.text(`${brandName}  |  ${host}`, M, 282);
+        doc.text(`Generated ${stamp}  |  Page ${p} of ${totalPages}`, M + CW, 282, { align: 'right' });
     }
 
-    const filename = `registration-${regNo}.pdf`;
+    /* ---------- Save ---------- */
+    const suffix = showStage ? `-stage-${stageNo}` : '';
+    const filename = `registration-${regNo}${suffix}.pdf`.replace(/[^\w.-]+/g, '-');
     try {
         doc.save(filename);
     } catch {
