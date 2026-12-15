@@ -606,30 +606,33 @@
                   </div>
                   <div class="row g-2 mb-2">
                     <div class="col-md-5">
-                      <label class="form-label small mb-1">Stage Name *</label>
+                      <label class="form-label small fw-bold mb-1">Stage Name *</label>
                       <input type="text" class="form-control form-control-sm st-name" value="${escapeHtml(s.name)}" placeholder="e.g. Stage ${idx + 1}" required>
                     </div>
                     <div class="col-6 col-md-3">
-                      <label class="form-label small mb-1">Fee (GHS)</label>
+                      <label class="form-label small fw-bold mb-1">Fee (GHS)</label>
                       <input type="number" min="0" step="0.01" class="form-control form-control-sm st-fee" value="${escapeHtml(s.fee_amount ?? 0)}">
                     </div>
                     <div class="col-6 col-md-4">
-                      <label class="form-label small mb-1">Fee Note</label>
+                      <label class="form-label small fw-bold mb-1">Fee Note</label>
                       <input type="text" class="form-control form-control-sm st-fee-note" value="${escapeHtml(s.fee_note || '')}" placeholder="Optional">
                     </div>
                   </div>
                   <div class="row g-2 mb-2">
                     <div class="col-md-5">
-                      <label class="form-label small mb-1">Stage Date (optional)</label>
+                      <label class="form-label small fw-bold mb-1">Stage Date</label>
                       <input type="date" class="form-control form-control-sm st-date" value="${escapeHtml(String(s.event_date || '').slice(0, 10))}">
                     </div>
                     <div class="col-md-7">
-                      <label class="form-label small mb-1">Stage Venue (optional)</label>
-                      <input type="text" class="form-control form-control-sm st-venue" value="${escapeHtml(s.venue || '')}" placeholder="Defaults to main competition venue">
+                      <label class="form-label small fw-bold mb-1">Stage Venue</label>
+                      <input type="text" class="form-control form-control-sm st-venue" value="${escapeHtml(s.venue || '')}" placeholder="Leave blank to show TBA">
                     </div>
                   </div>
+                  <div class="small text-muted-sb mb-2">
+                    <i class="bi bi-info-circle me-1"></i>Each stage uses its own date and venue. Leaving them blank shows <strong>TBA</strong> — it does not copy Stage 1.
+                  </div>
                   <div>
-                    <label class="form-label small mb-1">Stage Rules &amp; Qualification Note</label>
+                    <label class="form-label small fw-bold mb-1">Stage Rules &amp; Qualification Note</label>
                     <input type="text" class="form-control form-control-sm st-rules" value="${escapeHtml(s.rules || '')}" placeholder="e.g. Top spellers advance to Stage ${idx + 2}">
                   </div>
                 </div>`).join('');
@@ -708,8 +711,11 @@
             </div>
           </td>
           <td>
-            <div class="fw-semibold">${escapeHtml(formatDate(c.event_date))}</div>
-            <div class="small text-muted-sb">${escapeHtml(c.venue || 'TBA')} • GHS ${escapeHtml(c.fee_amount ?? 0)}</div>
+            <div class="fw-bold">${escapeHtml(formatDate(c.event_date))}</div>
+            <div class="small text-muted-sb">
+              <span class="fw-bold text-ink">${escapeHtml(c.venue || 'TBA')}</span> •
+              <span class="fw-bold text-ink">GHS ${escapeHtml(c.fee_amount ?? 0)}</span>
+            </div>
           </td>
           <td class="small text-muted-sb">
             <div>Opens: ${escapeHtml(formatDateTime(c.registration_opens_at))}</div>

@@ -105,6 +105,10 @@ a:hover {
     color: var(--sb-purple);
 }
 
+.text-ink {
+    color: var(--sb-ink);
+}
+
 /* ===== Brand Logo Pill ===== */
 .brand-logo-pill {
     display: inline-flex;
@@ -797,6 +801,53 @@ input[type="datetime-local"].form-control {
 
 .comp-meta-pill i {
     color: var(--sb-honey-light);
+}
+
+.comp-meta-pill strong {
+    font-weight: 800;
+    color: var(--sb-white);
+}
+
+/* ===== Stage date / venue / fee details ===== */
+.stage-detail-list {
+    display: grid;
+    gap: .4rem;
+    margin-top: .35rem;
+}
+
+.stage-detail {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .1rem .45rem;
+    font-size: .84rem;
+    line-height: 1.35;
+}
+
+.stage-detail > i {
+    color: var(--sb-purple);
+    font-size: .85rem;
+    align-self: center;
+}
+
+.stage-detail-label {
+    font-weight: 800;
+    font-size: .7rem;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sb-gray);
+    min-width: 2.9rem;
+}
+
+.stage-detail strong {
+    font-weight: 800;
+    color: var(--sb-ink);
+}
+
+.stage-detail-note {
+    color: var(--sb-gray);
+    font-size: .78rem;
+    font-weight: 500;
 }
 
 @media (max-width: 576px) {

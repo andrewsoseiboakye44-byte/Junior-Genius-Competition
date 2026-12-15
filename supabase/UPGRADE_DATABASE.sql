@@ -1939,8 +1939,8 @@ BEGIN
             'rules', v_stage.rules,
             'fee_amount', v_stage.fee_amount,
             'fee_note', v_stage.fee_note,
-            'event_date', COALESCE(v_stage.event_date, v_comp.event_date),
-            'venue', COALESCE(NULLIF(v_stage.venue, ''), v_comp.venue),
+            'event_date', v_stage.event_date,
+            'venue', NULLIF(v_stage.venue, ''),
             'registration_opens_at', v_opens,
             'registration_closes_at', v_closes
         ),
@@ -2246,8 +2246,16 @@ BEGIN
                 ELSE v_comp.name
             END,
             'stage_name', COALESCE(v_effective_stage_name, 'Stage ' || v_target_stage::TEXT),
-            'event_date', to_char(v_effective_event_date, 'FMDD Mon YYYY'),
-            'venue', v_effective_venue,
+            'event_date', CASE
+                WHEN COALESCE(v_comp.has_stages, false)
+                    THEN COALESCE(to_char(v_stage.event_date, 'FMDD Mon YYYY'), 'TBA')
+                ELSE to_char(v_effective_event_date, 'FMDD Mon YYYY')
+            END,
+            'venue', CASE
+                WHEN COALESCE(v_comp.has_stages, false)
+                    THEN COALESCE(NULLIF(v_stage.venue, ''), 'TBA')
+                ELSE v_effective_venue
+            END,
             'fee_amount', v_effective_fee
         ));
 
@@ -2343,8 +2351,8 @@ BEGIN
         'stage_number', d.stage_number,
         'stage_name', COALESCE(cs.name, 'Stage ' || d.stage_number::TEXT),
         'fee_amount', COALESCE(cs.fee_amount, c.fee_amount),
-        'event_date', COALESCE(cs.event_date, c.event_date),
-        'venue', COALESCE(NULLIF(cs.venue, ''), c.venue),
+        'event_date', cs.event_date,
+        'venue', NULLIF(cs.venue, ''),
         'status', d.status,
         'qualification_status', d.qualification_status,
         'next_stage_pass', CASE WHEN d.qualification_status = 'qualified' THEN d.next_stage_pass ELSE NULL END,
@@ -2384,8 +2392,8 @@ BEGIN
             'name', c.name,
             'has_stages', COALESCE(c.has_stages, false),
             'competition_rules', c.competition_rules,
-            'event_date', COALESCE(cs.event_date, c.event_date),
-            'venue', COALESCE(NULLIF(cs.venue, ''), c.venue),
+            'event_date', c.event_date,
+            'venue', c.venue,
             'fee_amount', COALESCE(cs.fee_amount, c.fee_amount),
             'fee_note', COALESCE(NULLIF(cs.fee_note, ''), c.fee_note)
         ),
@@ -2396,6 +2404,8 @@ BEGIN
                 'name', cs.name,
                 'fee_amount', cs.fee_amount,
                 'fee_note', cs.fee_note,
+                'event_date', cs.event_date,
+                'venue', NULLIF(cs.venue, ''),
                 'rules', cs.rules
             )
             ELSE NULL
@@ -2406,6 +2416,8 @@ BEGIN
                 'stage_number', ns.stage_number,
                 'name', ns.name,
                 'fee_amount', ns.fee_amount,
+                'event_date', ns.event_date,
+                'venue', NULLIF(ns.venue, ''),
                 'already_registered', EXISTS (
                     SELECT 1 FROM public.registrations nr
                     WHERE nr.parent_registration_id = r.id
@@ -2720,8 +2732,8 @@ BEGIN
             r.guardian_name, r.guardian_phone, r.status, r.review_notes,
             c.name AS comp_name,
             cs.name AS stage_name,
-            COALESCE(cs.event_date, c.event_date) AS comp_event_date,
-            COALESCE(NULLIF(cs.venue, ''), c.venue) AS comp_venue,
+            CASE WHEN COALESCE(c.has_stages, false) THEN cs.event_date ELSE c.event_date END AS comp_event_date,
+            CASE WHEN COALESCE(c.has_stages, false) THEN NULLIF(cs.venue, '') ELSE c.venue END AS comp_venue,
             COALESCE(cs.fee_amount, c.fee_amount) AS comp_fee_amount
         FROM upd r
         JOIN public.competitions c ON c.id = r.competition_id
@@ -2741,7 +2753,7 @@ BEGIN
                     ELSE COALESCE(v_rec.comp_name, 'Junior Genius Competition')
                 END,
                 'stage_name', COALESCE(v_rec.stage_name, 'Stage ' || v_rec.stage_number::TEXT),
-                'event_date', to_char(v_rec.comp_event_date, 'FMDD Mon YYYY'),
+                'event_date', COALESCE(to_char(v_rec.comp_event_date, 'FMDD Mon YYYY'), 'TBA'),
                 'venue', COALESCE(NULLIF(v_rec.comp_venue, ''), 'TBA'),
                 'fee_amount', COALESCE(v_rec.comp_fee_amount, 0),
                 'reason', CASE WHEN COALESCE(p_include_reason, false) AND v_reason IS NOT NULL THEN v_reason ELSE '' END

@@ -75,9 +75,17 @@ function renderStagesAndRules(comp) {
                     <h5 class="mb-1">${escapeHtml(st.name)}</h5>
                     <div class="stage-road-fee mb-2">${feeLabel}</div>
                     ${st.fee_note ? `<div class="small text-muted-sb mb-2">${escapeHtml(st.fee_note)}</div>` : ''}
-                    <div class="small text-muted-sb d-grid gap-1 mb-2">
-                      <div><i class="bi bi-calendar-event me-1 text-purple"></i>${escapeHtml(formatDate(st.event_date || comp.event_date))}</div>
-                      <div><i class="bi bi-geo-alt me-1 text-purple"></i>${escapeHtml(st.venue || comp.venue || 'TBA')}</div>
+                    <div class="stage-detail-list mb-2">
+                      <div class="stage-detail">
+                        <i class="bi bi-calendar-event"></i>
+                        <span class="stage-detail-label">Date</span>
+                        <strong>${escapeHtml(formatDate(st.event_date) || 'TBA')}</strong>
+                      </div>
+                      <div class="stage-detail">
+                        <i class="bi bi-geo-alt"></i>
+                        <span class="stage-detail-label">Venue</span>
+                        <strong>${escapeHtml(st.venue || 'TBA')}</strong>
+                      </div>
                     </div>
                     ${st.rules ? `<div class="mt-auto pt-2 border-top small text-muted-sb">${escapeHtml(st.rules)}</div>` : ''}
                   </div>

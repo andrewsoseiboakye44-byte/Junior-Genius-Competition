@@ -446,6 +446,40 @@ async function verifyRegistrationLookup(regNumber, phone) {
     throw new Error(error?.message || 'No registration found.');
 }
 
+/* Ensures stage-specific date/venue are available even if the database RPC
+   predates per-stage event details. Never copies Stage 1 data into other stages. */
+async function hydrateRegistrationStage(reg) {
+    if (!reg || !sb) return reg;
+    const comp = reg.competition || {};
+    if (!comp.id || !comp.has_stages) return reg;
+
+    const currentNum = Number(reg.stage_number || 1);
+    const nextNum = reg.next_stage ? Number(reg.next_stage.stage_number || currentNum + 1) : null;
+    const needCurrent = !reg.stage || reg.stage.event_date === undefined || reg.stage.venue === undefined;
+    const needNext = Boolean(reg.next_stage)
+        && (reg.next_stage.event_date === undefined || reg.next_stage.venue === undefined);
+    if (!needCurrent && !needNext) return reg;
+
+    const stageNums = [...new Set([needCurrent ? currentNum : null, needNext ? nextNum : null].filter(Boolean))];
+    if (!stageNums.length) return reg;
+
+    const { data, error } = await sb.from('competition_stages')
+        .select('id, stage_number, name, fee_amount, fee_note, event_date, venue, rules, is_active')
+        .eq('competition_id', comp.id)
+        .in('stage_number', stageNums);
+    if (error || !Array.isArray(data)) return reg;
+
+    if (needCurrent) {
+        const row = data.find(s => Number(s.stage_number) === currentNum);
+        if (row) reg.stage = { ...(reg.stage || {}), ...row };
+    }
+    if (needNext && nextNum) {
+        const row = data.find(s => Number(s.stage_number) === nextNum);
+        if (row) reg.next_stage = { ...(reg.next_stage || {}), ...row, already_registered: reg.next_stage.already_registered };
+    }
+    return reg;
+}
+
 async function callFunction(name, body, authToken = SUPABASE_ANON_KEY) {
     if (typeof isSupabaseConfigured === 'function' && !isSupabaseConfigured()) {
         throw new Error('Supabase is not configured yet. Update public/assets/js/config.js.');
@@ -512,6 +546,9 @@ function generateRegistrationPdf(reg) {
     const showStage = Boolean(comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1));
     const stageName = pdfSafe(reg.stage?.name || `Stage ${reg.stage_number || 1}`);
     const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
+    const fallbackToComp = !showStage || Number(reg.stage_number || 1) === 1;
+    const effectiveEventDate = reg.stage?.event_date || (fallbackToComp ? comp.event_date : null);
+    const effectiveVenue = reg.stage?.venue || (fallbackToComp ? comp.venue : null);
 
     /* --- Header band --- */
     doc.setFillColor(30, 16, 60);
@@ -614,8 +651,8 @@ function generateRegistrationPdf(reg) {
         compRows.push(['Previous Stage ID', reg.parent_reg_number]);
     }
     compRows.push(
-        ['Event Date', formatDate(comp.event_date) || 'TBA'],
-        ['Venue', comp.venue || 'TBA'],
+        ['Event Date', formatDate(effectiveEventDate) || 'TBA'],
+        ['Venue', effectiveVenue || 'TBA'],
         ['Fee', 'GHS ' + displayFee],
     );
     if (reg.qualification_status && reg.qualification_status !== 'not_reviewed') {

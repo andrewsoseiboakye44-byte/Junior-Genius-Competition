@@ -32,11 +32,13 @@ let listenersBound = false;
   }
 
   if (parsed?.registration && parsed.registration.reg_number === reg_number) {
+    await hydrateRegistrationStage(parsed.registration);
     document.getElementById('loading').classList.add('d-none');
     render(parsed.registration);
     try {
       const { registration } = await verifyRegistrationLookup(reg_number, phone);
       if (registration) {
+        await hydrateRegistrationStage(registration);
         sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone, registration }));
         render(registration);
       }
@@ -46,6 +48,7 @@ let listenersBound = false;
 
   try {
     const { registration } = await verifyRegistrationLookup(reg_number, phone);
+    await hydrateRegistrationStage(registration);
     document.getElementById('loading').classList.add('d-none');
     sessionStorage.setItem('sb_reg', JSON.stringify({ reg_number, phone, registration }));
     render(registration);
@@ -98,6 +101,12 @@ function render(reg) {
   const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
   const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
   const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
+  const displayFeeNote = reg.stage?.fee_note || comp.fee_note;
+  // Each stage keeps its own date & venue. Only fall back to the competition
+  // date/venue for single-stage competitions (or an unset Stage 1).
+  const fallbackToComp = !showStage || Number(reg.stage_number || 1) === 1;
+  const displayEventDate = reg.stage?.event_date || (fallbackToComp ? comp.event_date : null);
+  const displayVenue = reg.stage?.venue || (fallbackToComp ? comp.venue : null);
 
   renderPaymentCard(reg, displayFee, stageName, showStage);
 
@@ -121,7 +130,11 @@ function render(reg) {
     </div>` : ''}
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Event Date</div>
-      <strong>${escapeHtml(formatDate(comp.event_date) || '—')}</strong>
+      <strong>${escapeHtml(formatDate(displayEventDate) || 'TBA')}</strong>
+    </div>
+    <div class="col-12 col-sm-6">
+      <div class="text-muted-sb small">Venue</div>
+      <strong>${escapeHtml(displayVenue || 'TBA')}</strong>
     </div>
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Grade</div>
@@ -129,7 +142,7 @@ function render(reg) {
     </div>
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Fee</div>
-      <strong>GHS ${escapeHtml(displayFee)}${comp.fee_note ? ` <small class="text-muted-sb">(${escapeHtml(comp.fee_note)})</small>` : ''}</strong>
+      <strong>GHS ${escapeHtml(displayFee)}${displayFeeNote ? ` <small class="text-muted-sb">(${escapeHtml(displayFeeNote)})</small>` : ''}</strong>
     </div>
     <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Guardian Phone</div>

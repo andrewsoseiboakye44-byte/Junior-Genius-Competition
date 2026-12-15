@@ -46,6 +46,7 @@ document.getElementById('lookupForm').addEventListener('submit', async (e) => {
 
   try {
     const { registration } = await verifyRegistrationLookup(reg_number, phone);
+    await hydrateRegistrationStage(registration);
     document.getElementById('formCard').classList.add('d-none');
     renderResult(registration);
   } catch (e2) {
@@ -63,6 +64,9 @@ function renderResult(reg) {
   const showStage = comp.has_stages || reg.stage?.name || (reg.stage_number && Number(reg.stage_number) > 1);
   const stageName = reg.stage?.name || `Stage ${reg.stage_number || 1}`;
   const displayFee = reg.stage?.fee_amount ?? comp.fee_amount ?? 0;
+  const fallbackToComp = !showStage || Number(reg.stage_number || 1) === 1;
+  const effectiveDate = reg.stage?.event_date || (fallbackToComp ? comp.event_date : null);
+  const effectiveVenue = reg.stage?.venue || (fallbackToComp ? comp.venue : null);
 
   let stageCallout = '';
   if (reg.is_eliminated || reg.qualification_status === 'not_qualified') {
@@ -82,7 +86,11 @@ function renderResult(reg) {
       stageCallout = `
               <div class="sb-alert sb-alert-success mb-3">
                 <i class="bi bi-award-fill me-2"></i>
-                <strong>Qualified for ${escapeHtml(reg.next_stage.name)}!</strong> Entry Fee: <strong>GHS ${escapeHtml(reg.next_stage.fee_amount ?? 0)}</strong>. Click below to register for the next stage.
+                <strong>Qualified for ${escapeHtml(reg.next_stage.name)}!</strong>
+                <strong>Date:</strong> <strong>${escapeHtml(formatDate(reg.next_stage.event_date) || 'TBA')}</strong> •
+                <strong>Venue:</strong> <strong>${escapeHtml(reg.next_stage.venue || 'TBA')}</strong> •
+                <strong>Entry Fee:</strong> <strong>GHS ${escapeHtml(reg.next_stage.fee_amount ?? 0)}</strong>.
+                Click below to register for the next stage.
               </div>
               <a href="register.html?pass=${encodeURIComponent(reg.next_stage_pass)}" class="btn btn-honey btn-lg w-100 mb-2">
                 Register for ${escapeHtml(reg.next_stage.name)} <i class="bi bi-arrow-right ms-1"></i>
@@ -147,8 +155,8 @@ function renderResult(reg) {
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Grade</div><strong>${escapeHtml(getGradeDisplay(reg))}</strong></div>
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Competition</div><strong>${escapeHtml(comp.name || '—')}</strong></div>
         ${showStage ? `<div class="col-12 col-sm-6"><div class="text-muted-sb small">Stage</div><strong>${escapeHtml(stageName)}</strong></div>` : ''}
-        <div class="col-12 col-sm-6"><div class="text-muted-sb small">Event Date</div><strong>${escapeHtml(formatDate(comp.event_date) || '—')}</strong></div>
-        <div class="col-12 col-sm-6"><div class="text-muted-sb small">Venue</div><strong>${escapeHtml(comp.venue || '—')}</strong></div>
+        <div class="col-12 col-sm-6"><div class="text-muted-sb small">Event Date</div><strong>${escapeHtml(formatDate(effectiveDate) || 'TBA')}</strong></div>
+        <div class="col-12 col-sm-6"><div class="text-muted-sb small">Venue</div><strong>${escapeHtml(effectiveVenue || 'TBA')}</strong></div>
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Fee</div><strong>GHS ${escapeHtml(displayFee)}</strong></div>
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Guardian</div><strong>${escapeHtml(reg.guardian_name)}</strong></div>
         <div class="col-12 col-sm-6"><div class="text-muted-sb small">Submitted</div><strong>${escapeHtml(formatDate(reg.created_at) || '—')}</strong></div>
@@ -169,6 +177,7 @@ function renderResult(reg) {
             setBtnLoading(btn, true, 'Loading…');
             try {
                 const { registration: nextReg } = await verifyRegistrationLookup(btn.dataset.switchReg, reg.guardian_phone);
+                await hydrateRegistrationStage(nextReg);
                 renderResult(nextReg);
             } catch (err) {
                 showToast(err.message, 'danger');

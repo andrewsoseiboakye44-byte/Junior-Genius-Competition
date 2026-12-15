@@ -96,10 +96,10 @@ let verifiedPassState = null;
     const effectiveCloses = stage1?.registration_closes_at || comp.registration_closes_at;
 
     const metaPills = [
-        `<span class="comp-meta-pill"><i class="bi bi-calendar-event"></i>${escapeHtml(formatDate(effectiveDate))}</span>`,
-        effectiveVenue ? `<span class="comp-meta-pill"><i class="bi bi-geo-alt"></i>${escapeHtml(effectiveVenue)}</span>` : '',
-        `<span class="comp-meta-pill"><i class="bi bi-cash-coin"></i>${comp.has_stages ? 'Stage 1 ' : ''}Fee: GHS ${escapeHtml(effectiveFee)}${effectiveFeeNote ? ` (${escapeHtml(effectiveFeeNote)})` : ''}</span>`,
-        `<span class="comp-meta-pill"><i class="bi bi-clock"></i>Closes ${escapeHtml(formatDateTime(effectiveCloses))}</span>`,
+        `<span class="comp-meta-pill"><i class="bi bi-calendar-event"></i><strong>${escapeHtml(formatDate(effectiveDate))}</strong></span>`,
+        effectiveVenue ? `<span class="comp-meta-pill"><i class="bi bi-geo-alt"></i><strong>${escapeHtml(effectiveVenue)}</strong></span>` : '',
+        `<span class="comp-meta-pill"><i class="bi bi-cash-coin"></i>${comp.has_stages ? 'Stage 1 ' : ''}Fee: <strong>GHS ${escapeHtml(effectiveFee)}</strong>${effectiveFeeNote ? ` (${escapeHtml(effectiveFeeNote)})` : ''}</span>`,
+        `<span class="comp-meta-pill"><i class="bi bi-clock"></i>Closes <strong>${escapeHtml(formatDateTime(effectiveCloses))}</strong></span>`,
     ].filter(Boolean);
     document.getElementById('compMeta').innerHTML = metaPills.join('');
 
@@ -175,8 +175,23 @@ function renderStagesOverview(comp, stages) {
                       ${badge}
                     </div>
                     <div class="fw-bold">${escapeHtml(st.name)}</div>
-                    <div class="small fw-semibold text-ink my-1">Fee: GHS ${escapeHtml(st.fee_amount ?? 0)}${st.fee_note ? ` <span class="text-muted-sb fw-normal">(${escapeHtml(st.fee_note)})</span>` : ''}</div>
-                    <div class="small text-muted-sb">${escapeHtml(formatDate(st.event_date || comp.event_date))} • ${escapeHtml(st.venue || comp.venue || 'TBA')}</div>
+                    <div class="stage-detail-list">
+                      <div class="stage-detail">
+                        <i class="bi bi-calendar-event"></i>
+                        <span class="stage-detail-label">Date</span>
+                        <strong>${escapeHtml(formatDate(st.event_date) || 'TBA')}</strong>
+                      </div>
+                      <div class="stage-detail">
+                        <i class="bi bi-geo-alt"></i>
+                        <span class="stage-detail-label">Venue</span>
+                        <strong>${escapeHtml(st.venue || 'TBA')}</strong>
+                      </div>
+                      <div class="stage-detail">
+                        <i class="bi bi-cash-coin"></i>
+                        <span class="stage-detail-label">Fee</span>
+                        <span><strong>GHS ${escapeHtml(st.fee_amount ?? 0)}</strong>${st.fee_note ? ` <span class="stage-detail-note">(${escapeHtml(st.fee_note)})</span>` : ''}</span>
+                      </div>
+                    </div>
                     ${st.rules ? `<div class="small text-muted-sb mt-1 pt-1 border-top">${escapeHtml(st.rules)}</div>` : ''}
                   </div>
                 </div>`;
@@ -329,8 +344,8 @@ function setupAdvancementSelector(advStages, stageParam) {
     }
     const updateFeeHint = () => {
         const chosen = advStages.find(s => String(s.stage_number) === sel.value);
-        hint.textContent = chosen
-            ? `Event Date: ${formatDate(chosen.event_date || competition.event_date)} • Fee: GHS ${chosen.fee_amount ?? 0}${chosen.fee_note ? ` (${chosen.fee_note})` : ''}`
+        hint.innerHTML = chosen
+            ? `<strong>Date:</strong> <strong>${escapeHtml(formatDate(chosen.event_date) || 'TBA')}</strong> • <strong>Venue:</strong> <strong>${escapeHtml(chosen.venue || 'TBA')}</strong> • <strong>Fee:</strong> <strong>GHS ${escapeHtml(chosen.fee_amount ?? 0)}</strong>${chosen.fee_note ? ` <span class="text-muted-sb">(${escapeHtml(chosen.fee_note)})</span>` : ''}`
             : '';
     };
     sel.addEventListener('change', updateFeeHint);
@@ -410,6 +425,10 @@ async function verifyAdvancement(e) {
 function unlockStep2ForAdvancement(accessData, parentRegNo, passCode) {
     const prev = accessData.previous_registration;
     const st = accessData.stage;
+    const localStage = getStageList(competition).find(s => Number(s.stage_number) === Number(st.stage_number));
+    const stageDate = localStage ? localStage.event_date : st.event_date;
+    const stageVenue = localStage ? localStage.venue : st.venue;
+    const stageFee = localStage ? (localStage.fee_amount ?? 0) : (st.fee_amount ?? 0);
     eligible = true;
     isAdvancementMode = true;
 
@@ -439,7 +458,7 @@ function unlockStep2ForAdvancement(accessData, parentRegNo, passCode) {
 
     document.getElementById('eligibleBanner').innerHTML =
         `<i class="bi bi-award-fill text-success me-1"></i>
-         Qualified for <strong>${escapeHtml(st.name)}</strong> • Fee: <strong>GHS ${escapeHtml(st.fee_amount ?? 0)}</strong> (From ${escapeHtml(prev.reg_number)})`;
+         Qualified for <strong>${escapeHtml(st.name)}</strong> • <strong>Date:</strong> <strong>${escapeHtml(formatDate(stageDate) || 'TBA')}</strong> • <strong>Venue:</strong> <strong>${escapeHtml(stageVenue || 'TBA')}</strong> • <strong>Fee:</strong> <strong>GHS ${escapeHtml(stageFee)}</strong> (From ${escapeHtml(prev.reg_number)})`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
