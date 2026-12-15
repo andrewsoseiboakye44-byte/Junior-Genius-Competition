@@ -1189,6 +1189,7 @@ async function generateRegistrationPdf(reg, options = {}) {
     sectionHeading('Important information');
     [
         'Print this approved registration form and present it at the venue on the stage day. You may also keep a digital copy on your phone.',
+        'Stage 1 requirement: bring a copy of the contestant\'s valid previous exam report and attach a passport photograph to this form.',
         'Bring a valid guardian identification and arrive at least 30 minutes before the session starts.',
         `Keep your Registration ID (${regNo}) safe - it is required for every stage of the competition.`,
         'This form is valid only for the contestant, competition and stage shown above.',
