@@ -2174,17 +2174,30 @@ BEGIN
 
         v_parent_reg_id := v_prev.id;
         v_dob := COALESCE(v_dob, v_prev.dob);
+        IF v_dob IS NULL THEN
+            RAISE EXCEPTION 'Date of birth is required as part of the contestant''s information.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > CURRENT_DATE THEN
+            RAISE EXCEPTION 'Date of birth cannot be in the future.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > v_effective_event_date THEN
+            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
+        END IF;
         v_resolved_grade_id := COALESCE(v_resolved_grade_id, v_prev.grade_id);
         v_resolved_grade_label := COALESCE(v_resolved_grade_label, v_prev.grade_label);
     ELSE
-        -- Stage 1: enforce configured eligibility_mode strictly
+        -- Stage 1: date of birth is required for every contestant regardless of eligibility mode
+        IF v_dob IS NULL THEN
+            RAISE EXCEPTION 'Date of birth is required as part of the contestant''s information.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > CURRENT_DATE THEN
+            RAISE EXCEPTION 'Date of birth cannot be in the future.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > v_effective_event_date THEN
+            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
+        END IF;
+
         IF v_mode IN ('age', 'grade_and_age') THEN
-            IF v_dob IS NULL THEN
-                RAISE EXCEPTION 'Date of birth is required to verify age eligibility.' USING ERRCODE = '22023';
-            END IF;
-            IF v_dob > v_effective_event_date THEN
-                RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
-            END IF;
             v_age := EXTRACT(YEAR FROM age(v_effective_event_date::timestamp, v_dob::timestamp))::INTEGER;
             IF v_comp.min_age IS NOT NULL AND v_age < v_comp.min_age THEN
                 RAISE EXCEPTION 'Contestant does not meet the minimum age (%).' , v_comp.min_age USING ERRCODE = '22023';
@@ -2192,8 +2205,6 @@ BEGIN
             IF v_comp.max_age IS NOT NULL AND v_age > v_comp.max_age THEN
                 RAISE EXCEPTION 'Contestant exceeds the maximum age (%).' , v_comp.max_age USING ERRCODE = '22023';
             END IF;
-        ELSIF v_dob IS NOT NULL AND v_dob > v_effective_event_date THEN
-            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
         END IF;
 
         IF v_mode IN ('grade', 'grade_and_age') THEN

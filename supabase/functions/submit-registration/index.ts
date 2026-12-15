@@ -82,10 +82,10 @@ Deno.serve(async (req) => {
         const guardianName = String(body.guardian_name || '').trim();
         const phone = normalizePhone(body.guardian_phone);
 
-        if (!competitionId || !contestantName || !guardianName || !phone) {
-            return errorResponse('Please fill in all required registration fields.');
+        if (!competitionId || !contestantName || !dobRaw || !guardianName || !phone) {
+            return errorResponse('Please fill in all required registration fields, including the contestant\'s date of birth.');
         }
-        if (dobRaw && !parseDateParts(dobRaw)) {
+        if (!parseDateParts(dobRaw)) {
             return errorResponse('Invalid date of birth format.');
         }
 

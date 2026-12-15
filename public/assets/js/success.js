@@ -160,6 +160,14 @@ function render(reg) {
       <strong>${escapeHtml(getGradeDisplay(reg))}</strong>
     </div>
     <div class="col-12 col-sm-6">
+      <div class="text-muted-sb small">Date of Birth</div>
+      <strong>${escapeHtml(formatDate(reg.dob) || '—')}</strong>
+    </div>
+    <div class="col-12 col-sm-6">
+      <div class="text-muted-sb small">Date of Registration</div>
+      <strong>${escapeHtml(formatDate(reg.created_at) || '—')}</strong>
+    </div>
+    <div class="col-12 col-sm-6">
       <div class="text-muted-sb small">Fee</div>
       <strong>GHS ${escapeHtml(displayFee)}${displayFeeNote ? ` <small class="text-muted-sb">(${escapeHtml(displayFeeNote)})</small>` : ''}</strong>
     </div>

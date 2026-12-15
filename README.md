@@ -69,6 +69,7 @@ Run `supabase/UPGRADE_DATABASE.sql` once in **Supabase Dashboard → SQL Editor*
 3. `supabase/migrations/003_stages_eligibility_and_grades.sql` (strict unguessable Registration IDs, separated Grade/Age eligibility modes, multi-stage competitions, qualification advancement, and per-grade stats)
 4. `supabase/migrations/004_approval_download_restriction.sql` (short approval SMS with registration form download/print instructions)
 5. `supabase/migrations/005_bulk_sms_guardian_first_name.sql` (guardian first-name personalization for bulk/qualification SMS and qualified-next-stage broadcast audience)
+6. `supabase/migrations/006_registration_dob_required.sql` (require date of birth for all Stage 1 registrations, including grade-only eligibility)
 
 ### 2. Create First Admin User
 1. Create a user in **Supabase Dashboard → Authentication → Users**.

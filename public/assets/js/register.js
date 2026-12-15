@@ -106,6 +106,7 @@ let verifiedPassState = null;
     renderStagesOverview(comp, stages);
     setupFlyer(comp);
     configureStep1Fields(effectiveDate);
+    syncRegistrationDateField();
     setupAdvancementSelector(advStages, stageParam);
 
     if (allowStage1 && advStages.length > 0) {
@@ -275,11 +276,17 @@ function configureStep1Fields(effectiveDate) {
     const gradeHint = document.getElementById('checkGradeHint');
     const eligReqs = document.getElementById('eligRequirements');
     const eligIntro = document.getElementById('eligIntro');
+    const regDob = document.getElementById('regDob');
 
     eligReqs.innerHTML = `<i class="bi bi-info-circle me-2"></i><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(competition))}`;
 
     if (effectiveDate) {
         dobInput.max = String(effectiveDate).slice(0, 10);
+    }
+    if (regDob) {
+        const today = localDateInputValue(new Date());
+        const effectiveDay = String(effectiveDate || '').slice(0, 10);
+        regDob.max = effectiveDay && effectiveDay < today ? effectiveDay : today;
     }
 
     if (eligMode === 'grade') {
@@ -329,6 +336,18 @@ function configureStep1Fields(effectiveDate) {
         gradeTextWrap.className = 'col-12';
         eligIntro.textContent = 'Registration is open to everyone. Continue to fill in contestant details.';
     }
+}
+
+function localDateInputValue(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function syncRegistrationDateField() {
+    const el = document.getElementById('regDate');
+    if (el) el.value = localDateInputValue(new Date());
 }
 
 function setupAdvancementSelector(advStages, stageParam) {
@@ -442,11 +461,14 @@ function unlockStep2ForAdvancement(accessData, parentRegNo, passCode) {
 
     document.getElementById('contestantName').value = prev.contestant_name || '';
     document.getElementById('gender').value = prev.gender || '';
+    const regDob = document.getElementById('regDob');
+    if (regDob) regDob.value = prev.dob ? String(prev.dob).slice(0, 10) : '';
     document.getElementById('school').value = prev.school_name || '';
     document.getElementById('guardianName').value = prev.guardian_name || '';
     document.getElementById('guardianPhone').value = prev.guardian_phone ? formatPhoneDisplay(prev.guardian_phone) : '';
     document.getElementById('guardianEmail').value = prev.guardian_email || '';
     document.getElementById('address').value = prev.address || '';
+    syncRegistrationDateField();
 
     document.getElementById('step1').classList.add('d-none');
     document.getElementById('step2').classList.remove('d-none');
@@ -623,6 +645,9 @@ function checkEligibility(e) {
     f.dataset.dob = dob;
     f.dataset.gradeId = chosenGradeId;
     f.dataset.gradeLabel = chosenGradeLabel;
+    const regDob = document.getElementById('regDob');
+    if (regDob && dob) regDob.value = dob;
+    syncRegistrationDateField();
 
     document.getElementById('step1').classList.add('d-none');
     document.getElementById('step2').classList.remove('d-none');
@@ -657,15 +682,44 @@ async function submitForm(e) {
 
     const fd = new FormData(form);
     const contestantName = String(fd.get('contestant_name') || '').trim();
+    const dob = String(fd.get('dob') || '').trim();
     const guardianName = String(fd.get('guardian_name') || '').trim();
     const phone = normalizePhone(fd.get('guardian_phone'));
     const email = String(fd.get('guardian_email') || '').trim();
+    const regDobEl = document.getElementById('regDob');
 
     if (!contestantName) document.getElementById('contestantName').classList.add('is-invalid');
+    if (!dob) regDobEl?.classList.add('is-invalid');
     if (!guardianName) document.getElementById('guardianName').classList.add('is-invalid');
 
-    if (!contestantName || !guardianName) {
-        errEl.textContent = 'Please fill all required fields.';
+    if (!contestantName || !dob || !guardianName) {
+        errEl.textContent = 'Please fill all required fields, including the contestant\'s date of birth.';
+        errEl.classList.remove('d-none');
+        return;
+    }
+
+    const dobDate = parseLocalDate(dob);
+    if (!dobDate) {
+        regDobEl?.classList.add('is-invalid');
+        errEl.textContent = 'Please enter a valid date of birth.';
+        errEl.classList.remove('d-none');
+        return;
+    }
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
+    if (dobDate > todayDate) {
+        regDobEl?.classList.add('is-invalid');
+        errEl.textContent = 'Date of birth cannot be in the future.';
+        errEl.classList.remove('d-none');
+        return;
+    }
+    const stageNum = Number(form.dataset.stageNumber || 1);
+    const stageRow = getStageList(competition).find(s => Number(s.stage_number) === stageNum);
+    const eventDateRaw = String(stageRow?.event_date || (stageNum === 1 ? competition.event_date : '') || '').slice(0, 10);
+    const eventDateObj = eventDateRaw ? parseLocalDate(eventDateRaw) : null;
+    if (eventDateObj && dobDate > eventDateObj) {
+        regDobEl?.classList.add('is-invalid');
+        errEl.textContent = 'Date of birth cannot be after the competition event date.';
         errEl.classList.remove('d-none');
         return;
     }
@@ -693,7 +747,7 @@ async function submitForm(e) {
         const payload = {
             competition_id: competition.id,
             contestant_name: contestantName,
-            dob: form.dataset.dob || null,
+            dob: dob || null,
             gender: fd.get('gender') || null,
             grade_id: form.dataset.gradeId || null,
             grade_label: form.dataset.gradeLabel || null,

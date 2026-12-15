@@ -264,7 +264,7 @@
                                 <i class="bi bi-person-badge"></i> Contestant Information
                             </div>
                             <div class="row g-3 mb-4">
-                                <div class="col-md-8">
+                                <div class="col-md-6">
                                     <label class="form-label" for="contestantName">Full Name *</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-person"></i></span>
@@ -272,7 +272,14 @@
                                             class="form-control" placeholder="Enter child's full name" required>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
+                                    <label class="form-label" for="regDob">Date of Birth *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-calendar-heart"></i></span>
+                                        <input type="date" name="dob" id="regDob" class="form-control" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
                                     <label class="form-label" for="gender">Gender</label>
                                     <select name="gender" id="gender" class="form-select">
                                         <option value="">—</option>
@@ -280,13 +287,21 @@
                                         <option value="Female">Female</option>
                                     </select>
                                 </div>
-                                <div class="col-12">
+                                <div class="col-md-8">
                                     <label class="form-label" for="school">School Name</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-building"></i></span>
                                         <input type="text" name="school_name" id="school" class="form-control"
                                             placeholder="Optional">
                                     </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="regDate">Date of Registration</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
+                                        <input type="date" id="regDate" class="form-control" readonly>
+                                    </div>
+                                    <div class="small text-muted-sb mt-1">Recorded automatically when you submit.</div>
                                 </div>
                             </div>
 

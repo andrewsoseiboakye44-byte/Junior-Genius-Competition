@@ -1044,7 +1044,7 @@ async function generateRegistrationPdf(reg, options = {}) {
     sectionHeading('Contestant details');
     drawRow('Full name', reg.contestant_name);
     drawRow('Grade / class', grade);
-    if (reg.dob) drawRow('Date of birth', formatDate(reg.dob));
+    drawRow('Date of birth', formatDate(reg.dob) || 'N/A');
     drawRow('Gender', reg.gender || 'N/A');
     drawRow('School', reg.school_name || 'N/A');
     y += 3;
@@ -1069,7 +1069,7 @@ async function generateRegistrationPdf(reg, options = {}) {
         drawRow('Stage result', getQualificationStatusMeta(reg.qualification_status).label);
     }
     drawRow('Registration status', statusMeta.label);
-    drawRow('Submitted', formatDate(reg.created_at) || 'N/A');
+    drawRow('Date of registration', formatDate(reg.created_at) || 'N/A');
     y += 3;
 
     /* ---------- Payment ---------- */

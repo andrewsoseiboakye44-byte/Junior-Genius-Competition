@@ -560,12 +560,13 @@ async function renderResult(reg) {
             <div class="tracker-detail-grid">
               ${detailItem('Contestant', reg.contestant_name, 'bi-person')}
               ${detailItem('Grade / class', getGradeDisplay(reg), 'bi-mortarboard')}
+              ${detailItem('Date of birth', formatDate(reg.dob) || '—', 'bi-calendar-heart')}
               ${detailItem('Competition', comp.name || '—', 'bi-trophy')}
               ${detailItem('Latest stage', latestStage?.name || currentStageName, 'bi-signpost-split')}
               ${detailItem('Guardian', reg.guardian_name, 'bi-person-heart')}
               ${detailItem('Guardian phone', formatPhoneDisplay(reg.guardian_phone) || '—', 'bi-telephone')}
               ${detailItem('School', reg.school_name || '—', 'bi-building')}
-              ${detailItem('Submitted', formatDate(reg.created_at) || '—', 'bi-calendar-check')}
+              ${detailItem('Date of registration', formatDate(reg.created_at) || '—', 'bi-calendar-check')}
             </div>
           </section>
 
