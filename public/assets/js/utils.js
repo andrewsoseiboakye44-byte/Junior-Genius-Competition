@@ -463,10 +463,20 @@ async function hydrateRegistrationStage(reg) {
     const stageNums = [...new Set([needCurrent ? currentNum : null, needNext ? nextNum : null].filter(Boolean))];
     if (!stageNums.length) return reg;
 
-    const { data, error } = await sb.from('competition_stages')
+    const query = sb.from('competition_stages')
         .select('id, stage_number, name, fee_amount, fee_note, event_date, venue, rules, is_active')
         .eq('competition_id', comp.id)
         .in('stage_number', stageNums);
+    const timeout = new Promise((resolve) => {
+        setTimeout(() => resolve({ data: null, error: new Error('Stage lookup timed out') }), 7000);
+    });
+    let data = null;
+    let error = null;
+    try {
+        ({ data, error } = await Promise.race([query, timeout]));
+    } catch {
+        return reg;
+    }
     if (error || !Array.isArray(data)) return reg;
 
     if (needCurrent) {

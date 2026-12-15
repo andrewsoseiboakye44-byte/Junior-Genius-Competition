@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Find Registration — Junior Genius Competition</title>
+    <title>Track Registration — Junior Genius Competition</title>
     <meta name="description"
-        content="Look up a Junior Genius competition registration by Registration ID and download the confirmation slip.">
+        content="Track a Junior Genius competition registration: follow every stage, check dates, venues, fees and qualification or elimination status, and download stage slips.">
     <link rel="canonical" href="https://juniorgeniuscompetition.com/lookup.html">
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -21,52 +21,77 @@
 
     <header id="siteNav"></header>
 
-    <section class="container my-4 my-lg-5" style="max-width:880px;">
+    <section class="container tracker-shell">
 
-        <div class="sb-page-banner">
+        <div class="sb-page-banner tracker-hero">
             <div class="sb-page-banner-row">
                 <div>
                     <span class="sb-page-banner-eyebrow">
-                        <i class="bi bi-search"></i> Registration Tracker
+                        <i class="bi bi-broadcast"></i> Live registration tracker
                     </span>
-                    <h1>Find &amp; Track Registration</h1>
+                    <h1>Track a Registration</h1>
                     <p class="sb-page-banner-sub">
-                        Enter your Registration ID and guardian phone to follow the contestant through every stage, check qualification or elimination, and download each stage slip.
+                        Follow a contestant through every stage of the competition — dates, venues, fees and qualification results — from first entry to the final.
                     </p>
+                </div>
+                <div class="tracker-hero-badge">
+                    <i class="bi bi-shield-lock"></i>
+                    <span>Private &amp; secure</span>
                 </div>
             </div>
         </div>
 
-        <div class="sb-card sb-card-lg sb-card-accent" id="formCard">
+        <div class="tracker-search" id="formCard">
+            <div class="tracker-search-head">
+                <span class="tracker-search-icon"><i class="bi bi-search"></i></span>
+                <div>
+                    <h2 class="tracker-search-title">Find a registration</h2>
+                    <p class="tracker-search-sub">Enter the Registration ID and the guardian phone number used at sign&#8209;up.</p>
+                </div>
+            </div>
+
             <form id="lookupForm" novalidate>
-                <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <label class="form-label" for="regNo">Registration Number</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
-                            <input type="text" id="regNo" class="form-control" placeholder="e.g. JG2026-0001" autocomplete="off" required>
+                <div class="tracker-search-grid">
+                    <div class="tracker-field">
+                        <label class="form-label" for="regNo">Registration ID</label>
+                        <div class="tracker-input">
+                            <i class="bi bi-upc-scan"></i>
+                            <input type="text" id="regNo" class="form-control" placeholder="e.g. JG2026-0001" autocomplete="off" spellcheck="false" required>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label" for="phone">Guardian Phone</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                            <input type="tel" id="phone" class="form-control" placeholder="0XX XXX XXXX" autocomplete="tel" required>
+                    <div class="tracker-field">
+                        <label class="form-label" for="phone">Guardian phone</label>
+                        <div class="tracker-input">
+                            <i class="bi bi-telephone"></i>
+                            <input type="tel" id="phone" class="form-control" placeholder="0XX XXX XXXX" inputmode="tel" autocomplete="tel" required>
                         </div>
+                    </div>
+                    <div class="tracker-submit">
+                        <button class="btn btn-navy tracker-btn" id="lookupBtn" type="submit">
+                            Find registration <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
                     </div>
                 </div>
-                <div class="small text-muted-sb mt-2">Accepts local format (024…) or international (+233…).</div>
+                <div class="tracker-hint">
+                    <i class="bi bi-info-circle"></i> Accepts local (024…) or international (+233…) numbers.
+                </div>
                 <div id="err" class="sb-alert sb-alert-danger d-none mt-3 mb-0" aria-live="polite"></div>
-                <button class="btn btn-honey btn-lg w-100 mt-3" id="lookupBtn" type="submit">
-                    Find Registration <i class="bi bi-arrow-right ms-1"></i>
-                </button>
             </form>
         </div>
 
-        <div class="lookup-benefits" id="lookupBenefits" aria-label="What you can track">
-            <span><i class="bi bi-signpost-split"></i> Every stage</span>
-            <span><i class="bi bi-patch-check"></i> Qualification status</span>
-            <span><i class="bi bi-file-earmark-arrow-down"></i> Stage slips (PDF)</span>
+        <div class="tracker-features" id="lookupBenefits" aria-label="What you can track">
+            <div class="tracker-feature">
+                <span class="tracker-feature-icon"><i class="bi bi-signpost-split"></i></span>
+                <div><strong>Every stage</strong><span>The full journey in one view</span></div>
+            </div>
+            <div class="tracker-feature">
+                <span class="tracker-feature-icon"><i class="bi bi-patch-check"></i></span>
+                <div><strong>Live status</strong><span>Qualification &amp; elimination</span></div>
+            </div>
+            <div class="tracker-feature">
+                <span class="tracker-feature-icon"><i class="bi bi-file-earmark-arrow-down"></i></span>
+                <div><strong>Stage slips</strong><span>Download a PDF anytime</span></div>
+            </div>
         </div>
 
         <div id="result" class="d-none"></div>

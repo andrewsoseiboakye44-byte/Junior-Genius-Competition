@@ -46,12 +46,22 @@ document.getElementById('lookupForm').addEventListener('submit', async (e) => {
 
     try {
         const { registration } = await verifyRegistrationLookup(regNumber, phone);
-        await hydrateRegistrationStage(registration);
         document.getElementById('formCard').classList.add('d-none');
         document.getElementById('lookupBenefits')?.classList.add('d-none');
+        const resultEl = document.getElementById('result');
+        resultEl.classList.remove('d-none');
+        resultEl.innerHTML = `
+          <div class="tracker-loading" role="status" aria-live="polite">
+            <span class="spinner-sb"></span>
+            <span>Loading the stage record…</span>
+          </div>`;
+        await hydrateRegistrationStage(registration);
         await renderResult(registration);
-        document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e2) {
+        document.getElementById('formCard')?.classList.remove('d-none');
+        document.getElementById('lookupBenefits')?.classList.remove('d-none');
+        document.getElementById('result')?.classList.add('d-none');
         err.textContent = e2.message;
         err.classList.remove('d-none');
     } finally {
@@ -74,10 +84,14 @@ async function loadCompetitionStages(reg) {
 
     if (comp.id && sb) {
         try {
-            const { data, error } = await sb.from('competition_stages')
+            const query = sb.from('competition_stages')
                 .select('*')
                 .eq('competition_id', comp.id)
                 .order('stage_number');
+            const timeout = new Promise((resolve) => {
+                setTimeout(() => resolve({ data: null, error: new Error('Stage lookup timed out') }), 7000);
+            });
+            const { data, error } = await Promise.race([query, timeout]);
             if (!error && Array.isArray(data)) rows = data;
         } catch {}
     }
@@ -343,12 +357,19 @@ function buildOverallCallout(reg, context) {
       </div>`;
 }
 
-function detailItem(label, value) {
+function nameInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'JG';
+    return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+}
+
+function detailItem(label, value, icon = 'bi-dot') {
     return `
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="lookup-detail">
-          <div class="lookup-detail-label">${escapeHtml(label)}</div>
-          <div class="lookup-detail-value">${escapeHtml(value ?? '—')}</div>
+      <div class="tracker-detail">
+        <span class="tracker-detail-icon"><i class="bi ${icon}"></i></span>
+        <div class="tracker-detail-body">
+          <span class="tracker-detail-label">${escapeHtml(label)}</span>
+          <span class="tracker-detail-value">${escapeHtml(value ?? '—')}</span>
         </div>
       </div>`;
 }
@@ -392,6 +413,8 @@ async function renderResult(reg) {
     const currentStage = stages.find((s) => Number(s.stage_number) === currentStageNumber);
     const currentStageName = currentStage?.name || `Stage ${currentStageNumber}`;
     const latestStage = stages.find((s) => Number(s.stage_number) === Number(latestEntry?.stage_number));
+    const totalStages = Math.max(stages.length, 1);
+    const progressPct = Math.max(6, Math.min(100, Math.round((currentStageNumber / totalStages) * 100)));
 
     const callout = buildOverallCallout(reg, {
         stages,
@@ -467,76 +490,96 @@ async function renderResult(reg) {
     const el = document.getElementById('result');
     el.classList.remove('d-none');
     el.innerHTML = `
-      <div class="sb-card sb-card-lg lookup-result-card">
-        <div class="lookup-result-head">
-          <div class="lookup-id-block">
-            <span class="lookup-kicker">Registration ID</span>
-            <div class="lookup-id-line">
-              <h4 class="lookup-id">${escapeHtml(reg.reg_number)}</h4>
-              <button type="button" class="btn btn-ghost btn-sm border" id="copyLookupBtn" title="Copy registration number">
-                <i class="bi bi-clipboard"></i>
-              </button>
+      <article class="sb-card tracker-result">
+        <header class="tracker-profile">
+          <div class="tracker-profile-top">
+            <div class="tracker-avatar" aria-hidden="true">${escapeHtml(nameInitials(reg.contestant_name))}</div>
+            <div class="tracker-identity">
+              <span class="tracker-eyebrow">Registration ID</span>
+              <div class="tracker-id-line">
+                <h4 class="tracker-id">${escapeHtml(reg.reg_number)}</h4>
+                <button type="button" class="tracker-copy" id="copyLookupBtn" title="Copy registration number" aria-label="Copy registration number">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </div>
+              <div class="tracker-name">
+                <strong>${escapeHtml(reg.contestant_name)}</strong>
+                <span class="tracker-sep">•</span>
+                <span>${escapeHtml(getGradeDisplay(reg))}</span>
+                ${viewingPast ? '<span class="tracker-chip"><i class="bi bi-clock-history"></i> Viewing past stage</span>' : ''}
+              </div>
             </div>
-            <div class="lookup-contestant-line">
-              <strong>${escapeHtml(reg.contestant_name)}</strong>
-              <span class="lookup-dot">•</span>
-              <span>${escapeHtml(getGradeDisplay(reg))}</span>
-              ${viewingPast ? '<span class="lookup-past-tag"><i class="bi bi-clock-history"></i> Viewing past stage</span>' : ''}
+            <div class="tracker-badges">
+              <span class="${statusMeta.badgeClass}">${statusMeta.label}</span>
+              ${showQualification ? `<span class="${qualMeta.badgeClass}">${qualMeta.label}</span>` : ''}
+              ${viewingPast
+                  ? `<button type="button" class="tracker-latest-btn" data-switch-reg="${escapeHtml(latestRegNumber)}">
+                       <i class="bi bi-skip-forward"></i>Latest stage
+                     </button>`
+                  : ''}
             </div>
           </div>
-          <div class="lookup-status-badges">
-            <span class="${statusMeta.badgeClass}">${statusMeta.label}</span>
-            ${showQualification ? `<span class="${qualMeta.badgeClass}">${qualMeta.label}</span>` : ''}
-            ${viewingPast
-                ? `<button type="button" class="btn btn-outline-navy btn-sm" data-switch-reg="${escapeHtml(latestRegNumber)}">
-                     <i class="bi bi-skip-forward me-1"></i>Latest stage
-                   </button>`
-                : ''}
+
+          <div class="tracker-progress">
+            <div class="tracker-progress-head">
+              <span><i class="bi bi-layers"></i> Stage ${escapeHtml(currentStageNumber)} of ${escapeHtml(totalStages)}</span>
+              <span>${escapeHtml(progressPct)}% complete</span>
+            </div>
+            <div class="tracker-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${escapeHtml(progressPct)}">
+              <span style="width:${progressPct}%;"></span>
+            </div>
+          </div>
+        </header>
+
+        <div class="tracker-body">
+          ${callout}
+
+          <section class="journey-panel" aria-label="Competition stage journey">
+            <div class="journey-panel-head">
+              <div>
+                <span class="tracker-section-label">Competition journey</span>
+                <h5 class="journey-panel-title">Stage progress</h5>
+              </div>
+              <span class="journey-count">
+                <i class="bi bi-signpost-split"></i> ${escapeHtml(totalStages)} stage${totalStages === 1 ? '' : 's'}
+              </span>
+            </div>
+            <ol class="journey-list">
+              ${journeyRows}
+            </ol>
+          </section>
+
+          <section class="tracker-details">
+            <div class="tracker-section-head">
+              <div>
+                <span class="tracker-section-label">Contestant</span>
+                <h5 class="tracker-section-title">Registration details</h5>
+              </div>
+            </div>
+            <div class="tracker-detail-grid">
+              ${detailItem('Contestant', reg.contestant_name, 'bi-person')}
+              ${detailItem('Grade / class', getGradeDisplay(reg), 'bi-mortarboard')}
+              ${detailItem('Competition', comp.name || '—', 'bi-trophy')}
+              ${detailItem('Latest stage', latestStage?.name || currentStageName, 'bi-signpost-split')}
+              ${detailItem('Guardian', reg.guardian_name, 'bi-person-heart')}
+              ${detailItem('Guardian phone', formatPhoneDisplay(reg.guardian_phone) || '—', 'bi-telephone')}
+              ${detailItem('School', reg.school_name || '—', 'bi-building')}
+              ${detailItem('Submitted', formatDate(reg.created_at) || '—', 'bi-calendar-check')}
+            </div>
+          </section>
+
+          ${reviewNote}
+
+          <div class="tracker-actions">
+            <button type="button" class="btn btn-navy btn-lg" id="dlBtn">
+              <i class="bi bi-file-earmark-pdf me-2"></i>Download ${escapeHtml(viewedStageName)} slip
+            </button>
+            <button type="button" class="btn btn-ghost tracker-secondary" id="newSearchBtn">
+              <i class="bi bi-arrow-repeat me-1"></i>Search another
+            </button>
           </div>
         </div>
-
-        ${callout}
-
-        <section class="journey-panel" aria-label="Competition stage journey">
-          <div class="journey-panel-head">
-            <div>
-              <span class="lookup-kicker">Competition journey</span>
-              <h5 class="journey-panel-title">Stage progress</h5>
-            </div>
-            <span class="journey-count">
-              <i class="bi bi-layers"></i> Stage ${escapeHtml(currentStageNumber)} of ${escapeHtml(stages.length)}
-            </span>
-          </div>
-          <ol class="journey-list">
-            ${journeyRows}
-          </ol>
-        </section>
-
-        <section class="lookup-details">
-          <div class="lookup-section-title"><i class="bi bi-person-vcard me-1"></i>Registration details</div>
-          <div class="row g-2">
-            ${detailItem('Contestant', reg.contestant_name)}
-            ${detailItem('Grade / Class', getGradeDisplay(reg))}
-            ${detailItem('Competition', comp.name || '—')}
-            ${detailItem('Latest stage', latestStage?.name || currentStageName)}
-            ${detailItem('Guardian', reg.guardian_name)}
-            ${detailItem('Guardian phone', formatPhoneDisplay(reg.guardian_phone) || '—')}
-            ${detailItem('School', reg.school_name || '—')}
-            ${detailItem('Submitted', formatDate(reg.created_at) || '—')}
-          </div>
-        </section>
-
-        ${reviewNote}
-
-        <div class="lookup-actions">
-          <button type="button" class="btn btn-navy btn-lg" id="dlBtn">
-            <i class="bi bi-download me-2"></i>Download ${escapeHtml(viewedStageName)} slip (PDF)
-          </button>
-          <button type="button" class="btn btn-ghost border" id="newSearchBtn">
-            <i class="bi bi-arrow-repeat me-1"></i>Search another registration
-          </button>
-        </div>
-      </div>`;
+      </article>`;
 
     document.getElementById('copyLookupBtn')?.addEventListener('click', () => {
         copyText(reg.reg_number, 'Registration number copied');
