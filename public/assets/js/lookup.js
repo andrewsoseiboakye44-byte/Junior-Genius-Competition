@@ -326,12 +326,23 @@ function buildOverallCallout(reg, context) {
     }
 
     if (reg.status === 'pending_review') {
+        const fee = stageFeeFor(currentStage || { stage_number: context.currentStageNumber }, comp);
+        const { momoNumber, momoAccountName, paymentWhatsApp, brandName } = getSiteConfig();
+        const showPayHelp = Number(fee) > 0 && paymentWhatsApp;
+        const waMsg = `Hello ${brandName || 'there'}, I have made payment for ${reg.contestant_name} (Registration ID: ${reg.reg_number}). Amount: GHS ${fee}. I have attached my payment screenshot for confirmation.`;
         return `
           <div class="journey-callout is-warning">
             <span class="journey-callout-icon"><i class="bi bi-hourglass-split"></i></span>
             <div>
               <div class="journey-callout-title">Awaiting payment confirmation &amp; approval — ${escapeHtml(currentName)}</div>
               <p>This registration has been received. Send your payment screenshot on WhatsApp so the admin can confirm your payment and approve it. Once approved, you will receive an SMS and can download your registration form here.</p>
+              ${showPayHelp ? `
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                  <a class="btn btn-whatsapp btn-sm mt-0" href="${escapeHtml(whatsappHref(paymentWhatsApp, waMsg))}" target="_blank" rel="noopener">
+                    <i class="bi bi-whatsapp me-1"></i>Send screenshot (${escapeHtml(paymentWhatsApp)})
+                  </a>
+                  ${momoNumber ? `<span class="small fw-semibold text-ink">MoMo: ${escapeHtml(momoNumber)}${momoAccountName ? ` (${escapeHtml(momoAccountName)})` : ''}</span>` : ''}
+                </div>` : ''}
             </div>
           </div>`;
     }

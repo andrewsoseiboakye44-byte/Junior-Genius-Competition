@@ -90,16 +90,20 @@ let verifiedPassState = null;
         : `${advStages[0]?.name || 'Next Stage'} Open`;
     document.getElementById('compTitle').textContent = comp.name;
 
-    const effectiveDate = stage1?.event_date || comp.event_date;
-    const effectiveVenue = stage1?.venue || comp.venue;
-    const effectiveFee = stage1 ? (stage1.fee_amount ?? comp.fee_amount ?? 0) : (comp.fee_amount ?? 0);
-    const effectiveFeeNote = stage1?.fee_note || comp.fee_note;
-    const effectiveCloses = stage1?.registration_closes_at || comp.registration_closes_at;
+    const bannerStage = allowStage1
+        ? stage1
+        : (advStages.find(s => Number(s.stage_number) === stageParam) || advStages[0] || stage1);
+    const effectiveDate = bannerStage?.event_date || comp.event_date;
+    const effectiveVenue = bannerStage?.venue || comp.venue;
+    const effectiveFee = bannerStage ? (bannerStage.fee_amount ?? comp.fee_amount ?? 0) : (comp.fee_amount ?? 0);
+    const effectiveFeeNote = bannerStage?.fee_note || comp.fee_note;
+    const effectiveCloses = bannerStage?.registration_closes_at || comp.registration_closes_at;
+    const feePrefix = comp.has_stages && bannerStage ? `Stage ${bannerStage.stage_number} Fee` : 'Fee';
 
     const metaPills = [
-        `<span class="comp-meta-pill"><i class="bi bi-calendar-event"></i><strong>${escapeHtml(formatDate(effectiveDate))}</strong></span>`,
+        effectiveDate ? `<span class="comp-meta-pill"><i class="bi bi-calendar-event"></i><strong>${escapeHtml(formatDate(effectiveDate))}</strong></span>` : '',
         effectiveVenue ? `<span class="comp-meta-pill"><i class="bi bi-geo-alt"></i><strong>${escapeHtml(effectiveVenue)}</strong></span>` : '',
-        `<span class="comp-meta-pill"><i class="bi bi-cash-coin"></i>${comp.has_stages ? 'Stage 1 ' : ''}Fee: <strong>GHS ${escapeHtml(effectiveFee)}</strong>${effectiveFeeNote ? ` (${escapeHtml(effectiveFeeNote)})` : ''}</span>`,
+        `<span class="comp-meta-pill"><i class="bi bi-cash-coin"></i>${escapeHtml(feePrefix)}: <strong>GHS ${escapeHtml(effectiveFee)}</strong>${effectiveFeeNote ? ` (${escapeHtml(effectiveFeeNote)})` : ''}</span>`,
         `<span class="comp-meta-pill"><i class="bi bi-clock"></i>Closes <strong>${escapeHtml(formatDateTime(effectiveCloses))}</strong></span>`,
     ].filter(Boolean);
     document.getElementById('compMeta').innerHTML = metaPills.join('');
@@ -118,6 +122,14 @@ let verifiedPassState = null;
     document.getElementById('tabStageNext').addEventListener('click', () => switchEntryTab('next'));
     document.getElementById('eligForm').addEventListener('submit', checkEligibility);
     document.getElementById('advancementForm').addEventListener('submit', verifyAdvancement);
+    document.getElementById('advRegNo')?.addEventListener('input', () => {
+        const out = document.getElementById('advResult');
+        if (out) out.innerHTML = '';
+    });
+    document.getElementById('advPhone')?.addEventListener('input', () => {
+        const out = document.getElementById('advResult');
+        if (out) out.innerHTML = '';
+    });
     document.getElementById('backToStep1Btn').addEventListener('click', goBackToStep1);
     document.getElementById('s1').addEventListener('click', () => {
         if (eligible) goBackToStep1();
@@ -165,6 +177,9 @@ function renderStagesOverview(comp, stages) {
         <div class="row g-2 mb-3">
           ${stages.map(st => {
         const stWin = getStageWindowState(comp, st);
+        const stNum = Number(st.stage_number || 1);
+        const stDate = st.event_date || (stNum === 1 ? comp.event_date : null);
+        const stVenue = st.venue || (stNum === 1 ? comp.venue : null);
         const badge = stWin.open
             ? '<span class="badge-open">Open</span>'
             : (stWin.state === 'scheduled' ? '<span class="badge-scheduled">Upcoming</span>'
@@ -181,12 +196,12 @@ function renderStagesOverview(comp, stages) {
                       <div class="stage-detail">
                         <i class="bi bi-calendar-event"></i>
                         <span class="stage-detail-label">Date</span>
-                        <strong>${escapeHtml(formatDate(st.event_date) || 'TBA')}</strong>
+                        <strong>${escapeHtml(formatDate(stDate) || 'TBA')}</strong>
                       </div>
                       <div class="stage-detail">
                         <i class="bi bi-geo-alt"></i>
                         <span class="stage-detail-label">Venue</span>
-                        <strong>${escapeHtml(st.venue || 'TBA')}</strong>
+                        <strong>${escapeHtml(stVenue || 'TBA')}</strong>
                       </div>
                       <div class="stage-detail">
                         <i class="bi bi-cash-coin"></i>
@@ -284,6 +299,9 @@ function configureStep1Fields(effectiveDate) {
     if (effectiveDate) {
         dobInput.max = String(effectiveDate).slice(0, 10);
     }
+    const regDobMax = localDateInputValue(new Date());
+    const regDobInput = document.getElementById('regDob');
+    if (regDobInput) regDobInput.max = regDobMax;
     if (regDob) {
         const today = localDateInputValue(new Date());
         const effectiveDay = String(effectiveDate || '').slice(0, 10);
@@ -696,6 +714,8 @@ async function submitForm(e) {
     if (!contestantName || !dob || !guardianName) {
         errEl.textContent = 'Please fill all required fields, including the contestant\'s date of birth.';
         errEl.classList.remove('d-none');
+        form.querySelector('.is-invalid')?.focus();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
 
@@ -704,6 +724,8 @@ async function submitForm(e) {
         regDobEl?.classList.add('is-invalid');
         errEl.textContent = 'Please enter a valid date of birth.';
         errEl.classList.remove('d-none');
+        regDobEl?.focus();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
     const todayDate = new Date();
@@ -712,6 +734,8 @@ async function submitForm(e) {
         regDobEl?.classList.add('is-invalid');
         errEl.textContent = 'Date of birth cannot be in the future.';
         errEl.classList.remove('d-none');
+        regDobEl?.focus();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
     const stageNum = Number(form.dataset.stageNumber || 1);
@@ -722,23 +746,32 @@ async function submitForm(e) {
         regDobEl?.classList.add('is-invalid');
         errEl.textContent = 'Date of birth cannot be after the competition event date.';
         errEl.classList.remove('d-none');
+        regDobEl?.focus();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
     if (!phone) {
-        document.getElementById('guardianPhone').classList.add('is-invalid');
+        const phoneEl = document.getElementById('guardianPhone');
+        phoneEl.classList.add('is-invalid');
         errEl.textContent = 'Please enter a valid Ghana phone number (e.g. 024 XXX XXXX).';
         errEl.classList.remove('d-none');
+        phoneEl.focus();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
     if (email && !isValidEmail(email)) {
-        document.getElementById('guardianEmail').classList.add('is-invalid');
+        const emailEl = document.getElementById('guardianEmail');
+        emailEl.classList.add('is-invalid');
         errEl.textContent = 'Please enter a valid guardian email address (or leave it blank).';
         errEl.classList.remove('d-none');
+        emailEl.focus();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
     if (!document.getElementById('consent').checked) {
         errEl.textContent = 'Please tick the consent checkbox to continue.';
         errEl.classList.remove('d-none');
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
 

@@ -70,7 +70,8 @@ function formatPhoneDisplay(p) {
 
 // Builds a WhatsApp click-to-chat link from a local or international number
 function whatsappHref(phone, message = '') {
-    const digits = String(phone || '').replace(/\D/g, '');
+    const digits = normalizePhone(phone)
+        || String(phone || '').replace(/\D/g, '').replace(/^00/, '');
     const query = message ? `?text=${encodeURIComponent(message)}` : '';
     return `https://wa.me/${digits}${query}`;
 }

@@ -58,6 +58,9 @@ function renderStagesAndRules(comp) {
           ${stages
               .map(st => {
                   const stWin = getStageWindowState(comp, st);
+                  const stNum = Number(st.stage_number || 1);
+                  const stDate = st.event_date || (stNum === 1 ? comp.event_date : null);
+                  const stVenue = st.venue || (stNum === 1 ? comp.venue : null);
                   const badge = stWin.open
                       ? '<span class="badge-open">Open</span>'
                       : stWin.state === 'scheduled'
@@ -80,12 +83,12 @@ function renderStagesAndRules(comp) {
                       <div class="stage-detail">
                         <i class="bi bi-calendar-event"></i>
                         <span class="stage-detail-label">Date</span>
-                        <strong>${escapeHtml(formatDate(st.event_date) || 'TBA')}</strong>
+                        <strong>${escapeHtml(formatDate(stDate) || 'TBA')}</strong>
                       </div>
                       <div class="stage-detail">
                         <i class="bi bi-geo-alt"></i>
                         <span class="stage-detail-label">Venue</span>
-                        <strong>${escapeHtml(st.venue || 'TBA')}</strong>
+                        <strong>${escapeHtml(stVenue || 'TBA')}</strong>
                       </div>
                     </div>
                     ${st.rules ? `<div class="mt-auto pt-2 border-top small text-muted-sb">${escapeHtml(st.rules)}</div>` : ''}
@@ -251,6 +254,18 @@ function renderStagesAndRules(comp) {
     `,
         flyerTopHtml,
     );
+
+    const step1EligCopy = document.getElementById('howStep1Text');
+    if (step1EligCopy) {
+        const mode = getCompetitionMode(comp);
+        if (mode === 'grade') {
+            step1EligCopy.textContent = 'Select your child\'s current grade or class — we instantly confirm they qualify before showing the registration form.';
+        } else if (mode === 'age') {
+            step1EligCopy.textContent = 'Enter your child\'s date of birth — we instantly confirm their age qualifies before showing the registration form.';
+        } else if (mode === 'open') {
+            step1EligCopy.textContent = 'This competition is open to all eligible contestants — proceed directly to complete contestant details.';
+        }
+    }
 
     renderStagesAndRules(comp);
 

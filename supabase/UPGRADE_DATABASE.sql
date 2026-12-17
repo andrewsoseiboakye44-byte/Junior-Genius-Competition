@@ -412,7 +412,6 @@ EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'Skipped storage.objects policy creation due to table ownership; configure policies in Supabase Storage UI.';
 END $$;
 
-
 -- ============================================================================
 -- 002_eligibility_and_sms_fix.sql
 -- Safe idempotent migration for existing deployments:
@@ -1534,7 +1533,6 @@ GRANT EXECUTE ON FUNCTION public.verify_registration(TEXT, TEXT) TO anon, authen
 
 NOTIFY pgrst, 'reload schema';
 
-
 -- ============================================================================
 -- 003_stages_eligibility_and_grades.sql
 -- Adds:
@@ -1811,13 +1809,6 @@ INSERT INTO public.sms_templates (key, body, is_enabled, description) VALUES
         'Sent when an admin marks a contestant qualified for the next stage'
     )
 ON CONFLICT (key) DO NOTHING;
-
-UPDATE public.sms_templates
-SET
-    body = 'Congratulations {guardian_first_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}',
-    updated_at = now()
-WHERE key = 'stage_advancement'
-  AND body = 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}';
 
 -- ----------------------------------------------------------------------------
 -- 7. Internal Helper: Resolve or Create Normalized Grade Row
@@ -2174,30 +2165,17 @@ BEGIN
 
         v_parent_reg_id := v_prev.id;
         v_dob := COALESCE(v_dob, v_prev.dob);
-        IF v_dob IS NULL THEN
-            RAISE EXCEPTION 'Date of birth is required as part of the contestant''s information.' USING ERRCODE = '22023';
-        END IF;
-        IF v_dob > CURRENT_DATE THEN
-            RAISE EXCEPTION 'Date of birth cannot be in the future.' USING ERRCODE = '22023';
-        END IF;
-        IF v_dob > v_effective_event_date THEN
-            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
-        END IF;
         v_resolved_grade_id := COALESCE(v_resolved_grade_id, v_prev.grade_id);
         v_resolved_grade_label := COALESCE(v_resolved_grade_label, v_prev.grade_label);
     ELSE
-        -- Stage 1: date of birth is required for every contestant regardless of eligibility mode
-        IF v_dob IS NULL THEN
-            RAISE EXCEPTION 'Date of birth is required as part of the contestant''s information.' USING ERRCODE = '22023';
-        END IF;
-        IF v_dob > CURRENT_DATE THEN
-            RAISE EXCEPTION 'Date of birth cannot be in the future.' USING ERRCODE = '22023';
-        END IF;
-        IF v_dob > v_effective_event_date THEN
-            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
-        END IF;
-
+        -- Stage 1: enforce configured eligibility_mode strictly
         IF v_mode IN ('age', 'grade_and_age') THEN
+            IF v_dob IS NULL THEN
+                RAISE EXCEPTION 'Date of birth is required to verify age eligibility.' USING ERRCODE = '22023';
+            END IF;
+            IF v_dob > v_effective_event_date THEN
+                RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
+            END IF;
             v_age := EXTRACT(YEAR FROM age(v_effective_event_date::timestamp, v_dob::timestamp))::INTEGER;
             IF v_comp.min_age IS NOT NULL AND v_age < v_comp.min_age THEN
                 RAISE EXCEPTION 'Contestant does not meet the minimum age (%).' , v_comp.min_age USING ERRCODE = '22023';
@@ -2205,6 +2183,8 @@ BEGIN
             IF v_comp.max_age IS NOT NULL AND v_age > v_comp.max_age THEN
                 RAISE EXCEPTION 'Contestant exceeds the maximum age (%).' , v_comp.max_age USING ERRCODE = '22023';
             END IF;
+        ELSIF v_dob IS NOT NULL AND v_dob > v_effective_event_date THEN
+            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
         END IF;
 
         IF v_mode IN ('grade', 'grade_and_age') THEN
@@ -3124,5 +3104,954 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_save_competition_stages(UUID, BOOLEAN, JSONB) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_save_competition_stages(UUID, BOOLEAN, JSONB) TO authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- 004: Approval requires payment confirmation; short approval SMS with
+-- download/print instructions. The public site only unlocks the registration
+-- form download after the registration status becomes 'approved'.
+-- ============================================================================
+
+INSERT INTO public.sms_templates (key, body, is_enabled, description)
+VALUES (
+    'approval',
+    'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.',
+    true,
+    'Sent when an admin confirms payment and approves a registration'
+)
+ON CONFLICT (key) DO UPDATE
+SET
+    body = EXCLUDED.body,
+    description = EXCLUDED.description,
+    updated_at = now();
+
+-- ============================================================================
+-- 005: Bulk SMS personalization with guardian first name + qualified audience
+-- - Adds guardian_first_name helper and auto-populates {guardian_first_name}
+--   whenever a template is rendered with {guardian_name}.
+-- - Allows Broadcast SMS to target contestants qualified for the next stage.
+-- - Updates default stage advancement SMS to greet the guardian by first name.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.guardian_first_name(p_name TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+    v_clean TEXT := btrim(regexp_replace(COALESCE(p_name, ''), '[[:space:]]+', ' ', 'g'));
+    v_part TEXT;
+BEGIN
+    IF v_clean = '' THEN
+        RETURN '';
+    END IF;
+    v_part := split_part(v_clean, ' ', 1);
+    WHILE length(v_clean) > length(v_part)
+      AND lower(regexp_replace(v_part, '[^a-zA-Z]', '', 'g')) = ANY (
+          ARRAY['mr', 'mrs', 'miss', 'ms', 'dr', 'prof', 'rev', 'sir', 'madam', 'pastor', 'mx']
+      )
+    LOOP
+        v_clean := btrim(substr(v_clean, length(v_part) + 1));
+        v_part := split_part(v_clean, ' ', 1);
+    END LOOP;
+    RETURN v_part;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.render_sms_template(p_template TEXT, p_vars JSONB)
+RETURNS TEXT
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+    v_out TEXT := COALESCE(p_template, '');
+    v_vars JSONB := COALESCE(p_vars, '{}'::jsonb);
+    v_k TEXT;
+    v_v TEXT;
+BEGIN
+    IF NOT (v_vars ? 'guardian_first_name') AND (v_vars ? 'guardian_name') THEN
+        v_vars := jsonb_set(
+            v_vars,
+            '{guardian_first_name}',
+            to_jsonb(public.guardian_first_name(v_vars->>'guardian_name'))
+        );
+    END IF;
+
+    FOR v_k, v_v IN SELECT key, value FROM jsonb_each_text(v_vars) LOOP
+        v_out := replace(v_out, '{' || v_k || '}', COALESCE(v_v, ''));
+    END LOOP;
+    RETURN v_out;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_broadcast_sms(
+    p_competition_id UUID,
+    p_audience TEXT,
+    p_message TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_comp RECORD;
+    v_rec RECORD;
+    v_msg_tpl TEXT := trim(COALESCE(p_message, ''));
+    v_personalized TEXT;
+    v_sms JSONB;
+    v_total INTEGER := 0;
+    v_sent INTEGER := 0;
+    v_failed INTEGER := 0;
+    v_last_err TEXT := NULL;
+    v_no_http BOOLEAN := false;
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Forbidden: admin access required.' USING ERRCODE = '42501';
+    END IF;
+
+    IF p_competition_id IS NULL OR v_msg_tpl = '' THEN
+        RAISE EXCEPTION 'Competition and message are required.' USING ERRCODE = '22023';
+    END IF;
+
+    IF length(v_msg_tpl) > 480 THEN
+        RAISE EXCEPTION 'Message must be 480 characters or fewer.' USING ERRCODE = '22023';
+    END IF;
+
+    IF p_audience NOT IN ('approved', 'pending', 'approved_pending', 'qualified', 'all') THEN
+        RAISE EXCEPTION 'Invalid audience filter.' USING ERRCODE = '22023';
+    END IF;
+
+    SELECT id, name, event_date, venue
+    INTO v_comp
+    FROM public.competitions
+    WHERE id = p_competition_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Competition not found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    FOR v_rec IN
+        SELECT id, reg_number, contestant_name, guardian_name, guardian_phone
+        FROM public.registrations
+        WHERE competition_id = p_competition_id
+          AND (
+              (p_audience = 'approved' AND status = 'approved')
+              OR (p_audience = 'pending' AND status = 'pending_review')
+              OR (p_audience = 'approved_pending' AND status IN ('approved', 'pending_review'))
+              OR (p_audience = 'qualified' AND qualification_status = 'qualified')
+              OR (p_audience = 'all')
+          )
+    LOOP
+        v_total := v_total + 1;
+        v_personalized := public.render_sms_template(v_msg_tpl, jsonb_build_object(
+            'guardian_name', v_rec.guardian_name,
+            'guardian_first_name', public.guardian_first_name(v_rec.guardian_name),
+            'contestant_name', v_rec.contestant_name,
+            'reg_number', v_rec.reg_number,
+            'competition_name', v_comp.name,
+            'event_date', to_char(v_comp.event_date, 'FMDD Mon YYYY'),
+            'venue', COALESCE(NULLIF(v_comp.venue, ''), 'TBA')
+        ));
+
+        v_sms := public.send_sms_via_db(
+            v_rec.guardian_phone,
+            v_personalized,
+            'reminder',
+            v_rec.id,
+            v_comp.id,
+            auth.uid(),
+            false
+        );
+
+        IF COALESCE((v_sms->>'ok')::BOOLEAN, false) THEN
+            v_sent := v_sent + 1;
+        ELSE
+            v_failed := v_failed + 1;
+            v_last_err := v_sms->>'error';
+            IF COALESCE((v_sms->>'no_http_extension')::BOOLEAN, false) THEN
+                v_no_http := true;
+            END IF;
+        END IF;
+    END LOOP;
+
+    IF v_total = 0 THEN
+        RAISE EXCEPTION 'No matching recipients found for this audience.' USING ERRCODE = '22023';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'ok', true,
+        'sent', v_sent,
+        'failed', v_failed,
+        'total', v_total,
+        'no_http_extension', v_no_http,
+        'error', v_last_err
+    );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_qualify_registrations(
+    p_registration_ids UUID[],
+    p_qualification_status TEXT,
+    p_send_sms BOOLEAN DEFAULT true,
+    p_site_url TEXT DEFAULT 'https://junior-genius-competition.vercel.app'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+    v_rec RECORD;
+    v_next RECORD;
+    v_raw_tpl TEXT;
+    v_msg TEXT;
+    v_link TEXT;
+    v_base_url TEXT := rtrim(COALESCE(NULLIF(trim(p_site_url), ''), 'https://junior-genius-competition.vercel.app'), '/');
+    v_pass TEXT;
+    v_sms JSONB;
+    v_updated INTEGER := 0;
+    v_sent INTEGER := 0;
+    v_failed INTEGER := 0;
+    v_missing_next INTEGER := 0;
+    v_sms_error TEXT := NULL;
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Forbidden: admin access required.' USING ERRCODE = '42501';
+    END IF;
+
+    IF p_registration_ids IS NULL OR COALESCE(array_length(p_registration_ids, 1), 0) = 0 OR array_length(p_registration_ids, 1) > 500 THEN
+        RAISE EXCEPTION 'Provide between 1 and 500 registration IDs.' USING ERRCODE = '22023';
+    END IF;
+
+    IF p_qualification_status NOT IN ('qualified', 'not_qualified', 'not_reviewed') THEN
+        RAISE EXCEPTION 'Invalid qualification status.' USING ERRCODE = '22023';
+    END IF;
+
+    IF COALESCE(p_send_sms, false) AND p_qualification_status = 'qualified' THEN
+        SELECT body INTO v_raw_tpl
+        FROM public.sms_templates
+        WHERE key = 'stage_advancement';
+
+        IF COALESCE(trim(v_raw_tpl), '') = '' THEN
+            v_raw_tpl := 'Congratulations {guardian_first_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}';
+        END IF;
+    END IF;
+
+    FOR v_rec IN
+        SELECT
+            r.id, r.reg_number, r.competition_id, r.stage_number, r.contestant_name,
+            r.guardian_name, r.guardian_phone, r.next_stage_pass,
+            c.name AS comp_name,
+            COALESCE(cs.name, 'Stage ' || r.stage_number::TEXT) AS cur_stage_name
+        FROM public.registrations r
+        JOIN public.competitions c ON c.id = r.competition_id
+        LEFT JOIN public.competition_stages cs ON cs.id = r.stage_id
+        WHERE r.id = ANY(p_registration_ids)
+        ORDER BY r.reg_number ASC
+    LOOP
+        IF p_qualification_status = 'qualified' THEN
+            v_pass := COALESCE(v_rec.next_stage_pass, public.random_code(10));
+            UPDATE public.registrations
+            SET
+                qualification_status = 'qualified',
+                next_stage_pass = v_pass,
+                qualified_at = now(),
+                qualified_by = auth.uid()
+            WHERE id = v_rec.id;
+        ELSE
+            UPDATE public.registrations
+            SET
+                qualification_status = p_qualification_status,
+                next_stage_pass = NULL,
+                qualified_at = CASE WHEN p_qualification_status = 'not_reviewed' THEN NULL ELSE now() END,
+                qualified_by = CASE WHEN p_qualification_status = 'not_reviewed' THEN NULL ELSE auth.uid() END
+            WHERE id = v_rec.id;
+        END IF;
+
+        v_updated := v_updated + 1;
+
+        IF COALESCE(p_send_sms, false) AND p_qualification_status = 'qualified' THEN
+            SELECT * INTO v_next
+            FROM public.competition_stages
+            WHERE competition_id = v_rec.competition_id
+              AND stage_number = v_rec.stage_number + 1;
+
+            IF NOT FOUND THEN
+                v_missing_next := v_missing_next + 1;
+                CONTINUE;
+            END IF;
+
+            v_link := v_base_url || '/register.html?pass=' || v_pass;
+            v_msg := public.render_sms_template(v_raw_tpl, jsonb_build_object(
+                'guardian_name', v_rec.guardian_name,
+                'guardian_first_name', public.guardian_first_name(v_rec.guardian_name),
+                'contestant_name', v_rec.contestant_name,
+                'reg_number', v_rec.reg_number,
+                'competition_name', v_rec.comp_name,
+                'stage_name', v_rec.cur_stage_name,
+                'next_stage_name', v_next.name,
+                'next_stage_fee', COALESCE(v_next.fee_amount, 0),
+                'next_stage_link', v_link
+            ));
+
+            v_sms := public.send_sms_via_db(
+                v_rec.guardian_phone,
+                v_msg,
+                'stage_advancement',
+                v_rec.id,
+                v_rec.competition_id,
+                auth.uid(),
+                false
+            );
+
+            IF COALESCE((v_sms->>'ok')::BOOLEAN, false) THEN
+                v_sent := v_sent + 1;
+            ELSE
+                v_failed := v_failed + 1;
+                IF NOT COALESCE((v_sms->>'skipped')::BOOLEAN, false) THEN
+                    v_sms_error := v_sms->>'error';
+                END IF;
+            END IF;
+        END IF;
+    END LOOP;
+
+    IF v_updated = 0 THEN
+        RAISE EXCEPTION 'No matching registration found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'ok', true,
+        'updated', v_updated,
+        'sent', v_sent,
+        'failed', v_failed,
+        'missing_next_stage', v_missing_next,
+        'sms_error', v_sms_error
+    );
+END;
+$$;
+
+UPDATE public.sms_templates
+SET
+    body = 'Congratulations {guardian_first_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}',
+    updated_at = now()
+WHERE key = 'stage_advancement'
+  AND body = 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) has QUALIFIED for {next_stage_name} of {competition_name}. Fee: GHS {next_stage_fee}. Register with your Reg ID here: {next_stage_link}';
+
+REVOKE ALL ON FUNCTION public.guardian_first_name(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.guardian_first_name(TEXT) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.render_sms_template(TEXT, JSONB) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.render_sms_template(TEXT, JSONB) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_broadcast_sms(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_broadcast_sms(UUID, TEXT, TEXT) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.admin_qualify_registrations(UUID[], TEXT, BOOLEAN, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_qualify_registrations(UUID[], TEXT, BOOLEAN, TEXT) TO authenticated, service_role;
+
+-- ============================================================================
+-- 006_registration_dob_required.sql
+-- Require date of birth for every Stage 1 registration, including grade-only
+-- and open eligibility modes, so it is always captured as registrant info.
+-- Date of registration is recorded automatically via registrations.created_at.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.submit_registration(
+    p_competition_id UUID,
+    p_contestant_name TEXT,
+    p_dob DATE DEFAULT NULL,
+    p_gender TEXT DEFAULT NULL,
+    p_grade_id UUID DEFAULT NULL,
+    p_grade_label TEXT DEFAULT NULL,
+    p_school_name TEXT DEFAULT NULL,
+    p_guardian_name TEXT DEFAULT NULL,
+    p_guardian_phone TEXT DEFAULT NULL,
+    p_guardian_email TEXT DEFAULT NULL,
+    p_address TEXT DEFAULT NULL,
+    p_stage_number INTEGER DEFAULT 1,
+    p_parent_reg_number TEXT DEFAULT NULL,
+    p_stage_pass TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_comp RECORD;
+    v_stage RECORD;
+    v_prev RECORD;
+    v_min_grade RECORD;
+    v_max_grade RECORD;
+    v_grade RECORD;
+    v_linked RECORD;
+    v_mode TEXT;
+    v_phone TEXT;
+    v_contestant TEXT := trim(COALESCE(p_contestant_name, ''));
+    v_guardian TEXT := trim(COALESCE(p_guardian_name, ''));
+    v_gender TEXT := NULLIF(trim(COALESCE(p_gender, '')), '');
+    v_email TEXT := NULLIF(trim(COALESCE(p_guardian_email, '')), '');
+    v_grade_label TEXT := NULLIF(trim(COALESCE(p_grade_label, '')), '');
+    v_dob DATE := p_dob;
+    v_resolved_grade_id UUID := p_grade_id;
+    v_resolved_grade_label TEXT := v_grade_label;
+    v_matched_grade TEXT := NULL;
+    v_age INTEGER;
+    v_target_stage INTEGER := GREATEST(COALESCE(p_stage_number, 1), 1);
+    v_effective_stage_id UUID := NULL;
+    v_effective_stage_name TEXT := NULL;
+    v_effective_fee NUMERIC(10, 2);
+    v_effective_event_date DATE;
+    v_effective_venue TEXT;
+    v_opens TIMESTAMPTZ;
+    v_closes TIMESTAMPTZ;
+    v_parent_reg_id UUID := NULL;
+    v_pass TEXT := NULLIF(upper(trim(COALESCE(p_stage_pass, ''))), '');
+    v_parent_reg_no TEXT := NULLIF(upper(trim(COALESCE(p_parent_reg_number, ''))), '');
+    v_reg_number TEXT;
+    v_inserted RECORD;
+    v_tpl RECORD;
+    v_msg TEXT;
+    v_sms JSONB := NULL;
+    v_reg_payload JSONB := NULL;
+BEGIN
+    IF p_competition_id IS NULL OR v_contestant = '' OR v_guardian = '' THEN
+        RAISE EXCEPTION 'Please fill in all required registration fields.' USING ERRCODE = '22023';
+    END IF;
+
+    v_phone := public.normalize_ghana_phone(p_guardian_phone);
+    IF v_phone IS NULL THEN
+        RAISE EXCEPTION 'Please enter a valid Ghana phone number.' USING ERRCODE = '22023';
+    END IF;
+
+    IF v_gender IS NOT NULL AND v_gender NOT IN ('Male', 'Female') THEN
+        RAISE EXCEPTION 'Invalid gender selection.' USING ERRCODE = '22023';
+    END IF;
+
+    IF v_email IS NOT NULL AND v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' THEN
+        RAISE EXCEPTION 'Please enter a valid guardian email address.' USING ERRCODE = '22023';
+    END IF;
+
+    SELECT * INTO v_comp
+    FROM public.competitions
+    WHERE id = p_competition_id;
+
+    IF NOT FOUND OR NOT v_comp.is_active THEN
+        RAISE EXCEPTION 'This competition is not active.' USING ERRCODE = '22023';
+    END IF;
+
+    v_mode := COALESCE(v_comp.eligibility_mode, 'open');
+
+    -- Check stage setup
+    SELECT * INTO v_stage
+    FROM public.competition_stages
+    WHERE competition_id = v_comp.id
+      AND stage_number = v_target_stage;
+
+    IF COALESCE(v_comp.has_stages, false) THEN
+        IF NOT FOUND OR NOT v_stage.is_active THEN
+            RAISE EXCEPTION 'Stage % is not currently open for registration.', v_target_stage USING ERRCODE = '22023';
+        END IF;
+        v_effective_stage_id := v_stage.id;
+        v_effective_stage_name := v_stage.name;
+        v_effective_fee := COALESCE(v_stage.fee_amount, 0);
+        v_effective_event_date := COALESCE(v_stage.event_date, v_comp.event_date);
+        v_effective_venue := COALESCE(NULLIF(v_stage.venue, ''), v_comp.venue, 'TBA');
+        v_opens := COALESCE(v_stage.registration_opens_at, v_comp.registration_opens_at);
+        v_closes := COALESCE(v_stage.registration_closes_at, v_comp.registration_closes_at);
+    ELSE
+        IF v_target_stage > 1 THEN
+            RAISE EXCEPTION 'This competition does not have Stage %.', v_target_stage USING ERRCODE = '22023';
+        END IF;
+        IF FOUND THEN
+            v_effective_stage_id := v_stage.id;
+            v_effective_stage_name := v_stage.name;
+            v_effective_fee := COALESCE(v_stage.fee_amount, v_comp.fee_amount, 0);
+            v_effective_event_date := COALESCE(v_stage.event_date, v_comp.event_date);
+            v_effective_venue := COALESCE(NULLIF(v_stage.venue, ''), v_comp.venue, 'TBA');
+            v_opens := COALESCE(v_stage.registration_opens_at, v_comp.registration_opens_at);
+            v_closes := COALESCE(v_stage.registration_closes_at, v_comp.registration_closes_at);
+        ELSE
+            v_effective_fee := COALESCE(v_comp.fee_amount, 0);
+            v_effective_event_date := v_comp.event_date;
+            v_effective_venue := COALESCE(NULLIF(v_comp.venue, ''), 'TBA');
+            v_opens := v_comp.registration_opens_at;
+            v_closes := v_comp.registration_closes_at;
+        END IF;
+    END IF;
+
+    IF now() < v_opens OR now() > v_closes THEN
+        RAISE EXCEPTION 'Registration is currently closed for this competition stage.' USING ERRCODE = '22023';
+    END IF;
+
+    -- Stage 2+ requires strict qualification from previous stage
+    IF v_target_stage > 1 THEN
+        IF v_pass IS NOT NULL THEN
+            SELECT * INTO v_prev
+            FROM public.registrations
+            WHERE competition_id = v_comp.id
+              AND stage_number = v_target_stage - 1
+              AND next_stage_pass = v_pass
+            LIMIT 1;
+        ELSIF v_parent_reg_no IS NOT NULL THEN
+            SELECT * INTO v_prev
+            FROM public.registrations
+            WHERE competition_id = v_comp.id
+              AND stage_number = v_target_stage - 1
+              AND upper(trim(reg_number)) = v_parent_reg_no
+              AND guardian_phone = v_phone
+            LIMIT 1;
+        ELSE
+            RAISE EXCEPTION 'A verified Registration ID from Stage % is required to register for Stage %.', v_target_stage - 1, v_target_stage USING ERRCODE = '42501';
+        END IF;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Invalid previous-stage Registration ID or phone number.' USING ERRCODE = 'P0002';
+        END IF;
+
+        IF v_prev.status = 'rejected' OR v_prev.qualification_status = 'not_qualified' THEN
+            RAISE EXCEPTION 'This Registration ID did not qualify for Stage % and cannot be used again.', v_target_stage USING ERRCODE = '42501';
+        END IF;
+
+        IF v_prev.qualification_status <> 'qualified' THEN
+            RAISE EXCEPTION 'Contestant has not been marked qualified for Stage % yet.', v_target_stage USING ERRCODE = '42501';
+        END IF;
+
+        v_parent_reg_id := v_prev.id;
+        v_dob := COALESCE(v_dob, v_prev.dob);
+        IF v_dob IS NULL THEN
+            RAISE EXCEPTION 'Date of birth is required as part of the contestant''s information.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > CURRENT_DATE THEN
+            RAISE EXCEPTION 'Date of birth cannot be in the future.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > v_effective_event_date THEN
+            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
+        END IF;
+        v_resolved_grade_id := COALESCE(v_resolved_grade_id, v_prev.grade_id);
+        v_resolved_grade_label := COALESCE(v_resolved_grade_label, v_prev.grade_label);
+    ELSE
+        -- Stage 1: date of birth is required for every contestant regardless of eligibility mode
+        IF v_dob IS NULL THEN
+            RAISE EXCEPTION 'Date of birth is required as part of the contestant''s information.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > CURRENT_DATE THEN
+            RAISE EXCEPTION 'Date of birth cannot be in the future.' USING ERRCODE = '22023';
+        END IF;
+        IF v_dob > v_effective_event_date THEN
+            RAISE EXCEPTION 'Date of birth cannot be after the competition event date.' USING ERRCODE = '22023';
+        END IF;
+
+        IF v_mode IN ('age', 'grade_and_age') THEN
+            v_age := EXTRACT(YEAR FROM age(v_effective_event_date::timestamp, v_dob::timestamp))::INTEGER;
+            IF v_comp.min_age IS NOT NULL AND v_age < v_comp.min_age THEN
+                RAISE EXCEPTION 'Contestant does not meet the minimum age (%).' , v_comp.min_age USING ERRCODE = '22023';
+            END IF;
+            IF v_comp.max_age IS NOT NULL AND v_age > v_comp.max_age THEN
+                RAISE EXCEPTION 'Contestant exceeds the maximum age (%).' , v_comp.max_age USING ERRCODE = '22023';
+            END IF;
+        END IF;
+
+        IF v_mode IN ('grade', 'grade_and_age') THEN
+            IF COALESCE(array_length(v_comp.eligible_grades, 1), 0) > 0 THEN
+                IF v_resolved_grade_label IS NULL AND v_resolved_grade_id IS NOT NULL THEN
+                    SELECT label INTO v_resolved_grade_label FROM public.grade_levels WHERE id = v_resolved_grade_id;
+                END IF;
+                IF v_resolved_grade_label IS NULL THEN
+                    RAISE EXCEPTION 'Please select your child''s current grade.' USING ERRCODE = '22023';
+                END IF;
+
+                SELECT g INTO v_matched_grade
+                FROM unnest(v_comp.eligible_grades) AS g
+                WHERE lower(trim(g)) = lower(trim(v_resolved_grade_label))
+                LIMIT 1;
+
+                IF v_matched_grade IS NULL THEN
+                    RAISE EXCEPTION 'Not eligible: "%". Allowed grades: %.', v_resolved_grade_label, array_to_string(v_comp.eligible_grades, ', ') USING ERRCODE = '22023';
+                END IF;
+                v_resolved_grade_label := trim(v_matched_grade);
+            ELSIF v_comp.min_grade_id IS NOT NULL OR v_comp.max_grade_id IS NOT NULL THEN
+                IF v_resolved_grade_id IS NULL THEN
+                    RAISE EXCEPTION 'Please select a valid grade level.' USING ERRCODE = '22023';
+                END IF;
+                SELECT id, label, sort_order, is_active INTO v_grade
+                FROM public.grade_levels WHERE id = v_resolved_grade_id;
+                IF NOT FOUND OR NOT v_grade.is_active THEN
+                    RAISE EXCEPTION 'Selected grade level is invalid.' USING ERRCODE = '22023';
+                END IF;
+                IF v_comp.min_grade_id IS NOT NULL THEN
+                    SELECT label, sort_order INTO v_min_grade FROM public.grade_levels WHERE id = v_comp.min_grade_id;
+                    IF FOUND AND v_grade.sort_order < v_min_grade.sort_order THEN
+                        RAISE EXCEPTION 'Minimum eligible grade is %.', v_min_grade.label USING ERRCODE = '22023';
+                    END IF;
+                END IF;
+                IF v_comp.max_grade_id IS NOT NULL THEN
+                    SELECT label, sort_order INTO v_max_grade FROM public.grade_levels WHERE id = v_comp.max_grade_id;
+                    IF FOUND AND v_grade.sort_order > v_max_grade.sort_order THEN
+                        RAISE EXCEPTION 'Maximum eligible grade is %.', v_max_grade.label USING ERRCODE = '22023';
+                    END IF;
+                END IF;
+                v_resolved_grade_label := v_grade.label;
+            END IF;
+        END IF;
+    END IF;
+
+    -- Link grade_id cleanly in grade_levels whenever a grade label is known
+    IF v_resolved_grade_label IS NOT NULL AND v_resolved_grade_id IS NULL THEN
+        SELECT r.grade_id, r.grade_label INTO v_linked
+        FROM public.resolve_or_create_grade(v_resolved_grade_label) AS r;
+        IF FOUND THEN
+            v_resolved_grade_id := v_linked.grade_id;
+            v_resolved_grade_label := v_linked.grade_label;
+        END IF;
+    ELSIF v_resolved_grade_id IS NOT NULL AND v_resolved_grade_label IS NULL THEN
+        SELECT label INTO v_resolved_grade_label FROM public.grade_levels WHERE id = v_resolved_grade_id;
+    END IF;
+
+    v_reg_number := public.next_reg_number(EXTRACT(YEAR FROM v_effective_event_date)::INTEGER);
+
+    INSERT INTO public.registrations (
+        reg_number, competition_id, stage_id, stage_number, parent_registration_id,
+        contestant_name, dob, gender, grade_id, grade_label,
+        school_name, guardian_name, guardian_phone, guardian_email, address, status
+    ) VALUES (
+        v_reg_number,
+        v_comp.id,
+        v_effective_stage_id,
+        v_target_stage,
+        v_parent_reg_id,
+        v_contestant,
+        v_dob,
+        v_gender,
+        v_resolved_grade_id,
+        v_resolved_grade_label,
+        NULLIF(trim(COALESCE(p_school_name, '')), ''),
+        v_guardian,
+        v_phone,
+        v_email,
+        NULLIF(trim(COALESCE(p_address, '')), ''),
+        'pending_review'
+    ) RETURNING id, reg_number, guardian_phone INTO v_inserted;
+
+    SELECT body, is_enabled INTO v_tpl
+    FROM public.sms_templates
+    WHERE key = 'confirmation';
+
+    IF FOUND AND COALESCE(v_tpl.is_enabled, false) AND COALESCE(trim(v_tpl.body), '') <> '' THEN
+        v_msg := public.render_sms_template(v_tpl.body, jsonb_build_object(
+            'guardian_name', v_guardian,
+            'contestant_name', v_contestant,
+            'reg_number', v_inserted.reg_number,
+            'competition_name', CASE
+                WHEN v_effective_stage_name IS NOT NULL THEN v_comp.name || ' (' || v_effective_stage_name || ')'
+                ELSE v_comp.name
+            END,
+            'stage_name', COALESCE(v_effective_stage_name, 'Stage ' || v_target_stage::TEXT),
+            'event_date', CASE
+                WHEN COALESCE(v_comp.has_stages, false)
+                    THEN COALESCE(to_char(v_stage.event_date, 'FMDD Mon YYYY'), 'TBA')
+                ELSE to_char(v_effective_event_date, 'FMDD Mon YYYY')
+            END,
+            'venue', CASE
+                WHEN COALESCE(v_comp.has_stages, false)
+                    THEN COALESCE(NULLIF(v_stage.venue, ''), 'TBA')
+                ELSE v_effective_venue
+            END,
+            'fee_amount', v_effective_fee
+        ));
+
+        v_sms := public.send_sms_via_db(
+            v_inserted.guardian_phone,
+            v_msg,
+            'confirmation',
+            v_inserted.id,
+            v_comp.id,
+            NULL,
+            false
+        );
+    END IF;
+
+    BEGIN
+        v_reg_payload := (public.verify_registration(v_inserted.reg_number, v_inserted.guardian_phone))->'registration';
+    EXCEPTION WHEN OTHERS THEN
+        v_reg_payload := NULL;
+    END;
+
+    RETURN jsonb_build_object(
+        'reg_number', v_inserted.reg_number,
+        'phone', v_inserted.guardian_phone,
+        'stage_number', v_target_stage,
+        'stage_name', v_effective_stage_name,
+        'fee_amount', v_effective_fee,
+        'sms', v_sms,
+        'registration', v_reg_payload
+    );
+EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'This contestant is already registered for this stage with that phone number.' USING ERRCODE = '23505';
+END;
+$$;
+
+-- ============================================================================
+-- 007_rejected_delete_move.sql
+-- Allow administrators to permanently delete or move rejected (and misfiled)
+-- registrations:
+--   1. Admin DELETE RLS policy + table GRANT on public.registrations.
+--   2. admin_delete_registrations(UUID[], BOOLEAN) RPC for safe bulk/single
+--      deletion of rejected registrations.
+--   3. admin_move_registrations(UUID[], TEXT, UUID, INTEGER, BOOLEAN, TEXT) RPC
+--      to move registrations out of Rejected (to Pending Review or Approved)
+--      and/or transfer them to another competition or stage cleanly.
+-- ============================================================================
+
+DROP POLICY IF EXISTS "Admins delete registrations" ON public.registrations;
+CREATE POLICY "Admins delete registrations"
+    ON public.registrations FOR DELETE
+    TO authenticated
+    USING (public.is_admin());
+
+GRANT DELETE ON TABLE public.registrations TO authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 1. Safe Admin Delete Rejected Registrations RPC
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_delete_registrations(
+    p_registration_ids UUID[],
+    p_only_rejected BOOLEAN DEFAULT true
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_total_matched INTEGER := 0;
+    v_eligible INTEGER := 0;
+    v_deleted INTEGER := 0;
+    v_only_rejected BOOLEAN := COALESCE(p_only_rejected, true);
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Forbidden: admin access required.' USING ERRCODE = '42501';
+    END IF;
+
+    IF p_registration_ids IS NULL OR COALESCE(array_length(p_registration_ids, 1), 0) = 0 OR array_length(p_registration_ids, 1) > 500 THEN
+        RAISE EXCEPTION 'Provide between 1 and 500 registration IDs.' USING ERRCODE = '22023';
+    END IF;
+
+    SELECT
+        count(*)::INTEGER,
+        count(*) FILTER (WHERE NOT v_only_rejected OR status = 'rejected')::INTEGER
+    INTO v_total_matched, v_eligible
+    FROM public.registrations
+    WHERE id = ANY(p_registration_ids);
+
+    IF v_total_matched = 0 THEN
+        RAISE EXCEPTION 'No matching registration found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    IF v_only_rejected AND v_eligible = 0 THEN
+        RAISE EXCEPTION 'Only rejected registrations can be deleted. Reject the registration first before deleting it.' USING ERRCODE = '22023';
+    END IF;
+
+    DELETE FROM public.registrations
+    WHERE id = ANY(p_registration_ids)
+      AND (NOT v_only_rejected OR status = 'rejected');
+
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    RETURN jsonb_build_object(
+        'ok', true,
+        'deleted', v_deleted,
+        'skipped', GREATEST(v_total_matched - v_deleted, 0)
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_delete_registrations(UUID[], BOOLEAN) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_delete_registrations(UUID[], BOOLEAN) TO authenticated, service_role;
+
+-- ----------------------------------------------------------------------------
+-- 2. Admin Move Registrations RPC (reopen status & optionally switch comp/stage)
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_move_registrations(
+    p_registration_ids UUID[],
+    p_target_status TEXT DEFAULT 'pending_review',
+    p_target_competition_id UUID DEFAULT NULL,
+    p_target_stage_number INTEGER DEFAULT NULL,
+    p_send_sms BOOLEAN DEFAULT false,
+    p_note TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_status TEXT := lower(trim(COALESCE(p_target_status, 'pending_review')));
+    v_note TEXT := NULLIF(trim(COALESCE(p_note, '')), '');
+    v_raw_tpl TEXT;
+    v_rec RECORD;
+    v_dest_comp RECORD;
+    v_dest_stage RECORD;
+    v_dest_comp_id UUID;
+    v_dest_stage_num INTEGER;
+    v_dest_stage_id UUID;
+    v_location_changed BOOLEAN;
+    v_msg TEXT;
+    v_sms JSONB;
+    v_moved INTEGER := 0;
+    v_sent INTEGER := 0;
+    v_failed INTEGER := 0;
+    v_sms_error TEXT := NULL;
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Forbidden: admin access required.' USING ERRCODE = '42501';
+    END IF;
+
+    IF p_registration_ids IS NULL OR COALESCE(array_length(p_registration_ids, 1), 0) = 0 OR array_length(p_registration_ids, 1) > 500 THEN
+        RAISE EXCEPTION 'Provide between 1 and 500 registration IDs.' USING ERRCODE = '22023';
+    END IF;
+
+    IF v_status NOT IN ('pending_review', 'approved', 'rejected') THEN
+        RAISE EXCEPTION 'Target status must be pending_review, approved, or rejected.' USING ERRCODE = '22023';
+    END IF;
+
+    IF p_target_stage_number IS NOT NULL AND p_target_stage_number < 1 THEN
+        RAISE EXCEPTION 'Target stage number must be 1 or greater.' USING ERRCODE = '22023';
+    END IF;
+
+    IF COALESCE(p_send_sms, false) AND v_status = 'approved' THEN
+        SELECT body INTO v_raw_tpl FROM public.sms_templates WHERE key = 'approval';
+        IF COALESCE(trim(v_raw_tpl), '') = '' THEN
+            v_raw_tpl := 'Congratulations {guardian_name}! {contestant_name} ({reg_number}) is approved. Download and print your registration form for stage day.';
+        END IF;
+    END IF;
+
+    FOR v_rec IN
+        SELECT *
+        FROM public.registrations
+        WHERE id = ANY(p_registration_ids)
+        ORDER BY reg_number ASC
+    LOOP
+        v_dest_comp_id := COALESCE(p_target_competition_id, v_rec.competition_id);
+        v_dest_stage_num := COALESCE(p_target_stage_number, v_rec.stage_number, 1);
+
+        SELECT * INTO v_dest_comp
+        FROM public.competitions
+        WHERE id = v_dest_comp_id;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Target competition not found.' USING ERRCODE = 'P0002';
+        END IF;
+
+        SELECT * INTO v_dest_stage
+        FROM public.competition_stages
+        WHERE competition_id = v_dest_comp_id
+          AND stage_number = v_dest_stage_num;
+
+        IF COALESCE(v_dest_comp.has_stages, false) AND NOT FOUND THEN
+            RAISE EXCEPTION 'Stage % is not configured for competition "%".', v_dest_stage_num, v_dest_comp.name USING ERRCODE = 'P0002';
+        END IF;
+
+        IF NOT COALESCE(v_dest_comp.has_stages, false) AND p_target_competition_id IS NOT NULL AND v_dest_stage_num > 1 THEN
+            RAISE EXCEPTION 'Competition "%" does not have Stage %.', v_dest_comp.name, v_dest_stage_num USING ERRCODE = '22023';
+        END IF;
+
+        v_dest_stage_id := v_dest_stage.id;
+        v_location_changed := (v_dest_comp_id IS DISTINCT FROM v_rec.competition_id)
+            OR (v_dest_stage_num IS DISTINCT FROM v_rec.stage_number);
+
+        BEGIN
+            UPDATE public.registrations
+            SET
+                competition_id = v_dest_comp_id,
+                stage_id = v_dest_stage_id,
+                stage_number = v_dest_stage_num,
+                status = v_status,
+                parent_registration_id = CASE WHEN v_location_changed THEN NULL ELSE parent_registration_id END,
+                qualification_status = CASE
+                    WHEN v_location_changed OR v_status IN ('pending_review', 'rejected') THEN 'not_reviewed'
+                    ELSE qualification_status
+                END,
+                next_stage_pass = CASE
+                    WHEN v_location_changed OR v_status IN ('pending_review', 'rejected') THEN NULL
+                    ELSE next_stage_pass
+                END,
+                qualified_at = CASE
+                    WHEN v_location_changed OR v_status IN ('pending_review', 'rejected') THEN NULL
+                    ELSE qualified_at
+                END,
+                qualified_by = CASE
+                    WHEN v_location_changed OR v_status IN ('pending_review', 'rejected') THEN NULL
+                    ELSE qualified_by
+                END,
+                review_notes = CASE
+                    WHEN v_note IS NOT NULL THEN v_note
+                    WHEN v_status = 'pending_review' AND status = 'rejected' THEN NULL
+                    WHEN v_status = 'approved' AND status = 'rejected' THEN NULL
+                    ELSE review_notes
+                END,
+                reviewed_by = CASE WHEN v_status = 'pending_review' THEN NULL ELSE auth.uid() END,
+                reviewed_at = CASE WHEN v_status = 'pending_review' THEN NULL ELSE now() END
+            WHERE id = v_rec.id;
+        EXCEPTION WHEN unique_violation THEN
+            RAISE EXCEPTION 'Cannot move % (%) because an active registration for this contestant already exists in that stage.',
+                v_rec.contestant_name, v_rec.reg_number USING ERRCODE = '23505';
+        END;
+
+        v_moved := v_moved + 1;
+
+        IF COALESCE(p_send_sms, false) AND v_status = 'approved' THEN
+            v_msg := trim(public.render_sms_template(v_raw_tpl, jsonb_build_object(
+                'guardian_name', v_rec.guardian_name,
+                'contestant_name', v_rec.contestant_name,
+                'reg_number', v_rec.reg_number,
+                'competition_name', CASE
+                    WHEN v_dest_stage.name IS NOT NULL THEN COALESCE(v_dest_comp.name, 'Junior Genius Competition') || ' (' || v_dest_stage.name || ')'
+                    ELSE COALESCE(v_dest_comp.name, 'Junior Genius Competition')
+                END,
+                'stage_name', COALESCE(v_dest_stage.name, 'Stage ' || v_dest_stage_num::TEXT),
+                'event_date', COALESCE(to_char(
+                    CASE WHEN COALESCE(v_dest_comp.has_stages, false) THEN v_dest_stage.event_date ELSE v_dest_comp.event_date END,
+                    'FMDD Mon YYYY'
+                ), 'TBA'),
+                'venue', COALESCE(NULLIF(
+                    CASE WHEN COALESCE(v_dest_comp.has_stages, false) THEN v_dest_stage.venue ELSE v_dest_comp.venue END,
+                    ''
+                ), 'TBA'),
+                'fee_amount', COALESCE(v_dest_stage.fee_amount, v_dest_comp.fee_amount, 0),
+                'reason', COALESCE(v_note, '')
+            )));
+
+            v_sms := public.send_sms_via_db(
+                v_rec.guardian_phone, v_msg, 'approval',
+                v_rec.id, v_dest_comp_id, auth.uid(), false
+            );
+
+            IF COALESCE((v_sms->>'ok')::BOOLEAN, false) THEN
+                v_sent := v_sent + 1;
+            ELSE
+                v_failed := v_failed + 1;
+                IF NOT COALESCE((v_sms->>'skipped')::BOOLEAN, false) THEN
+                    v_sms_error := v_sms->>'error';
+                END IF;
+            END IF;
+        END IF;
+    END LOOP;
+
+    IF v_moved = 0 THEN
+        RAISE EXCEPTION 'No matching registration found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'ok', true,
+        'moved', v_moved,
+        'sent', v_sent,
+        'failed', v_failed,
+        'sms_error', v_sms_error
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_move_registrations(UUID[], TEXT, UUID, INTEGER, BOOLEAN, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_move_registrations(UUID[], TEXT, UUID, INTEGER, BOOLEAN, TEXT) TO authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';

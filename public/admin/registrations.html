@@ -122,6 +122,12 @@
                         <button type="button" class="btn btn-outline-navy btn-sm" id="bulkNotQualBtn">
                             <i class="bi bi-slash-circle me-1"></i>Not Qualified
                         </button>
+                        <button type="button" class="btn btn-icon btn-outline-navy btn-sm" id="bulkMoveBtn">
+                            <i class="bi bi-arrow-left-right me-1"></i>Move
+                        </button>
+                        <button type="button" class="btn btn-icon btn-reject d-none" id="bulkDeleteBtn">
+                            <i class="bi bi-trash"></i>Delete Rejected
+                        </button>
                         <button type="button" class="btn btn-icon btn-ghost" id="clearSel">Clear</button>
                     </div>
                 </div>
@@ -179,6 +185,12 @@
                 <div class="modal-footer flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-navy me-auto" id="detailPdfBtn">
                         <i class="bi bi-download me-1"></i>Download PDF
+                    </button>
+                    <button type="button" class="btn btn-outline-navy btn-sm" id="detailMoveBtn">
+                        <i class="bi bi-arrow-left-right me-1"></i>Move
+                    </button>
+                    <button type="button" class="btn btn-icon btn-reject d-none" id="detailDeleteBtn">
+                        <i class="bi bi-trash"></i>Delete
                     </button>
                     <button type="button" class="btn btn-honey btn-sm" id="detailQualifyBtn">
                         <i class="bi bi-award me-1"></i>Qualify
@@ -257,6 +269,85 @@
         </div>
     </div>
 
+    <!-- Move / Restore Registration Modal -->
+    <div class="modal fade" id="moveModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="moveTitle">Move Registration</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="moveInfo" class="mb-3"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="moveStatus">New Status *</label>
+                        <select id="moveStatus" class="form-select">
+                            <option value="pending_review">Pending Review (Reopen / Restore)</option>
+                            <option value="approved">Approved (Unlock Form Download)</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <label class="form-label" for="moveComp">Competition</label>
+                            <select id="moveComp" class="form-select">
+                                <option value="">Keep current competition</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="moveStage">Stage</label>
+                            <select id="moveStage" class="form-select">
+                                <option value="">Keep current stage</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3 d-none" id="movePaymentConfirmWrap">
+                        <input class="form-check-input" type="checkbox" id="moveConfirmPayment">
+                        <label class="form-check-label fw-semibold" for="moveConfirmPayment">
+                            I have seen the payment screenshot and confirmed the Mobile Money payment
+                        </label>
+                    </div>
+                    <div class="form-check form-switch mb-3 d-none" id="moveSmsWrap">
+                        <input class="form-check-input" type="checkbox" id="moveSendSms" checked>
+                        <label class="form-check-label" for="moveSendSms">Send approval SMS notification to guardian</label>
+                    </div>
+                    <div>
+                        <label class="form-label small" for="moveNote">Note (optional)</label>
+                        <textarea class="form-control" id="moveNote" rows="2" placeholder="Optional reason or note (leave blank to clear previous rejection note)"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-honey" id="confirmMoveBtn">Move Registration</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Rejected Registration Modal -->
+    <div class="modal fade" id="deleteRegModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Delete Rejected Registration</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="deleteRegInfo" class="mb-3"></div>
+                    <div class="small text-muted-sb">
+                        Deleted registrations are removed permanently from the roster (any associated SMS logs are preserved).
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-icon btn-reject" id="confirmDeleteRegBtn">
+                        <i class="bi bi-trash"></i>Delete Permanently
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -275,10 +366,14 @@
         let reviewModal;
         let detailModal;
         let qualifyModal;
+        let moveModal;
+        let deleteRegModal;
         let currentAction = null;
         let currentTargets = [];
         let qualifyAction = 'qualified';
         let qualifyTargets = [];
+        let moveTargets = [];
+        let deleteTargets = [];
         let activeDetailRow = null;
 
         (async function () {
@@ -287,6 +382,8 @@
             reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
             detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
             qualifyModal = new bootstrap.Modal(document.getElementById('qualifyModal'));
+            moveModal = new bootstrap.Modal(document.getElementById('moveModal'));
+            deleteRegModal = new bootstrap.Modal(document.getElementById('deleteRegModal'));
 
             const params = new URLSearchParams(location.search);
             const initStatus = params.get('status');
@@ -316,8 +413,12 @@
                 }
             }
 
-            competitions.forEach(c => document.getElementById('filterComp').insertAdjacentHTML('beforeend',
-                `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`));
+            competitions.forEach(c => {
+                document.getElementById('filterComp').insertAdjacentHTML('beforeend',
+                    `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`);
+                document.getElementById('moveComp').insertAdjacentHTML('beforeend',
+                    `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`);
+            });
 
             (grades || []).forEach(gr => document.getElementById('filterGrade').insertAdjacentHTML('beforeend',
                 `<option value="${escapeHtml(gr.label)}">${escapeHtml(gr.label)}</option>`));
@@ -376,6 +477,8 @@
             document.getElementById('bulkRejectBtn').addEventListener('click', () => openReview('reject', [...selected]));
             document.getElementById('bulkQualifyBtn').addEventListener('click', () => openQualify('qualified', [...selected]));
             document.getElementById('bulkNotQualBtn').addEventListener('click', () => openQualify('not_qualified', [...selected]));
+            document.getElementById('bulkMoveBtn').addEventListener('click', () => openMove([...selected]));
+            document.getElementById('bulkDeleteBtn').addEventListener('click', () => openDelete([...selected]));
             document.getElementById('finalizeStageBtn').addEventListener('click', finalizeStageEliminations);
             document.getElementById('includeReason').addEventListener('change', e =>
                 document.getElementById('reasonBox').classList.toggle('d-none', !e.target.checked));
@@ -386,6 +489,11 @@
                 }
             });
             document.getElementById('confirmQualifyBtn').addEventListener('click', doQualify);
+            document.getElementById('moveComp').addEventListener('change', populateMoveStageSelect);
+            document.getElementById('moveStatus').addEventListener('change', syncMoveModalState);
+            document.getElementById('moveConfirmPayment').addEventListener('change', syncMoveModalState);
+            document.getElementById('confirmMoveBtn').addEventListener('click', doMove);
+            document.getElementById('confirmDeleteRegBtn').addEventListener('click', doDeleteRegistrations);
             document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 
             document.getElementById('prevPageBtn').addEventListener('click', () => {
@@ -404,10 +512,22 @@
                 if (action === 'view') openDetail(id);
                 else if (action === 'approve' || action === 'reject') openReview(action, [id]);
                 else if (action === 'qualify') openQualify('qualified', [id]);
+                else if (action === 'move') openMove([id]);
+                else if (action === 'delete') openDelete([id]);
             });
 
             document.getElementById('detailPdfBtn').addEventListener('click', () => {
                 if (activeDetailRow) generateRegistrationPdf(activeDetailRow, { allowUnapproved: true });
+            });
+            document.getElementById('detailMoveBtn').addEventListener('click', () => {
+                if (!activeDetailRow) return;
+                detailModal.hide();
+                openMove([activeDetailRow.id]);
+            });
+            document.getElementById('detailDeleteBtn').addEventListener('click', () => {
+                if (!activeDetailRow) return;
+                detailModal.hide();
+                openDelete([activeDetailRow.id]);
             });
             document.getElementById('detailApproveBtn').addEventListener('click', () => {
                 if (!activeDetailRow) return;
@@ -689,9 +809,17 @@
           <td class="text-muted-sb small text-nowrap">${escapeHtml(formatDate(r.created_at))}</td>
           <td class="text-end text-nowrap">
             <button type="button" class="btn-icon btn-ghost sm" data-action="view" data-id="${escapeHtml(r.id)}" title="View Details"><i class="bi bi-eye"></i></button>
-            <button type="button" class="btn-icon btn-approve sm" data-action="approve" data-id="${escapeHtml(r.id)}" title="Approve"><i class="bi bi-check-lg"></i></button>
-            <button type="button" class="btn-icon btn-reject sm" data-action="reject" data-id="${escapeHtml(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>
-            <button type="button" class="btn-icon btn-ghost sm text-purple" data-action="qualify" data-id="${escapeHtml(r.id)}" title="${r.qualification_status === 'qualified' ? 'Resend Qualification SMS' : 'Qualify & Send SMS'}"><i class="bi bi-award"></i></button>
+            ${r.status === 'rejected'
+                ? `<button type="button" class="btn-icon btn-ghost sm text-purple" data-action="move" data-id="${escapeHtml(r.id)}" title="Move / Restore Registration"><i class="bi bi-arrow-left-right"></i></button>
+                   <button type="button" class="btn-icon btn-approve sm" data-action="approve" data-id="${escapeHtml(r.id)}" title="Approve"><i class="bi bi-check-lg"></i></button>
+                   <button type="button" class="btn-icon btn-reject sm" data-action="delete" data-id="${escapeHtml(r.id)}" title="Delete Rejected Registration"><i class="bi bi-trash"></i></button>`
+                : (r.status === 'approved'
+                    ? `<button type="button" class="btn-icon btn-ghost sm text-purple" data-action="qualify" data-id="${escapeHtml(r.id)}" title="${r.qualification_status === 'qualified' ? 'Resend Qualification SMS' : 'Qualify & Send SMS'}"><i class="bi bi-award"></i></button>
+                       <button type="button" class="btn-icon btn-ghost sm" data-action="move" data-id="${escapeHtml(r.id)}" title="Move Registration"><i class="bi bi-arrow-left-right"></i></button>
+                       <button type="button" class="btn-icon btn-reject sm" data-action="reject" data-id="${escapeHtml(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>`
+                    : `<button type="button" class="btn-icon btn-approve sm" data-action="approve" data-id="${escapeHtml(r.id)}" title="Approve"><i class="bi bi-check-lg"></i></button>
+                       <button type="button" class="btn-icon btn-ghost sm text-purple" data-action="move" data-id="${escapeHtml(r.id)}" title="Move Registration"><i class="bi bi-arrow-left-right"></i></button>
+                       <button type="button" class="btn-icon btn-reject sm" data-action="reject" data-id="${escapeHtml(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>`)}
           </td>
         </tr>`).join('') || `
         <tr>
@@ -749,6 +877,12 @@
             if (selected.size > 0) {
                 bar.classList.remove('d-none');
                 document.getElementById('selCount').textContent = `${selected.size} selected`;
+                const rejectedSelectedCount = rows.filter(r => selected.has(r.id) && r.status === 'rejected').length;
+                const delBtn = document.getElementById('bulkDeleteBtn');
+                if (delBtn) {
+                    delBtn.classList.toggle('d-none', rejectedSelectedCount === 0);
+                    delBtn.innerHTML = `<i class="bi bi-trash"></i>Delete Rejected (${rejectedSelectedCount})`;
+                }
             } else {
                 bar.classList.add('d-none');
             }
@@ -791,6 +925,10 @@
             document.getElementById('copyDetailRegBtn')?.addEventListener('click', () => {
                 copyText(r.reg_number, 'Registration ID copied');
             });
+            document.getElementById('detailApproveBtn').classList.toggle('d-none', r.status === 'approved');
+            document.getElementById('detailRejectBtn').classList.toggle('d-none', r.status === 'rejected');
+            document.getElementById('detailQualifyBtn').classList.toggle('d-none', r.status !== 'approved');
+            document.getElementById('detailDeleteBtn').classList.toggle('d-none', r.status !== 'rejected');
             detailModal.show();
         }
 
@@ -995,6 +1133,167 @@
                 showToast(err.message, 'danger');
             } finally {
                 setBtnLoading(btn, false);
+            }
+        }
+
+        function populateMoveStageSelect() {
+            const compSel = document.getElementById('moveComp');
+            const stSel = document.getElementById('moveStage');
+            const compId = compSel.value;
+            stSel.innerHTML = '<option value="">Keep current stage</option>';
+
+            const sampleRow = moveTargets.length ? rows.find(r => String(r.id) === String(moveTargets[0])) : null;
+            const refCompId = compId || sampleRow?.competition?.id || '';
+            const comp = competitions.find(c => String(c.id) === String(refCompId));
+            if (comp?.has_stages && Array.isArray(comp.stages) && comp.stages.length) {
+                comp.stages.forEach(s => {
+                    stSel.insertAdjacentHTML('beforeend',
+                        `<option value="${s.stage_number}">Stage ${s.stage_number}: ${escapeHtml(s.name)}</option>`);
+                });
+            } else {
+                stSel.insertAdjacentHTML('beforeend', '<option value="1">Stage 1</option>');
+            }
+        }
+
+        function syncMoveModalState() {
+            const status = document.getElementById('moveStatus').value;
+            const isApprove = status === 'approved';
+            document.getElementById('movePaymentConfirmWrap').classList.toggle('d-none', !isApprove);
+            document.getElementById('moveSmsWrap').classList.toggle('d-none', !isApprove);
+            document.getElementById('confirmMoveBtn').disabled = isApprove && !document.getElementById('moveConfirmPayment').checked;
+        }
+
+        function openMove(ids) {
+            if (!ids.length) return;
+            moveTargets = [...ids];
+            const first = rows.find(r => String(r.id) === String(ids[0]));
+            const allRejected = ids.every(id => rows.find(r => String(r.id) === String(id))?.status === 'rejected');
+            document.getElementById('moveTitle').textContent = allRejected
+                ? `Move Rejected Registration${ids.length > 1 ? 's' : ''}`
+                : `Move ${ids.length} Registration${ids.length > 1 ? 's' : ''}`;
+            document.getElementById('moveInfo').innerHTML = ids.length === 1 && first
+                ? `<div class="sb-alert sb-alert-info">Moving <strong>${escapeHtml(first.contestant_name)}</strong> (<code>${escapeHtml(first.reg_number)}</code>). You can restore status back to Pending Review or Approved, and/or move to a different competition or stage.</div>`
+                : `<div class="sb-alert sb-alert-info">Moving <strong>${ids.length}</strong> selected registration(s). Choose the new status and (optionally) a target competition or stage.</div>`;
+            document.getElementById('moveStatus').value = 'pending_review';
+            document.getElementById('moveComp').value = '';
+            document.getElementById('moveConfirmPayment').checked = false;
+            document.getElementById('moveSendSms').checked = true;
+            document.getElementById('moveNote').value = '';
+            populateMoveStageSelect();
+            syncMoveModalState();
+            moveModal.show();
+        }
+
+        async function doMove() {
+            if (!moveTargets.length) return;
+            const targetStatus = document.getElementById('moveStatus').value;
+            const targetCompId = document.getElementById('moveComp').value || null;
+            const stageVal = document.getElementById('moveStage').value;
+            const targetStageNum = stageVal ? Number(stageVal) : null;
+            const sendSms = targetStatus === 'approved' && document.getElementById('moveSendSms').checked;
+            const note = document.getElementById('moveNote').value.trim() || null;
+
+            if (targetStatus === 'approved' && !document.getElementById('moveConfirmPayment').checked) {
+                showToast('Confirm the payment screenshot before moving directly to Approved.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('confirmMoveBtn');
+            setBtnLoading(btn, true, 'Moving…');
+            const totals = { moved: 0, sent: 0, failed: 0, sms_error: null };
+            try {
+                for (const batch of chunkArray(moveTargets, RPC_BATCH_SIZE)) {
+                    const { data, error } = await sb.rpc('admin_move_registrations', {
+                        p_registration_ids: batch,
+                        p_target_status: targetStatus,
+                        p_target_competition_id: targetCompId,
+                        p_target_stage_number: targetStageNum,
+                        p_send_sms: sendSms,
+                        p_note: note,
+                    });
+                    if (error) {
+                        if (isSchemaMissingError(error)) {
+                            showSchemaUpgradeNotice(error.message);
+                            if (!targetCompId && !targetStageNum && !sendSms) {
+                                const updPayload = { status: targetStatus };
+                                if (note) updPayload.review_notes = note;
+                                const { error: dirErr } = await sb.from('registrations').update(updPayload).in('id', batch);
+                                if (dirErr) throw new Error(dirErr.message);
+                                totals.moved += batch.length;
+                                continue;
+                            }
+                        }
+                        throw new Error(error.message);
+                    }
+                    totals.moved += Number(data?.moved || 0);
+                    totals.sent += Number(data?.sent || 0);
+                    totals.failed += Number(data?.failed || 0);
+                    if (data?.sms_error && !totals.sms_error) totals.sms_error = data.sms_error;
+                }
+
+                if (sendSms && totals.failed > 0) {
+                    showToast(`Moved ${totals.moved} registration(s), but SMS failed: ${totals.sms_error || 'check SMS Logs'}`, 'warning');
+                } else {
+                    showToast(`Moved ${totals.moved} registration${totals.moved === 1 ? '' : 's'} successfully`, 'success');
+                }
+                moveModal.hide();
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+                if (totals.moved > 0) await Promise.all([load(), refreshPendingBadge()]);
+            }
+        }
+
+        function openDelete(ids) {
+            const rejectedIds = ids.filter(id => rows.find(r => String(r.id) === String(id))?.status === 'rejected');
+            if (!rejectedIds.length) {
+                showToast('Only rejected registrations can be deleted.', 'warning');
+                return;
+            }
+            deleteTargets = rejectedIds;
+            const skippedCount = ids.length - rejectedIds.length;
+            const first = rows.find(r => String(r.id) === String(rejectedIds[0]));
+            document.getElementById('deleteRegInfo').innerHTML = rejectedIds.length === 1 && first
+                ? `<div class="sb-alert sb-alert-danger mb-0">Are you sure you want to permanently delete the rejected registration for <strong>${escapeHtml(first.contestant_name)}</strong> (<code>${escapeHtml(first.reg_number)}</code>)?</div>`
+                : `<div class="sb-alert sb-alert-danger mb-0">Are you sure you want to permanently delete <strong>${rejectedIds.length}</strong> rejected registration(s)?${skippedCount > 0 ? `<div class="small mt-1">${skippedCount} non-rejected selection(s) will be left untouched.</div>` : ''}</div>`;
+            deleteRegModal.show();
+        }
+
+        async function doDeleteRegistrations() {
+            if (!deleteTargets.length) return;
+            const btn = document.getElementById('confirmDeleteRegBtn');
+            setBtnLoading(btn, true, 'Deleting…');
+            let totalDeleted = 0;
+            try {
+                for (const batch of chunkArray(deleteTargets, RPC_BATCH_SIZE)) {
+                    const { data, error } = await sb.rpc('admin_delete_registrations', {
+                        p_registration_ids: batch,
+                        p_only_rejected: true,
+                    });
+                    if (error) {
+                        if (isSchemaMissingError(error)) {
+                            showSchemaUpgradeNotice(error.message);
+                            const { error: dirErr } = await sb.from('registrations')
+                                .delete()
+                                .in('id', batch)
+                                .eq('status', 'rejected');
+                            if (dirErr) throw new Error(dirErr.message);
+                            totalDeleted += batch.length;
+                            continue;
+                        }
+                        throw new Error(error.message);
+                    }
+                    totalDeleted += Number(data?.deleted || 0);
+                }
+
+                showToast(`Deleted ${totalDeleted} rejected registration${totalDeleted === 1 ? '' : 's'}`, 'success');
+                deleteRegModal.hide();
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+                if (totalDeleted > 0) await Promise.all([load(), refreshPendingBadge()]);
             }
         }
 

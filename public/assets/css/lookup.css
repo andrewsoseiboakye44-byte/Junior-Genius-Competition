@@ -802,6 +802,7 @@
     font-weight: 700;
     font-size: .78rem;
     color: var(--sb-ink);
+    overflow-wrap: anywhere;
 }
 
 .journey-note {

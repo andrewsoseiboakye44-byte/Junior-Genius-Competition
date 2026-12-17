@@ -110,20 +110,25 @@
     <div class="modal fade" id="testModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Send Test SMS</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <label class="form-label" for="testPhone">Phone Number</label>
-                    <input id="testPhone" type="tel" class="form-control" placeholder="0XX XXX XXXX">
-                    <div class="small text-muted-sb mt-1">Uses your saved Sender ID &amp; API Key and logs the result in
-                        SMS Logs.</div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-honey" id="sendTestBtn">Send Test SMS</button>
-                </div>
+                <form id="testSmsForm" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title">Send Test SMS</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="testUnsavedWarn" class="sb-alert sb-alert-warning d-none mb-3 small">
+                            You have unsaved Sender ID / API Key changes. Save Configuration first if you want to test the new credentials.
+                        </div>
+                        <label class="form-label" for="testPhone">Phone Number</label>
+                        <input id="testPhone" type="tel" class="form-control" placeholder="0XX XXX XXXX" required>
+                        <div class="small text-muted-sb mt-1">Uses your saved Sender ID &amp; API Key and logs the result in
+                            SMS Logs.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-honey" id="sendTestBtn">Send Test SMS</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -138,14 +143,25 @@
         let hadExistingKey = false;
         let isActiveTouched = false;
 
+        let savedState = { sender: '', isActive: false };
+
         (async function () {
             const ctx = await requireAdmin(); if (!ctx) return;
             renderShell('settings.html', ctx.admin);
             testModal = new bootstrap.Modal(document.getElementById('testModal'));
 
             document.getElementById('saveBtn').addEventListener('click', save);
-            document.getElementById('testBtn').addEventListener('click', () => testModal.show());
-            document.getElementById('sendTestBtn').addEventListener('click', sendTest);
+            document.getElementById('testBtn').addEventListener('click', () => {
+                const senderChanged = document.getElementById('sender').value.trim() !== savedState.sender;
+                const keyTyped = document.getElementById('apiKey').value.trim() !== '';
+                const activeChanged = document.getElementById('isActive').checked !== savedState.isActive;
+                document.getElementById('testUnsavedWarn').classList.toggle('d-none', !(senderChanged || keyTyped || activeChanged));
+                testModal.show();
+            });
+            document.getElementById('testSmsForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                sendTest();
+            });
             document.getElementById('isActive').addEventListener('change', () => {
                 isActiveTouched = true;
             });
@@ -184,6 +200,10 @@
 
                 if (settings) {
                     hadExistingKey = Boolean(settings.api_key_set);
+                    savedState = {
+                        sender: String(settings.sender_id || '').trim(),
+                        isActive: Boolean(settings.is_active),
+                    };
                     document.getElementById('provider').value = settings.provider || 'mnotify';
                     document.getElementById('sender').value = settings.sender_id || '';
                     document.getElementById('senderLen').textContent = (settings.sender_id || '').length;

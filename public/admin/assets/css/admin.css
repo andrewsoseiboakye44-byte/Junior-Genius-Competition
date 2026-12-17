@@ -879,7 +879,7 @@ a.stat-card:focus-visible .stat-arrow {
     margin-top: 1rem;
 }
 
-.ratio-bar > div {
+.ratio-bar>div {
     height: 100%;
     transition: width 0.6s ease;
 }
@@ -896,11 +896,11 @@ a.stat-card:focus-visible .stat-arrow {
     background: linear-gradient(90deg, #f472b6, #ec4899);
 }
 
-.ratio-bar > div:first-child {
+.ratio-bar>div:first-child {
     border-radius: 999px 0 0 999px;
 }
 
-.ratio-bar > div:last-child {
+.ratio-bar>div:last-child {
     border-radius: 0 999px 999px 0;
 }
 
@@ -1443,11 +1443,12 @@ a.stat-card:focus-visible .stat-arrow {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .admin-main,
     .admin-sidebar,
     .stat-card,
     .stat-arrow,
-    .ratio-bar > div,
+    .ratio-bar>div,
     .skeleton::after {
         transition: none !important;
         animation: none !important;
@@ -1456,6 +1457,10 @@ a.stat-card:focus-visible .stat-arrow {
 
 /* ===== Responsive ===== */
 @media (max-width: 991px) {
+    .admin-body {
+        background-attachment: scroll;
+    }
+
     .admin-main {
         margin-left: 0;
     }
@@ -1499,7 +1504,7 @@ a.stat-card:focus-visible .stat-arrow {
 }
 
 @media (max-width: 575.98px) {
-    .admin-hero-banner {
+    .admin-content .sb-page-banner {
         padding: 1.25rem;
     }
 
