@@ -69,81 +69,75 @@ function applyHomeProfile() {
   setupFaqSupport();
 }
 
-async function loadHeroPastEventsReel() {
-  const reel = document.getElementById('heroPastReel');
-  if (!reel) return;
+async function loadHeroRollingMedia(compPromise = null) {
+  const container = document.getElementById('heroBgRoll');
+  if (!container) return;
 
   const items = [];
   const seen = new Set();
-  const pushPhoto = (url, tag, title, href = 'gallery.html') => {
+  const pushPhoto = (url) => {
     const clean = typeof safeHttpUrl === 'function' ? safeHttpUrl(url) : '';
     if (!clean || seen.has(clean)) return;
     seen.add(clean);
-    items.push({ url: clean, tag: String(tag || 'Event Highlight'), title: String(title || 'Junior Genius Competition'), href });
+    items.push(clean);
   };
 
-  if (typeof fetchPublishedGallery === 'function') {
-    try {
-      const [galleryRows, winnerRows, pastComps] = await Promise.all([
-        fetchPublishedGallery({ limit: 16 }),
-        fetchPublishedWinners({ limit: 12 }),
-        fetchPastCompetitions(8),
-      ]);
+  try {
+    const [galleryRows, winnerRows, pastComps, compRes] = await Promise.all([
+      typeof fetchPublishedGallery === 'function' ? fetchPublishedGallery({ limit: 18 }) : Promise.resolve([]),
+      typeof fetchPublishedWinners === 'function' ? fetchPublishedWinners({ limit: 12 }) : Promise.resolve([]),
+      typeof fetchPastCompetitions === 'function' ? fetchPastCompetitions(8) : Promise.resolve([]),
+      compPromise || Promise.resolve({ data: null }),
+    ]);
 
-      galleryRows.forEach(g => pushPhoto(g.image_url, g.category || 'Event Highlight', g.title, 'gallery.html'));
-      winnerRows.forEach(w => pushPhoto(w.photo_url, `${w.edition_year || ''} Winner`.trim(), `${w.winner_name} — ${w.position_title || 'Champion'}`, 'gallery.html'));
-      pastComps.forEach(c => pushPhoto(c.flyer_url, c.event_date ? formatDate(c.event_date) : 'Past Edition', c.name, 'competitions.html'));
-    } catch {
-      // Fall back smoothly to organization highlight slides below
-    }
+    galleryRows.forEach(g => pushPhoto(g.image_url));
+    winnerRows.forEach(w => pushPhoto(w.photo_url));
+    pastComps.forEach(c => pushPhoto(c.flyer_url));
+    if (compRes?.data?.flyer_url) pushPhoto(compRes.data.flyer_url);
+  } catch {
+    // Keep clean gradient backdrop when offline
   }
 
-  if (items.length) {
-    const minCards = 6;
+  if (!items.length) return;
+
+  const rotateItems = (arr, offset) => {
+    if (arr.length <= 1) return arr;
+    const shift = offset % arr.length;
+    return [...arr.slice(shift), ...arr.slice(0, shift)];
+  };
+
+  const buildRow = (sourceUrls, dirClass) => {
+    const minTiles = 6;
     const expanded = [];
-    while (expanded.length < minCards) {
-      expanded.push(...items);
+    while (expanded.length < minTiles) {
+      expanded.push(...sourceUrls);
     }
     const doubled = [...expanded, ...expanded];
-    reel.innerHTML = `
-      <div class="hero-roll-track is-forward">
-        ${doubled.map(item => `
-          <a class="hero-reel-card" href="${escapeHtml(item.href)}">
-            <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" decoding="async"
-              onerror="this.closest('.hero-reel-card')?.remove()">
-            <div class="hero-reel-caption">
-              <div class="hero-reel-tag">${escapeHtml(item.tag)}</div>
-              <div class="hero-reel-title">${escapeHtml(item.title)}</div>
-            </div>
-          </a>
+    return `
+      <div class="hero-roll-track ${dirClass}">
+        ${doubled.map(url => `
+          <div class="hero-roll-tile">
+            <img src="${escapeHtml(url)}" alt="" decoding="async"
+              onerror="this.closest('.hero-roll-tile')?.remove()">
+          </div>
         `).join('')}
       </div>`;
-    return;
-  }
+  };
 
-  const fallbackHighlights = [
-    { icon: 'bi-trophy-fill', tag: 'Hall of Fame', title: 'Celebrating Top Spellers & Awards', href: 'gallery.html' },
-    { icon: 'bi-signpost-split-fill', tag: 'Stage Progression', title: 'Fair Grade & Age Divisions', href: 'competitions.html' },
-    { icon: 'bi-patch-check-fill', tag: 'Verified Portal', title: 'Strict Registration ID & PDF Slip', href: 'lookup.html' },
-    { icon: 'bi-chat-dots-fill', tag: 'Parent Alerts', title: 'Real-Time SMS Stage Notifications', href: 'about.html' },
-    { icon: 'bi-building', tag: 'School Partnerships', title: 'Participating Schools Across Ghana', href: 'contact.html' },
-  ];
-  const doubled = [...fallbackHighlights, ...fallbackHighlights];
-  reel.innerHTML = `
-    <div class="hero-roll-track is-forward">
-      ${doubled.map(item => `
-        <a class="hero-reel-card hero-reel-fallback" href="${escapeHtml(item.href)}">
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="hero-reel-fallback-icon"><i class="bi ${item.icon.replace(/^bi\s+/, '')}"></i></span>
-            <span class="hero-reel-tag m-0">${escapeHtml(item.tag)}</span>
-          </div>
-          <div>
-            <div class="hero-reel-title" style="white-space:normal;">${escapeHtml(item.title)}</div>
-            <div class="small mt-1" style="color:rgba(255,255,255,.72);">Explore <i class="bi bi-arrow-right"></i></div>
-          </div>
-        </a>
-      `).join('')}
-    </div>`;
+  const rowOne = items;
+  const rowTwo = rotateItems(items, 1);
+  const rowThree = rotateItems(items, Math.min(2, items.length));
+
+  container.innerHTML =
+    buildRow(rowOne, 'is-forward') +
+    buildRow(rowTwo, 'is-reverse') +
+    buildRow(rowThree, 'is-forward-slow');
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => container.classList.add('is-active'));
+  } else {
+    container.classList.add('is-active');
+  }
 }
 
 async function loadHomeWinners() {
@@ -158,14 +152,19 @@ async function loadHomeWinners() {
 
 (async function init() {
   applyHomeProfile();
-  loadHeroPastEventsReel().catch(() => { });
+
+  const compPromise = sb
+    ? fetchActiveCompetition().catch(() => ({ data: null }))
+    : Promise.resolve({ data: null });
+
+  loadHeroRollingMedia(compPromise).catch(() => { });
   loadHomeWinners().catch(() => { });
 
   if (!sb) return;
 
   const [, compRes] = await Promise.all([
     fetchSiteProfile().catch(() => null),
-    fetchActiveCompetition().catch(() => ({ data: null })),
+    compPromise,
   ]);
   applyHomeProfile();
 

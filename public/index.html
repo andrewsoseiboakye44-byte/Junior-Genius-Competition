@@ -27,8 +27,12 @@
     <body>
         <header id="siteNav"></header>
 
-        <!-- ===== TOP HERO: ORGANIZATION SHOWCASE & ROLLING PAST EVENTS ===== -->
+        <!-- ===== TOP HERO: ORGANIZATION SHOWCASE & ANIMATED EVENT BACKDROP ===== -->
         <section class="sb-hero">
+            <!-- Full-bleed animated rolling photos & competition flyers background -->
+            <div class="hero-bg-roll" id="heroBgRoll" aria-hidden="true"></div>
+            <div class="hero-bg-scrim" aria-hidden="true"></div>
+
             <div class="container position-relative" style="z-index: 2">
                 <div class="hero-org-header text-center mx-auto">
                     <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-3">
@@ -53,11 +57,6 @@
                         </a>
                     </div>
                 </div>
-            </div>
-
-            <!-- Rolling Past Competition Events Marquee -->
-            <div class="hero-past-reel-wrap" id="heroPastReelWrap">
-                <div class="hero-past-reel" id="heroPastReel" aria-label="Past competition highlights"></div>
             </div>
         </section>
 
