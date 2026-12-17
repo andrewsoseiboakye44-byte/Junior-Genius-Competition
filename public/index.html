@@ -153,92 +153,152 @@
 
         <!-- ===== FAQ ===== -->
         <section class="container my-4 my-lg-5 pb-4" id="faqSection">
-            <div class="text-center mb-4">
-                <span class="section-eyebrow">Helpful Answers</span>
-                <h2>Frequently Asked Questions</h2>
-            </div>
-            <div class="row justify-content-center">
-                <div class="col-lg-8">
-                    <div class="accordion" id="faqAccordion">
+            <div class="faq-shell">
+                <div class="faq-intro text-center text-lg-start">
+                    <span class="section-eyebrow">Helpful Answers</span>
+                    <h2 class="faq-title">Frequently Asked Questions</h2>
+                    <p class="text-muted-sb mb-0 faq-sub">
+                        Everything parents and guardians need to know about eligibility checks, entry payment confirmation, downloadable PDF forms, SMS alerts, and competition stages.
+                    </p>
+                </div>
+
+                <div class="faq-list">
+                    <div class="accordion faq-accordion" id="faqAccordion">
                         <div class="accordion-item">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button
-                                    class="accordion-button collapsed"
+                                    class="accordion-button"
                                     type="button"
                                     data-bs-toggle="collapse"
                                     data-bs-target="#faq1"
+                                    aria-expanded="true"
+                                    aria-controls="faq1"
                                 >
-                                    How do I pay the entry fee?
+                                    <span class="faq-q-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                                    <span class="faq-q-text">How do registration and the eligibility check work?</span>
                                 </button>
-                            </h2>
-                            <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body text-muted-sb">
-                                    Pay the entry fee via Mobile Money using your Registration ID as the reference, then
-                                    send your payment screenshot on WhatsApp for confirmation. Once your payment is
-                                    confirmed, your registration is approved and your registration form unlocks for
-                                    download.
+                            </h3>
+                            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Start on the <a href="register.html">Register</a> page at <strong>Step 1 (Check Eligibility)</strong>. Depending on the competition's rule, you either choose from the competition's eligible grades or enter your child's date of birth (or both). Once verified, <strong>Step 2</strong> collects contestant details (including Date of Birth) and guardian contact details, then generates a unique <strong>Registration ID</strong> (for example <code>JG26-8K4M9P2X</code>) with status set to <strong>Pending Review</strong>.
                                 </div>
                             </div>
                         </div>
                         <div class="accordion-item">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button
                                     class="accordion-button collapsed"
                                     type="button"
                                     data-bs-toggle="collapse"
                                     data-bs-target="#faq2"
+                                    aria-expanded="false"
+                                    aria-controls="faq2"
                                 >
-                                    How will I know my registration is confirmed?
+                                    <span class="faq-q-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                                    <span class="faq-q-text">How do I pay the entry fee and confirm payment?</span>
                                 </button>
-                            </h2>
+                            </h3>
                             <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body text-muted-sb">
-                                    You'll receive an SMS confirming your registration, and another SMS once the
-                                    competition team approves your registration. Keep your registration number safe —
-                                    you'll need it to download your registration form.
+                                <div class="accordion-body">
+                                    <span id="faqPaymentText">Right after submitting your entry (when a stage fee applies), send the exact entry fee via Mobile Money using your <strong>Registration ID</strong> as the payment reference, then send your payment screenshot on WhatsApp so the admin can confirm payment and approve your registration.</span>
                                 </div>
                             </div>
                         </div>
                         <div class="accordion-item">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button
                                     class="accordion-button collapsed"
                                     type="button"
                                     data-bs-toggle="collapse"
                                     data-bs-target="#faq3"
+                                    aria-expanded="false"
+                                    aria-controls="faq3"
                                 >
-                                    Can I register more than one child?
+                                    <span class="faq-q-icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+                                    <span class="faq-q-text">When can I download my official Registration Form (PDF)?</span>
                                 </button>
-                            </h2>
+                            </h3>
                             <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body text-muted-sb">
-                                    Yes. Each child needs their own registration and will receive their own unique
-                                    registration number and registration form. Simply click "Register Another Child"
-                                    on the confirmation page to start a new registration.
+                                <div class="accordion-body">
+                                    Your printable <strong>Registration Form (PDF)</strong> stays locked while your registration is <strong>Pending Review</strong> (and cannot be downloaded if an entry is not approved). As soon as your payment is confirmed and an admin marks your registration <strong>Approved</strong>, you receive an SMS and the download button unlocks on both the confirmation screen and <a href="lookup.html">Find Registration</a>.
                                 </div>
                             </div>
                         </div>
                         <div class="accordion-item">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button
                                     class="accordion-button collapsed"
                                     type="button"
                                     data-bs-toggle="collapse"
                                     data-bs-target="#faq4"
+                                    aria-expanded="false"
+                                    aria-controls="faq4"
                                 >
-                                    What if I lose my registration form?
+                                    <span class="faq-q-icon" aria-hidden="true"><i class="bi bi-signpost-split-fill"></i></span>
+                                    <span class="faq-q-text">How do competition stages and next-stage passes work?</span>
                                 </button>
-                            </h2>
+                            </h3>
                             <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body text-muted-sb">
-                                    No problem. Visit the <a href="lookup.html">Find Registration</a> page, enter your
-                                    registration number and the guardian's phone number, and download your form again
-                                    once approved.
+                                <div class="accordion-body">
+                                    Every new contestant starts at <strong>Stage 1</strong>. After judging, only contestants marked <strong>Qualified</strong> receive an SMS with a next-stage pass link and can register for the next stage (via that link, the <strong>Next Stage Pass</strong> tab on <a href="register.html">Register</a>, or <a href="lookup.html">Find Registration</a>). If a contestant does not qualify or is rejected, their Registration ID cannot be used for later stages.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h3 class="accordion-header">
+                                <button
+                                    class="accordion-button collapsed"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#faq5"
+                                    aria-expanded="false"
+                                    aria-controls="faq5"
+                                >
+                                    <span class="faq-q-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                                    <span class="faq-q-text">How do SMS updates and Find Registration work?</span>
+                                </button>
+                            </h3>
+                            <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Automated SMS alerts are sent to your guardian phone when your registration is submitted, when it is approved, and if you qualify for the next stage. To check status anytime, send a pending payment screenshot, view every stage's date/venue/fee and qualification result, or re-download an approved PDF form, visit <a href="lookup.html">Find Registration</a> with your <strong>Registration ID</strong> and <strong>Guardian Phone</strong>.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h3 class="accordion-header">
+                                <button
+                                    class="accordion-button collapsed"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#faq6"
+                                    aria-expanded="false"
+                                    aria-controls="faq6"
+                                >
+                                    <span class="faq-q-icon" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+                                    <span class="faq-q-text">Can I register more than one child?</span>
+                                </button>
+                            </h3>
+                            <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Yes. You can register multiple children using the same guardian phone number — each child receives their own separate <strong>Registration ID</strong>, approval status, and printable PDF form. Use <strong>Register Another Child</strong> on the confirmation page to add the next child. (Duplicate active entries for the exact same child in the same stage are blocked.)
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <aside class="faq-help-card" id="faqHelpCard">
+                    <div class="faq-help-badge"><i class="bi bi-headset"></i> Need Help?</div>
+                    <h4 class="text-white mb-1">Still have questions?</h4>
+                    <p class="mb-3">
+                        Reach our support team directly on WhatsApp or phone for payment confirmation and registration assistance.
+                    </p>
+                    <div class="faq-help-actions" id="faqHelpActions"></div>
+                    <a href="lookup.html" class="faq-lookup-link">
+                        <span>Track or check a registration</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                </aside>
             </div>
         </section>
 

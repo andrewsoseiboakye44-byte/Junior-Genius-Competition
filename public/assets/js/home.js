@@ -123,7 +123,41 @@ function renderStagesAndRules(comp) {
     `;
 }
 
+function setupFaqSupport() {
+    const { momoNumber, momoAccountName, paymentWhatsApp, supportPhones, brandName } = getSiteConfig();
+
+    const payTextEl = document.getElementById('faqPaymentText');
+    if (payTextEl && momoNumber && momoAccountName) {
+        const waPart = paymentWhatsApp
+            ? ` to WhatsApp <strong>${escapeHtml(paymentWhatsApp)}</strong>`
+            : ' on WhatsApp';
+        payTextEl.innerHTML =
+            `Right after submitting your entry (when a stage fee applies), send the entry fee via Mobile Money to <strong>${escapeHtml(momoNumber)}</strong> (<strong>${escapeHtml(momoAccountName)}</strong>) using your <strong>Registration ID</strong> as the reference. Then tap <strong>Send payment screenshot</strong>${waPart} so the admin can confirm your payment and approve your registration.`;
+    }
+
+    const actionsEl = document.getElementById('faqHelpActions');
+    if (!actionsEl) return;
+    const btns = [];
+    if (paymentWhatsApp) {
+        const waMsg = `Hello ${brandName || 'there'}, I have a question about competition registration.`;
+        btns.push(`
+          <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappHref(paymentWhatsApp, waMsg))}" target="_blank" rel="noopener">
+            <i class="bi bi-whatsapp me-1"></i>WhatsApp (${escapeHtml(paymentWhatsApp)})
+          </a>`);
+    }
+    if (supportPhones.length) {
+        const telHref = String(supportPhones[0]).replace(/[^\d+]/g, '');
+        btns.push(`
+          <a class="btn btn-outline-light btn-sm" href="tel:${escapeHtml(telHref)}">
+            <i class="bi bi-telephone-fill me-1"></i>Call ${escapeHtml(supportPhones[0])}
+          </a>`);
+    }
+    actionsEl.innerHTML = btns.join('');
+    actionsEl.classList.toggle('d-none', btns.length === 0);
+}
+
 (async function init() {
+    setupFaqSupport();
     if (!sb) {
         document.getElementById('statusBadge').innerHTML =
             '<i class="bi bi-exclamation-triangle-fill"></i> Setup Required';
