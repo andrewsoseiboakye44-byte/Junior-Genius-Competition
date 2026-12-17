@@ -21,10 +21,10 @@ function renderCardShell(title, innerHtml, topHtml = '') {
     <div class="hero-info-card">
       <div class="hero-info-strip"></div>
       ${topHtml}
-      <div class="p-3 p-sm-4">
-        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+      <div class="hero-info-body">
+        <div class="hero-info-head">
           <h6 class="text-uppercase text-muted-sb small mb-0" style="letter-spacing:.08em;">${escapeHtml(title)}</h6>
-          <img src="assets/img/logo.png" alt="${escapeHtml(brandName)}" style="height:30px;width:auto;">
+          <img src="assets/img/logo.png" alt="${escapeHtml(brandName)}" style="height:26px;width:auto;">
         </div>
         ${innerHtml}
       </div>
@@ -254,6 +254,19 @@ function renderStagesAndRules(comp) {
     `,
         flyerTopHtml,
     );
+
+    const heroMetaStrip = document.getElementById('heroMetaStrip');
+    if (heroMetaStrip) {
+        const chips = [
+            `<span class="hero-chip"><i class="bi bi-mortarboard-fill"></i> ${escapeHtml(formatEligibilitySummary(comp))}</span>`,
+            comp.has_stages && comp.stages?.length > 1
+                ? `<span class="hero-chip"><i class="bi bi-layers-fill"></i> ${escapeHtml(comp.stages.length)} Competition Stages</span>`
+                : '',
+            `<span class="hero-chip"><i class="bi bi-cash-coin"></i> ${comp.has_stages ? 'Stage 1: ' : ''}${Number(displayFee || 0) > 0 ? `GHS ${escapeHtml(displayFee)}` : 'Free Entry'}</span>`,
+        ].filter(Boolean);
+        heroMetaStrip.innerHTML = chips.join('');
+        heroMetaStrip.classList.remove('d-none');
+    }
 
     const step1EligCopy = document.getElementById('howStep1Text');
     if (step1EligCopy) {
