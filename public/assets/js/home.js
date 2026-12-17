@@ -40,21 +40,6 @@ function setupFaqSupport() {
   }
   actionsEl.innerHTML = btns.join('');
   actionsEl.classList.toggle('d-none', btns.length === 0);
-
-  const sponsorPromoActions = document.getElementById('sponsorPromoActions');
-  if (sponsorPromoActions) {
-    const sponsorMsg = `Hello ${brandName || 'Junior Genius'}, we are interested in sponsoring or advertising on your website.`;
-    sponsorPromoActions.innerHTML = [
-      paymentWhatsApp
-        ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappHref(paymentWhatsApp, sponsorMsg))}" target="_blank" rel="noopener">
-             <i class="bi bi-whatsapp me-1"></i>WhatsApp Partnerships
-           </a>`
-        : '',
-      `<a href="contact.html" class="btn btn-honey btn-sm">
-         <i class="bi bi-envelope me-1"></i>Sponsor / Advertise
-       </a>`,
-    ].filter(Boolean).join('');
-  }
 }
 
 function applyHomeProfile() {
@@ -168,20 +153,59 @@ async function loadHomeWinners() {
 async function loadHomeSponsors() {
   if (typeof fetchPublishedSponsors !== 'function') return;
   const rows = await fetchPublishedSponsors({ limit: 24 });
+  const sec = document.getElementById('sponsorsSection');
   const grid = document.getElementById('sponsorsGrid');
-  const emptyPromo = document.getElementById('sponsorsEmptyPromo');
-  if (!grid || !emptyPromo) return;
+  if (!sec || !grid) return;
 
   if (!rows.length) {
     grid.innerHTML = '';
-    grid.classList.add('d-none');
-    emptyPromo.classList.remove('d-none');
+    sec.classList.add('d-none');
     return;
   }
 
   grid.innerHTML = rows.map(s => renderSponsorCard(s)).join('');
-  grid.classList.remove('d-none');
-  emptyPromo.classList.add('d-none');
+  sec.classList.remove('d-none');
+}
+
+function renderHomeFlyer(comp) {
+  const sec = document.getElementById('homeFlyerSection');
+  const imgEl = document.getElementById('homeFlyerImg');
+  const titleEl = document.getElementById('homeFlyerTitle');
+  const badgeEl = document.getElementById('homeFlyerBadge');
+  if (!sec || !imgEl) return;
+
+  const flyerUrl = comp && typeof safeHttpUrl === 'function' ? safeHttpUrl(comp.flyer_url) : '';
+  if (!flyerUrl) {
+    sec.classList.add('d-none');
+    imgEl.removeAttribute('src');
+    return;
+  }
+
+  const stages = typeof getStageList === 'function' ? getStageList(comp) : [];
+  const entryStage = comp.has_stages && typeof getCompetitionEntryStage === 'function'
+    ? getCompetitionEntryStage(comp)
+    : null;
+  const win = entryStage && typeof getStageWindowState === 'function'
+    ? getStageWindowState(comp, entryStage)
+    : (typeof getCompetitionWindowState === 'function' ? getCompetitionWindowState(comp) : { open: true });
+  const advOpen = comp.has_stages && typeof getStageWindowState === 'function'
+    ? stages.find(s => Number(s.stage_number) >= 2 && getStageWindowState(comp, s).open)
+    : null;
+
+  if (badgeEl) {
+    badgeEl.textContent = win.open
+      ? (comp.has_stages && entryStage ? `${entryStage.name} Open` : 'Registration Open')
+      : advOpen
+        ? `${advOpen.name} Open`
+        : win.state === 'scheduled'
+          ? `Opens ${formatDate(entryStage?.registration_opens_at || comp.registration_opens_at)}`
+          : 'Current Competition';
+  }
+  if (titleEl) titleEl.textContent = comp.name || 'Current Competition Flyer';
+
+  imgEl.src = flyerUrl;
+  imgEl.alt = `${comp.name || 'Current competition'} flyer`;
+  sec.classList.remove('d-none');
 }
 
 (async function init() {
@@ -204,6 +228,7 @@ async function loadHomeSponsors() {
   applyHomeProfile();
 
   const comp = compRes?.data || null;
+  renderHomeFlyer(comp);
   if (comp) {
     const step1EligCopy = document.getElementById('howStep1Text');
     if (step1EligCopy) {

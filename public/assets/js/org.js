@@ -142,7 +142,6 @@ function renderGalleryCard(item) {
 
 function renderSponsorCard(s) {
     const logoUrl = safeHttpUrl(s.logo_url);
-    const webUrl = safeHttpUrl(s.website_url);
     const initials = personInitials(s.name);
     const logoInner = logoUrl
         ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(s.name)}" class="sponsor-logo-img" data-initials="${escapeHtml(initials)}" loading="lazy"
@@ -150,21 +149,11 @@ function renderSponsorCard(s) {
              onerror="const sp=document.createElement('span');sp.className='sponsor-initials';sp.textContent=this.dataset.initials||'JG';this.replaceWith(sp);">`
         : `<span class="sponsor-initials" aria-hidden="true">${escapeHtml(initials)}</span>`;
 
-    const tag = webUrl ? 'a' : 'article';
-    const linkAttrs = webUrl
-        ? ` href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(s.name)} — Visit website"`
-        : '';
-
     return `
-    <${tag} class="sponsor-card${webUrl ? ' is-linked' : ''}"${linkAttrs}>
+    <div class="sponsor-item">
       <div class="sponsor-logo-wrap">
         ${logoInner}
       </div>
-      <div class="sponsor-info">
-        ${s.tier ? `<span class="sponsor-tier">${escapeHtml(s.tier)}</span>` : ''}
-        <h6 class="sponsor-name">${escapeHtml(s.name)}</h6>
-        ${s.tagline ? `<p class="sponsor-tagline">${escapeHtml(s.tagline)}</p>` : ''}
-        ${webUrl ? `<span class="sponsor-link-cue">Visit Partner <i class="bi bi-arrow-up-right"></i></span>` : ''}
-      </div>
-    </${tag}>`;
+      <div class="sponsor-name">${escapeHtml(s.name)}</div>
+    </div>`;
 }

@@ -135,6 +135,25 @@
             </div>
         </section>
 
+        <!-- ===== CURRENT COMPETITION FLYER SPOTLIGHT ===== -->
+        <section class="container home-section-tight d-none" id="homeFlyerSection">
+            <div class="home-flyer-card sb-card sb-card-accent">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <span class="section-eyebrow mb-1" id="homeFlyerBadge">Current Competition</span>
+                        <h3 class="mb-0" id="homeFlyerTitle">Current Competition Flyer</h3>
+                    </div>
+                    <a href="competitions.html" class="btn btn-honey btn-sm px-3" id="homeFlyerActionBtn">
+                        <i class="bi bi-trophy me-1"></i>View Details &amp; Register <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="home-flyer-frame">
+                    <img id="homeFlyerImg" src="" alt="Current competition flyer" class="home-flyer-img"
+                        onerror="document.getElementById('homeFlyerSection')?.classList.add('d-none');">
+                </div>
+            </div>
+        </section>
+
         <!-- ===== HOW IT WORKS ===== -->
         <section class="container home-section-tight">
             <div class="text-center mb-4">
@@ -180,27 +199,6 @@
                             Pay via Mobile Money and send your payment screenshot on WhatsApp. Once approved, download
                             and print your official registration form.
                         </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===== QUICK LOOKUP CALLOUT ===== -->
-        <section class="container home-section-tight">
-            <div class="lookup-callout">
-                <div class="row align-items-center g-3">
-                    <div class="col-lg-8">
-                        <span class="badge-pending mb-2">Already Registered?</span>
-                        <h4 class="mb-1 text-white">Verify Status or Download Your Registration Form</h4>
-                        <p class="mb-0 text-white-50">
-                            Enter your registration number and guardian phone number anytime to view approval status and
-                            download your registration form once approved.
-                        </p>
-                    </div>
-                    <div class="col-lg-4 text-lg-end">
-                        <a href="lookup.html" class="btn btn-honey btn-lg px-4">
-                            <i class="bi bi-search me-2"></i>Find Registration
-                        </a>
                     </div>
                 </div>
             </div>
@@ -338,41 +336,10 @@
         </section>
 
         <!-- ===== SPONSORS & ADVERTISING PARTNERS (right before footer) ===== -->
-        <section class="container home-section pb-5" id="sponsorsSection">
-            <div class="sponsors-showcase-card sb-card sb-card-lg">
-                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-                    <div>
-                        <span class="section-eyebrow">Sponsors &amp; Advertising</span>
-                        <h2 class="mb-1">Our Sponsors &amp; Advertising Partners</h2>
-                        <p class="text-muted-sb mb-0">
-                            Organizations, schools, and brands partnering with Junior Genius Competition to empower young spellers across Ghana.
-                        </p>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2" id="sponsorsHeaderActions">
-                        <a href="contact.html" class="btn btn-outline-navy btn-sm">
-                            <i class="bi bi-megaphone me-1"></i>Sponsor or Advertise
-                        </a>
-                    </div>
-                </div>
-
-                <div class="sponsor-grid d-none" id="sponsorsGrid"></div>
-
-                <div class="sponsor-empty-promo" id="sponsorsEmptyPromo">
-                    <div class="sponsor-promo-badge"><i class="bi bi-megaphone-fill"></i> Brand &amp; School Partnerships</div>
-                    <div class="row g-3 align-items-center">
-                        <div class="col-lg-8">
-                            <h5 class="mb-1">Feature Your Brand or Organization Here</h5>
-                            <p class="text-muted-sb small mb-0">
-                                Reach thousands of parents, students, and schools across Ghana. Official sponsors and advertisers are showcased right here with your brand logo, name, and link.
-                            </p>
-                        </div>
-                        <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end" id="sponsorPromoActions">
-                            <a href="contact.html" class="btn btn-honey btn-sm">
-                                <i class="bi bi-chat-dots me-1"></i> Inquire to Sponsor
-                            </a>
-                        </div>
-                    </div>
-                </div>
+        <section class="container home-section-tight pb-5 d-none" id="sponsorsSection">
+            <div class="sponsors-strip">
+                <h2 class="sponsors-heading mb-4">Our Sponsors &amp; Advertising Partners</h2>
+                <div class="sponsor-grid" id="sponsorsGrid"></div>
             </div>
         </section>
 

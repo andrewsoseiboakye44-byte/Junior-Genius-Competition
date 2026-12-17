@@ -297,19 +297,25 @@
     margin-bottom: 0.35rem;
 }
 
-/* ===== Quick Lookup Callout ===== */
-.lookup-callout {
-    background:
-        radial-gradient(circle at 95% 20%, rgba(245, 158, 11, 0.22), transparent 45%),
-        linear-gradient(135deg, #241248 0%, #3b1d6e 100%);
-    border-radius: var(--sb-radius);
-    padding: 2rem 2.25rem;
-    box-shadow: var(--sb-shadow);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+/* ===== Large Current Competition Flyer Spotlight ===== */
+.home-flyer-card {
+    padding: 1.35rem;
 }
 
-.lookup-callout .text-white-50 {
-    color: rgba(255, 255, 255, 0.82) !important;
+.home-flyer-frame {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--sb-gray-light);
+    background: radial-gradient(circle at top, #ffffff 0%, #f5f2fc 100%);
+}
+
+.home-flyer-img {
+    width: 100%;
+    height: auto;
+    max-height: 760px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
 }
 
 /* ===== FAQ section & modern accordion ===== */
@@ -522,8 +528,12 @@
         font-size: 1rem;
     }
 
-    .lookup-callout {
-        padding: 1.5rem 1.25rem;
+    .home-flyer-card {
+        padding: 1rem;
+    }
+
+    .home-flyer-img {
+        max-height: 75vh;
     }
 
     .hero-features {
@@ -594,66 +604,48 @@
     }
 }
 
-/* ===== Sponsors & Advertising Partners Showcase (Before Footer) ===== */
-.sponsors-showcase-card {
-    background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
-    border-top: 4px solid var(--sb-honey);
+/* ===== Sponsors & Advertising Partners (Small Static Rounded Strip Before Footer) ===== */
+.sponsors-strip {
+    border-top: 1px solid var(--sb-gray-light);
+    padding-top: 2rem;
+    text-align: center;
+}
+
+.sponsors-heading {
+    font-size: clamp(1.12rem, 2.2vw, 1.38rem);
+    font-weight: 800;
+    color: var(--sb-ink);
 }
 
 .sponsor-grid {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 1.1rem;
+    align-items: flex-start;
+    gap: 1.4rem 2.1rem;
 }
 
-.sponsor-card {
-    flex: 1 1 200px;
-    max-width: 245px;
-    min-width: 170px;
-    background: var(--sb-white);
-    border: 1px solid var(--sb-gray-light);
-    border-radius: 16px;
-    padding: 1.35rem 1rem 1.15rem;
-    text-align: center;
+.sponsor-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.78rem;
-    text-decoration: none;
-    color: var(--sb-ink);
-    box-shadow: 0 4px 16px rgba(30, 16, 60, 0.05);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.sponsor-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--sb-shadow);
-    border-color: #d7cef5;
-}
-
-.sponsor-card.is-linked:hover {
-    border-color: var(--sb-honey);
+    gap: 0.48rem;
+    width: 112px;
+    text-align: center;
 }
 
 .sponsor-logo-wrap {
-    width: 92px;
-    height: 92px;
+    width: 68px;
+    height: 68px;
     border-radius: 50%;
     background: #ffffff;
     border: 2px solid var(--sb-gray-light);
-    box-shadow: 0 6px 18px rgba(30, 16, 60, 0.08);
+    box-shadow: 0 3px 10px rgba(30, 16, 60, 0.08);
     overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.sponsor-card:hover .sponsor-logo-wrap {
-    border-color: var(--sb-honey);
-    transform: scale(1.03);
 }
 
 .sponsor-logo-img {
@@ -667,13 +659,13 @@
 .sponsor-logo-img.is-contain {
     object-fit: contain;
     border-radius: 0;
-    padding: 10px;
+    padding: 7px;
 }
 
 .sponsor-initials {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-weight: 800;
-    font-size: 1.45rem;
+    font-size: 1.15rem;
     color: var(--sb-purple);
     background: var(--sb-purple-soft);
     width: 100%;
@@ -684,86 +676,29 @@
     justify-content: center;
 }
 
-.sponsor-info {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    width: 100%;
-}
-
-.sponsor-tier {
-    display: inline-block;
-    padding: 0.16rem 0.6rem;
-    border-radius: 999px;
-    background: var(--sb-purple-soft);
-    color: var(--sb-purple);
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
 .sponsor-name {
-    font-size: 0.98rem;
-    font-weight: 800;
+    font-size: 0.82rem;
+    font-weight: 700;
     color: var(--sb-ink);
-    margin: 0.1rem 0 0;
-    line-height: 1.28;
+    line-height: 1.25;
     overflow-wrap: anywhere;
 }
 
-.sponsor-tagline {
-    font-size: 0.8rem;
-    color: var(--sb-gray);
-    margin: 0;
-    line-height: 1.4;
-}
-
-.sponsor-link-cue {
-    margin-top: 0.2rem;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--sb-purple);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-
-.sponsor-empty-promo {
-    background: linear-gradient(135deg, var(--sb-purple-soft) 0%, #fffbeb 100%);
-    border: 1px dashed #c4b5fd;
-    border-radius: 14px;
-    padding: 1.25rem 1.35rem;
-}
-
-.sponsor-promo-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.38rem;
-    font-size: 0.72rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--sb-purple);
-    margin-bottom: 0.45rem;
-}
-
 @media (max-width: 575.98px) {
-    .sponsor-card {
-        flex: 1 1 calc(50% - 0.6rem);
-        min-width: 140px;
-        max-width: none;
-        padding: 1.1rem 0.75rem;
+    .sponsor-grid {
+        gap: 1.1rem 1.35rem;
+    }
+
+    .sponsor-item {
+        width: 92px;
     }
 
     .sponsor-logo-wrap {
-        width: 78px;
-        height: 78px;
+        width: 58px;
+        height: 58px;
     }
 
-    #sponsorPromoActions .btn,
-    #sponsorsHeaderActions .btn {
-        width: 100%;
+    .sponsor-name {
+        font-size: 0.78rem;
     }
 }
