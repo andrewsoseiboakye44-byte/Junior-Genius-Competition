@@ -330,28 +330,120 @@ function getRegistrationStatusMeta(status) {
     return { label: 'Pending Review', badgeClass: 'badge-pending', pdfLabel: 'PENDING REVIEW', color: [245, 158, 11] };
 }
 
-/* ===== Site configuration helpers (single source: SITE_INFO in config.js) ===== */
+/* ===== Site configuration helpers (single source: SITE_INFO + optional CMS profile) ===== */
+const DEFAULT_SITE_PROFILE = {
+    organization_tagline: 'Celebrating young spellers, building confidence — one word at a time.',
+    hero_eyebrow: 'Junior Genius Organization',
+    hero_announcement: '',
+    about_headline: 'Nurturing Confident Young Scholars Across Ghana',
+    about_story: 'Junior Genius Competition was established to spark a lifelong love for literacy, vocabulary mastery, and poised public speaking among school-aged children. Through structured, stage-by-stage competitions, students gain confidence on stage while parents enjoy transparent communication and verifiable digital registration from Stage 1 to the Grand Finale.',
+    mission_text: 'To inspire excellence in spelling, comprehension, and public expression through fair, welcoming, stage-structured academic competitions for students across Ghana.',
+    vision_text: 'A generation of articulate, confident young learners across every community and school division who embrace reading and intellectual growth.',
+    awards_summary: 'Top performers receive merit trophies, educational support packages, official certificates of excellence, books, and medals, with recognition for advancing finalists and schools.',
+    founded_year: '2024',
+    office_location: 'Accra, Ghana (Serving Participating Schools Nationwide)',
+    office_hours: 'Monday – Saturday, 8:30 AM – 5:30 PM GMT',
+    support_email: '',
+    support_phones: [],
+    whatsapp_number: '',
+    social_links: { facebook: '', instagram: '', tiktok: '', youtube: '' },
+};
+
+let _siteProfileCache = null;
+let _siteProfilePromise = null;
+let _lastPublicFooterOpts = null;
+
+function safeHttpUrl(raw) {
+    const clean = String(raw || '').trim();
+    return /^https?:\/\/[^\s"'<>]+$/i.test(clean) ? clean : '';
+}
+
 function getSiteConfig() {
     const info = (typeof SITE_INFO !== 'undefined' && SITE_INFO) ? SITE_INFO : {};
-    const phones = Array.isArray(info.supportPhones)
-        ? info.supportPhones.map(p => String(p || '').trim()).filter(Boolean)
-        : [];
+    const prof = _siteProfileCache || {};
+
+    let phones = Array.isArray(prof.support_phones) && prof.support_phones.length
+        ? prof.support_phones.map(p => String(p || '').trim()).filter(Boolean)
+        : (Array.isArray(info.supportPhones)
+            ? info.supportPhones.map(p => String(p || '').trim()).filter(Boolean)
+            : []);
+
     if (!phones.length && info.supportPhone) {
         String(info.supportPhone).split('/').forEach(p => {
             const clean = p.trim();
             if (clean) phones.push(clean);
         });
     }
+
+    const rawSocials = (prof.social_links && typeof prof.social_links === 'object')
+        ? prof.social_links
+        : ((info.socialLinks && typeof info.socialLinks === 'object') ? info.socialLinks : {});
+
     return {
         brandName: String(info.brandName || '').trim(),
-        tagline: String(info.tagline || '').trim(),
+        tagline: String(prof.organization_tagline || info.tagline || DEFAULT_SITE_PROFILE.organization_tagline).trim(),
         website: String(info.website || '').trim(),
-        supportEmail: String(info.supportEmail || '').trim(),
+        supportEmail: String(prof.support_email || info.supportEmail || '').trim(),
         supportPhones: phones,
         momoNumber: String(info.momoNumber || '').trim(),
         momoAccountName: String(info.momoAccountName || '').trim(),
-        paymentWhatsApp: String(info.paymentWhatsApp || '').trim(),
+        paymentWhatsApp: String(prof.whatsapp_number || info.paymentWhatsApp || '').trim(),
+        officeLocation: String(prof.office_location || info.officeLocation || DEFAULT_SITE_PROFILE.office_location).trim(),
+        officeHours: String(prof.office_hours || info.officeHours || DEFAULT_SITE_PROFILE.office_hours).trim(),
+        foundedYear: String(prof.founded_year || info.foundedYear || DEFAULT_SITE_PROFILE.founded_year).trim(),
+        heroEyebrow: String(prof.hero_eyebrow || DEFAULT_SITE_PROFILE.hero_eyebrow).trim(),
+        heroAnnouncement: String(prof.hero_announcement || '').trim(),
+        aboutHeadline: String(prof.about_headline || DEFAULT_SITE_PROFILE.about_headline).trim(),
+        aboutStory: String(prof.about_story || DEFAULT_SITE_PROFILE.about_story).trim(),
+        missionText: String(prof.mission_text || DEFAULT_SITE_PROFILE.mission_text).trim(),
+        visionText: String(prof.vision_text || DEFAULT_SITE_PROFILE.vision_text).trim(),
+        awardsSummary: String(prof.awards_summary || DEFAULT_SITE_PROFILE.awards_summary).trim(),
+        socialLinks: {
+            facebook: safeHttpUrl(rawSocials.facebook),
+            instagram: safeHttpUrl(rawSocials.instagram),
+            tiktok: safeHttpUrl(rawSocials.tiktok),
+            youtube: safeHttpUrl(rawSocials.youtube),
+        },
     };
+}
+
+async function fetchSiteProfile(forceRefresh = false) {
+    if (!forceRefresh && _siteProfileCache) return _siteProfileCache;
+    if (!sb) {
+        _siteProfileCache = { ...DEFAULT_SITE_PROFILE };
+        return _siteProfileCache;
+    }
+    if (!forceRefresh && _siteProfilePromise) return _siteProfilePromise;
+
+    _siteProfilePromise = (async () => {
+        try {
+            const query = sb.from('site_profile')
+                .select('*')
+                .eq('id', 1)
+                .maybeSingle();
+            const timeout = new Promise((resolve) => {
+                setTimeout(() => resolve({ data: null, error: new Error('Site profile timed out') }), 6000);
+            });
+            const { data, error } = await Promise.race([query, timeout]);
+            if (!error && data) {
+                _siteProfileCache = { ...DEFAULT_SITE_PROFILE, ...data };
+                if (_lastPublicFooterOpts && !_lastPublicFooterOpts.adminMode) {
+                    renderSiteFooter(_lastPublicFooterOpts);
+                }
+            } else if (!_siteProfileCache) {
+                _siteProfileCache = { ...DEFAULT_SITE_PROFILE };
+            }
+        } catch {
+            if (!_siteProfileCache) _siteProfileCache = { ...DEFAULT_SITE_PROFILE };
+        }
+        return _siteProfileCache;
+    })();
+
+    try {
+        return await _siteProfilePromise;
+    } finally {
+        _siteProfilePromise = null;
+    }
 }
 
 function siteBrandInitials(name = '') {
@@ -370,12 +462,15 @@ function renderPublicNav(activeHref = '') {
     const site = getSiteConfig();
     const links = [
         { href: 'index.html', label: 'Home' },
-        { href: 'register.html', label: 'Register' },
+        { href: 'about.html', label: 'About Us' },
+        { href: 'competitions.html', label: 'Competitions' },
+        { href: 'gallery.html', label: 'Winners & Gallery' },
         { href: 'lookup.html', label: 'Find Registration' },
+        { href: 'contact.html', label: 'Contact' },
     ];
 
     mount.innerHTML = `
-    <nav class="sb-navbar navbar navbar-expand-lg">
+    <nav class="sb-navbar navbar navbar-expand-xl">
       <div class="container">
         <a class="navbar-brand" href="index.html" aria-label="${escapeHtml(site.brandName)}">
           <span class="brand-logo-pill">
@@ -383,37 +478,65 @@ function renderPublicNav(activeHref = '') {
           </span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
-          aria-label="Toggle navigation">
+          aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
           <i class="bi bi-list text-white fs-3"></i>
         </button>
         <div class="collapse navbar-collapse" id="navMenu">
-          <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          <ul class="navbar-nav ms-auto align-items-xl-center gap-1 gap-xl-1 mt-2 mt-xl-0">
             ${links.map(l => `
               <li class="nav-item">
-                <a class="nav-link ${l.href === activeHref ? 'active' : ''}" href="${l.href}">${escapeHtml(l.label)}</a>
+                <a class="nav-link ${l.href === activeHref ? 'active' : ''}" href="${l.href}"${l.href === activeHref ? ' aria-current="page"' : ''}>${escapeHtml(l.label)}</a>
               </li>
             `).join('')}
             ${activeHref !== 'register.html' ? `
-              <li class="nav-item ms-lg-3 d-none d-lg-block">
-                <a class="btn btn-honey btn-sm px-3 py-2" href="register.html">
+              <li class="nav-item ms-xl-2 mt-2 mt-xl-0">
+                <a class="btn btn-honey btn-sm px-3 py-2 text-nowrap w-100 w-xl-auto" href="register.html">
                   Register Now <i class="bi bi-arrow-right ms-1"></i>
                 </a>
-              </li>` : ''}
+              </li>` : `
+              <li class="nav-item">
+                <a class="nav-link active" href="register.html" aria-current="page">Register</a>
+              </li>`}
           </ul>
         </div>
       </div>
     </nav>`;
+
+    // Refresh footer/brand dynamically if admin updated site_profile in Supabase
+    if (sb && !_siteProfileCache && !_siteProfilePromise) {
+        fetchSiteProfile().catch(() => { });
+    }
 }
 
 function renderSiteFooter(opts = {}) {
     const root = opts.root || '';
     const adminMode = Boolean(opts.adminMode);
+    if (!adminMode) _lastPublicFooterOpts = { ...opts };
+
     const target = opts.target || document.getElementById('siteFooter') || document.body;
     const site = getSiteConfig();
     const brandName = site.brandName;
     const tagline = site.tagline;
     const supportPhones = site.supportPhones;
     const telHref = phone => String(phone || '').replace(/[^\d+]/g, '');
+
+    const socialMeta = [
+        { key: 'facebook', icon: 'bi-facebook', label: 'Facebook' },
+        { key: 'instagram', icon: 'bi-instagram', label: 'Instagram' },
+        { key: 'tiktok', icon: 'bi-tiktok', label: 'TikTok' },
+        { key: 'youtube', icon: 'bi-youtube', label: 'YouTube' },
+    ];
+    const socialButtons = !adminMode
+        ? socialMeta
+            .map(s => {
+                const url = site.socialLinks?.[s.key];
+                return url
+                    ? `<a class="sb-social-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${s.label}" title="${s.label}"><i class="bi ${s.icon}"></i></a>`
+                    : '';
+            })
+            .filter(Boolean)
+            .join('')
+        : '';
 
     const footerHtml = `
     <footer class="sb-footer${adminMode ? ' sb-footer-admin' : ''}">
@@ -427,7 +550,7 @@ function renderSiteFooter(opts = {}) {
               </span>
               <div>
                 <div class="fw-bold text-white">${escapeHtml(brandName)}</div>
-                <div class="small text-white-50">${adminMode ? 'Competition Administration System' : 'Official Competition Registration System'}</div>
+                <div class="small text-white-50">${adminMode ? 'Competition Administration System' : 'Official Organization & Competition Portal'}</div>
               </div>
             </div>
             <p class="mb-0 small text-white-50">${escapeHtml(tagline)}</p>
@@ -436,12 +559,13 @@ function renderSiteFooter(opts = {}) {
             ${site.supportEmail ? `<div><a href="mailto:${escapeHtml(site.supportEmail)}"><i class="bi bi-envelope me-2 text-honey"></i>${escapeHtml(site.supportEmail)}</a></div>` : ''}
             ${supportPhones.map(phone => `<div><a href="tel:${escapeHtml(telHref(phone))}"><i class="bi bi-telephone me-2 text-honey"></i>${escapeHtml(phone)}</a></div>`).join('')}
             <div><i class="bi bi-patch-check-fill me-2 text-honey"></i>Verified Registration &amp; SMS Notifications</div>
+            ${socialButtons ? `<div class="sb-footer-socials mt-2">${socialButtons}</div>` : ''}
           </div>
         </div>
         <hr>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
           <span>© ${new Date().getFullYear()} ${escapeHtml(brandName)}. All rights reserved.</span>
-          <span class="text-white-50">${adminMode ? 'Admin Portal' : 'Official Registration Portal'}</span>
+          <span class="text-white-50">${adminMode ? 'Admin Portal' : (site.officeLocation ? escapeHtml(site.officeLocation) : 'Official Registration Portal')}</span>
         </div>
       </div>
     </footer>`;
@@ -449,7 +573,9 @@ function renderSiteFooter(opts = {}) {
     if (target.id === 'siteFooter') {
         target.innerHTML = footerHtml;
     } else {
-        target.insertAdjacentHTML('beforeend', footerHtml);
+        const existingFooter = target.querySelector('footer.sb-footer');
+        if (existingFooter) existingFooter.outerHTML = footerHtml;
+        else target.insertAdjacentHTML('beforeend', footerHtml);
     }
 }
 
@@ -679,7 +805,7 @@ function loadPdfFonts() {
             for (const base of bases) {
                 try {
                     return await loadBase(base);
-                } catch {}
+                } catch { }
             }
             return null;
         })();
@@ -790,7 +916,7 @@ async function generateRegistrationPdf(reg, options = {}) {
         try {
             const h = window.location.hostname;
             if (h && !/^(localhost|127\.0\.0\.1)$/i.test(h)) return h.replace(/^www\./i, '');
-        } catch {}
+        } catch { }
         try {
             return new URL(site.website).hostname.replace(/^www\./i, '');
         } catch {
@@ -810,7 +936,7 @@ async function generateRegistrationPdf(reg, options = {}) {
             author: brandName,
             creator: brandName,
         });
-    } catch {}
+    } catch { }
 
     /* ---------- Small helpers ---------- */
     const fitOneLine = (text, maxWidth) => {

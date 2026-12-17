@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>Competitions &amp; Programs — Junior Genius Competition</title>
+        <meta
+            name="description"
+            content="Explore active and upcoming Junior Genius spelling bee competitions, grade/age eligibility rules, multi-stage formats, entry fees, and past editions."
+        />
+        <link rel="canonical" href="https://juniorgeniuscompetition.com/competitions.html" />
+        <link rel="icon" type="image/png" href="assets/img/logo.png" />
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <link href="assets/css/theme.css" rel="stylesheet" />
+        <link href="assets/css/pages.css" rel="stylesheet" />
+    </head>
+    <body>
+        <header id="siteNav"></header>
+
+        <section class="container mt-4 mt-lg-5">
+            <div class="sb-page-banner">
+                <div class="sb-page-banner-row">
+                    <div>
+                        <span class="sb-page-banner-eyebrow">
+                            <i class="bi bi-trophy-fill"></i> Programs &amp; Editions
+                        </span>
+                        <h1>Competitions, Rules &amp; Stages</h1>
+                        <p class="sb-page-banner-sub">
+                            View active competition dates, entry fees, stage progression rules, and past editions.
+                        </p>
+                    </div>
+                    <div class="sb-page-banner-actions">
+                        <a href="lookup.html" class="btn btn-outline-light">
+                            <i class="bi bi-search me-1"></i> Find Registration
+                        </a>
+                        <a href="register.html" class="btn btn-honey" id="bannerRegisterBtn">
+                            Register Now <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Active Competition Spotlight ===== -->
+        <section class="org-section pt-2">
+            <div class="container">
+                <div id="activeCompBox">
+                    <div class="sb-card sb-card-lg text-center py-5">
+                        <span class="spinner-sb" style="width: 30px; height: 30px"></span>
+                        <p class="text-muted-sb mt-3 mb-0">Loading competition details…</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Competition Structure & Progression Guide ===== -->
+        <section class="org-section org-section-alt">
+            <div class="container">
+                <div class="text-center mb-4">
+                    <span class="org-eyebrow">How Our Competitions Run</span>
+                    <h2>Academic Format &amp; Progression</h2>
+                    <p class="text-muted-sb mb-0">
+                        Transparent rules designed so parents, schools, and students know every step before registering.
+                    </p>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6 col-lg-3">
+                        <div class="org-card">
+                            <span class="org-icon-box org-icon-purple"><i class="bi bi-1-circle-fill"></i></span>
+                            <h6>1. Eligibility Screening</h6>
+                            <p class="small text-muted-sb mb-0">
+                                Each edition specifies eligible grades or age range upfront so contestants compete fairly within their academic bracket.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="org-card">
+                            <span class="org-icon-box org-icon-honey"><i class="bi bi-wallet2"></i></span>
+                            <h6>2. Approval &amp; Slip</h6>
+                            <p class="small text-muted-sb mb-0">
+                                After registration and Mobile Money payment verification via WhatsApp, approved entries receive an SMS and unlock a printable PDF slip.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="org-card">
+                            <span class="org-icon-box org-icon-pink"><i class="bi bi-signpost-split-fill"></i></span>
+                            <h6>3. Stage-by-Stage Entry</h6>
+                            <p class="small text-muted-sb mb-0">
+                                All contestants begin at Stage 1. Qualified spellers receive a private Next-Stage Pass link via SMS to enroll for subsequent rounds.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="org-card">
+                            <span class="org-icon-box org-icon-emerald"><i class="bi bi-award-fill"></i></span>
+                            <h6>4. Finals &amp; Awards</h6>
+                            <p class="small text-muted-sb mb-0">
+                                Top spellers and schools are celebrated at the Grand Finale with trophies, educational awards, medals, and Hall of Fame honours.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Featured Champions Preview (shown when published winners exist) ===== -->
+        <section class="org-section d-none" id="compWinnersSection">
+            <div class="container">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+                    <div>
+                        <span class="org-eyebrow">Hall of Fame</span>
+                        <h2 class="mb-0">Recent Competition Champions</h2>
+                    </div>
+                    <a href="gallery.html" class="btn btn-outline-navy btn-sm">
+                        View All Winners &amp; Gallery <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="row g-4" id="compWinnersGrid"></div>
+            </div>
+        </section>
+
+        <!-- ===== Past Editions Archive (shown when archived competitions exist) ===== -->
+        <section class="org-section pt-0 d-none" id="pastEditionsSection">
+            <div class="container">
+                <div class="mb-3">
+                    <span class="org-eyebrow">Archive</span>
+                    <h3 class="mb-1">Previous Competition Editions</h3>
+                    <p class="text-muted-sb small mb-0">Earlier editions conducted under Junior Genius Competition.</p>
+                </div>
+                <div class="row g-3" id="pastEditionsGrid"></div>
+            </div>
+        </section>
+
+        <div id="siteFooter"></div>
+
+        <!-- Flyer Modal -->
+        <div class="modal fade" id="compFlyerModal" tabindex="-1" aria-labelledby="compFlyerTitle" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="compFlyerTitle">Competition Flyer</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-center bg-light">
+                        <img id="compFlyerModalImg" src="" alt="Competition Flyer" class="img-fluid rounded" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="assets/js/config.js"></script>
+        <script src="assets/js/utils.js"></script>
+        <script src="assets/js/org.js"></script>
+        <script src="assets/js/competitions.js"></script>
+    </body>
+</html>

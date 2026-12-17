@@ -21,8 +21,12 @@ const SITE_URL = (process.env.SITE_URL || 'https://juniorgeniuscompetition.com')
 
 const PAGES = [
     { path: '/', changefreq: 'weekly', priority: '1.0' },
+    { path: '/about.html', changefreq: 'monthly', priority: '0.8' },
+    { path: '/competitions.html', changefreq: 'weekly', priority: '0.9' },
+    { path: '/gallery.html', changefreq: 'weekly', priority: '0.8' },
     { path: '/register.html', changefreq: 'weekly', priority: '0.9' },
     { path: '/lookup.html', changefreq: 'monthly', priority: '0.7' },
+    { path: '/contact.html', changefreq: 'monthly', priority: '0.7' },
 ];
 
 const today = new Date().toISOString().slice(0, 10);

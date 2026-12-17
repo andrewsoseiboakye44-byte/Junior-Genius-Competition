@@ -34,6 +34,11 @@ let verifiedPassState = null;
         return;
     }
 
+    fetchSiteProfile().then(() => {
+        setupSupportInfo();
+        setupPaymentInfo();
+    }).catch(() => {});
+
     const { data: comp, error: compErr } = await fetchActiveCompetition();
 
     if (compErr) {
@@ -869,5 +874,8 @@ function setupPaymentInfo() {
             : '#';
     }
     actionsEl?.classList.toggle('d-none', !whatsapp);
-    copyBtn?.addEventListener('click', () => copyText(number, 'MoMo number copied'));
+    if (copyBtn && !copyBtn.dataset.bound) {
+        copyBtn.dataset.bound = '1';
+        copyBtn.addEventListener('click', () => copyText(getSiteConfig().momoNumber || number, 'MoMo number copied'));
+    }
 }

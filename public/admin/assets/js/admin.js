@@ -115,6 +115,12 @@ function renderShell(active, admin) {
             ],
         },
         {
+            label: 'Public Website',
+            items: [
+                { href: 'website.html', label: 'Website & Winners', icon: 'globe2' },
+            ],
+        },
+        {
             label: 'Messaging & System',
             items: [
                 { href: 'broadcast.html', label: 'Broadcast SMS', icon: 'broadcast' },

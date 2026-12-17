@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Website &amp; Winners — Junior Genius Admin</title>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="../assets/css/theme.css" rel="stylesheet">
+    <link href="assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body class="admin-body auth-checking">
+    <div class="admin-main">
+        <div class="admin-content">
+            <div class="sb-page-banner">
+                <div class="sb-page-banner-row">
+                    <div>
+                        <span class="sb-page-banner-eyebrow">
+                            <i class="bi bi-globe2"></i> Public Organization CMS
+                        </span>
+                        <h2>Website, Winners &amp; Gallery</h2>
+                        <p class="sb-page-banner-sub">Update public organization details, add/edit/delete competition winners, and manage event gallery highlights</p>
+                    </div>
+                    <div class="sb-page-banner-actions">
+                        <a href="../index.html" target="_blank" rel="noopener" class="btn btn-outline-light">
+                            <i class="bi bi-box-arrow-up-right me-1"></i>View Live Website
+                        </a>
+                        <button type="button" class="btn btn-honey d-none" id="quickAddWinnerBtn">
+                            <i class="bi bi-trophy me-1"></i>Add Winner
+                        </button>
+                        <button type="button" class="btn btn-honey d-none" id="quickAddGalleryBtn">
+                            <i class="bi bi-image me-1"></i>Add Gallery Photo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section Tabs -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div class="filter-pills" id="cmsTabs">
+                    <button type="button" class="filter-pill active" data-tab="profile">
+                        <i class="bi bi-building me-1"></i>Organization Details &amp; Copy
+                    </button>
+                    <button type="button" class="filter-pill" data-tab="winners">
+                        <i class="bi bi-trophy me-1"></i>Winners <span class="pill-count" id="winnersCountPill">0</span>
+                    </button>
+                    <button type="button" class="filter-pill" data-tab="gallery">
+                        <i class="bi bi-images me-1"></i>Event Gallery <span class="pill-count" id="galleryCountPill">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 1: Organization Profile & Copy -->
+            <div id="tabProfilePane">
+                <form id="profileForm" novalidate>
+                    <div class="row g-4 align-items-start">
+                        <div class="col-lg-7">
+                            <div class="sb-card sb-card-accent">
+                                <h5 class="mb-1"><i class="bi bi-pencil-square me-2 text-purple"></i>About &amp; Organization Story</h5>
+                                <p class="text-muted-sb small mb-3">Edits here update the Home, About Us, Contact, and Footer text immediately while keeping built-in defaults as fallback.</p>
+
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="profEyebrow">Hero Organization Eyebrow</label>
+                                        <input type="text" id="profEyebrow" class="form-control" placeholder="Junior Genius Organization">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="profFounded">Founded Year</label>
+                                        <input type="text" id="profFounded" class="form-control" placeholder="2024">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="profAnnouncement">Homepage Announcement Pill (optional)</label>
+                                        <input type="text" id="profAnnouncement" class="form-control"
+                                            placeholder="e.g. Nationwide School Entries Now Open!">
+                                        <div class="small text-muted-sb mt-1">Leave blank to hide the announcement pill on the homepage hero.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="profTagline">Organization Tagline</label>
+                                        <input type="text" id="profTagline" class="form-control" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="profAboutHeadline">About Page Headline</label>
+                                        <input type="text" id="profAboutHeadline" class="form-control" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="profAboutStory">Our Story (About Us)</label>
+                                        <textarea id="profAboutStory" class="form-control" rows="4" required></textarea>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="profMission">Mission Statement</label>
+                                        <textarea id="profMission" class="form-control" rows="3" required></textarea>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="profVision">Vision Statement</label>
+                                        <textarea id="profVision" class="form-control" rows="3" required></textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="profAwards">Awards &amp; Prizes Summary</label>
+                                        <textarea id="profAwards" class="form-control" rows="3" required></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="sb-card mb-3">
+                                <h5 class="mb-1"><i class="bi bi-telephone-fill me-2 text-purple"></i>Contact &amp; Socials</h5>
+                                <p class="text-muted-sb small mb-3">Syncs across Contact, Support, FAQ, and Site Footer.</p>
+
+                                <div class="mb-3">
+                                    <label class="form-label" for="profEmail">Official Support Email</label>
+                                    <input type="email" id="profEmail" class="form-control" placeholder="juniorgeniuscompetition@gmail.com">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="profPhones">Support Phone Numbers (comma-separated)</label>
+                                    <input type="text" id="profPhones" class="form-control" placeholder="+233 547272733, +233 55 677 5815">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="profWhatsapp">WhatsApp Number</label>
+                                    <input type="text" id="profWhatsapp" class="form-control" placeholder="0547272733">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="profLocation">Office Location / Coverage</label>
+                                    <input type="text" id="profLocation" class="form-control" placeholder="Accra, Ghana (Serving Participating Schools Nationwide)">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="profHours">Support Hours</label>
+                                    <input type="text" id="profHours" class="form-control" placeholder="Monday – Saturday, 8:30 AM – 5:30 PM GMT">
+                                </div>
+
+                                <hr class="my-3">
+                                <h6 class="small text-uppercase text-muted-sb fw-bold mb-2">Social Media URLs (optional)</h6>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <input type="url" id="profSocialFb" class="form-control form-control-sm" placeholder="https://facebook.com/...">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="url" id="profSocialIg" class="form-control form-control-sm" placeholder="https://instagram.com/...">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="url" id="profSocialTt" class="form-control form-control-sm" placeholder="https://tiktok.com/@...">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="url" id="profSocialYt" class="form-control form-control-sm" placeholder="https://youtube.com/...">
+                                    </div>
+                                </div>
+
+                                <div id="profileErr" class="sb-alert sb-alert-danger d-none mb-3 small"></div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-honey" id="saveProfileBtn">
+                                        <i class="bi bi-check2-circle me-1"></i>Save Website Details
+                                    </button>
+                                    <button type="button" class="btn btn-outline-navy btn-sm" id="resetProfileDefaultsBtn">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Fill Built-In Defaults
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TAB 2: Competition Winners (Hall of Fame) -->
+            <div id="tabWinnersPane" class="d-none">
+                <div class="sb-card mb-3 p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="input-group" style="max-width:260px;">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" id="winnerSearch" class="form-control" placeholder="Search winner, school, prize…">
+                            </div>
+                            <select id="winnerYearFilter" class="form-select" style="max-width:150px;">
+                                <option value="all">All Years</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-honey" id="addWinnerBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Competition Winner
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sb-card p-0 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="sb-table">
+                            <thead>
+                                <tr>
+                                    <th>Winner</th>
+                                    <th>Competition &amp; Edition</th>
+                                    <th>Position &amp; Prize</th>
+                                    <th>Visibility</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="winnersTbody">
+                                <tr><td colspan="5" class="text-center py-4 text-muted-sb">Loading winners…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Event Gallery & Highlights -->
+            <div id="tabGalleryPane" class="d-none">
+                <div class="sb-card mb-3 p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="small text-muted-sb">
+                            Published images appear on <a href="../gallery.html" target="_blank" rel="noopener">Winners &amp; Gallery</a>.
+                        </div>
+                        <button type="button" class="btn btn-honey" id="addGalleryBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Gallery Highlight
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row g-3" id="galleryAdminGrid">
+                    <div class="col-12 text-center py-4 text-muted-sb">Loading gallery…</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Winner Add / Edit Modal -->
+    <div class="modal fade" id="winnerModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <form id="winnerForm" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="winnerModalTitle">Add Competition Winner</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="winId">
+
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label" for="winCompSelect">Link Competition (optional)</label>
+                                <select id="winCompSelect" class="form-select">
+                                    <option value="">Custom / Manual Competition Name</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="winYear">Edition Year *</label>
+                                <input type="number" id="winYear" class="form-control" min="2000" max="2100" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="winCompName">Competition Title *</label>
+                                <input type="text" id="winCompName" class="form-control" placeholder="e.g. Junior Genius Competition 2026" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="winName">Winner Full Name *</label>
+                                <input type="text" id="winName" class="form-control" placeholder="Contestant full name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="winPosition">Award / Position Title *</label>
+                                <input type="text" id="winPosition" class="form-control" list="winPositionPresets"
+                                    placeholder="e.g. 1st Place — Champion" required>
+                                <datalist id="winPositionPresets">
+                                    <option value="1st Place — Champion">
+                                    <option value="2nd Place — 1st Runner-Up">
+                                    <option value="3rd Place — 2nd Runner-Up">
+                                    <option value="Best Speller — Stage Finalist">
+                                </datalist>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="winGrade">Grade / Division</label>
+                                <input type="text" id="winGrade" class="form-control" placeholder="e.g. Grade 6">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="winSchool">School Name</label>
+                                <input type="text" id="winSchool" class="form-control" placeholder="Optional">
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label" for="winPrize">Prize / Award Received</label>
+                                <input type="text" id="winPrize" class="form-control" placeholder="e.g. Gold Trophy, GHS 1,500 Scholarship &amp; Books">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="winSortOrder">Display Order</label>
+                                <input type="number" id="winSortOrder" class="form-control" value="1" min="1" max="9999">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="winQuote">Highlight Quote / Achievement Note (optional)</label>
+                                <textarea id="winQuote" class="form-control" rows="2" placeholder="Optional short note or winning word / quote"></textarea>
+                            </div>
+
+                            <!-- Photo Upload -->
+                            <div class="col-12">
+                                <label class="form-label" for="winPhotoFile">Winner Photo (optional, max 5 MB)</label>
+                                <input type="file" id="winPhotoFile" class="form-control mb-2"
+                                    accept="image/png,image/jpeg,image/webp,image/gif">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">Image URL</span>
+                                    <input type="url" id="winPhotoUrl" class="form-control" placeholder="https://... (auto-filled on upload)">
+                                    <button type="button" class="btn btn-outline-secondary" id="clearWinPhotoBtn">Clear</button>
+                                </div>
+                                <div id="winPhotoPreviewWrap" class="mt-2 d-none">
+                                    <img id="winPhotoPreviewImg" src="" alt="Winner preview" class="rounded border" style="max-height:140px;object-fit:cover;">
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="winFeatured" checked>
+                                    <label class="form-check-label fw-semibold" for="winFeatured">Feature on Homepage</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="winPublished" checked>
+                                    <label class="form-check-label fw-semibold" for="winPublished">Published on Public Site</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="winFormErr" class="sb-alert sb-alert-danger mt-3 d-none small"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-honey" id="saveWinnerBtn">
+                            <i class="bi bi-check2-circle me-1"></i>Save Winner
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Add / Edit Modal -->
+    <div class="modal fade" id="galleryModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <form id="galleryForm" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="galleryModalTitle">Add Gallery Highlight</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="galId">
+
+                        <div class="mb-3">
+                            <label class="form-label" for="galTitle">Title *</label>
+                            <input type="text" id="galTitle" class="form-control" placeholder="e.g. Grand Finale Stage Moments" required>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="galCategory">Category</label>
+                                <select id="galCategory" class="form-select">
+                                    <option value="Competition Day">Competition Day</option>
+                                    <option value="Award Ceremony">Award Ceremony</option>
+                                    <option value="Finalists">Finalists</option>
+                                    <option value="Workshop">Workshop</option>
+                                    <option value="Announcement">Announcement</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="galDate">Event Date (optional)</label>
+                                <input type="date" id="galDate" class="form-control">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="galCaption">Caption (optional)</label>
+                            <textarea id="galCaption" class="form-control" rows="2" placeholder="Short description for visitors"></textarea>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="galSortOrder">Display Order</label>
+                                <input type="number" id="galSortOrder" class="form-control" value="1" min="1" max="9999">
+                            </div>
+                            <div class="col-sm-6 d-flex align-items-end">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="galPublished" checked>
+                                    <label class="form-check-label fw-semibold" for="galPublished">Published</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="galPhotoFile">Photo * (max 5 MB)</label>
+                            <input type="file" id="galPhotoFile" class="form-control mb-2"
+                                accept="image/png,image/jpeg,image/webp,image/gif">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">Image URL</span>
+                                <input type="url" id="galPhotoUrl" class="form-control" placeholder="https://... (auto-filled on upload)">
+                                <button type="button" class="btn btn-outline-secondary" id="clearGalPhotoBtn">Clear</button>
+                            </div>
+                            <div id="galPhotoPreviewWrap" class="mt-2 d-none">
+                                <img id="galPhotoPreviewImg" src="" alt="Gallery preview" class="rounded border" style="max-height:150px;object-fit:cover;">
+                            </div>
+                        </div>
+
+                        <div id="galFormErr" class="sb-alert sb-alert-danger mt-3 d-none small"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-honey" id="saveGalleryBtn">
+                            <i class="bi bi-check2-circle me-1"></i>Save Photo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Delete Confirmation Modal (Winner or Gallery item) -->
+    <div class="modal fade" id="deleteCmsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-1"></i>Confirm Deletion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="deleteCmsPrompt">Are you sure you want to permanently remove this item from the website?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDeleteCmsBtn">Delete Permanently</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="assets/js/admin.js"></script>
+    <script>
+        let winnersList = [];
+        let galleryList = [];
+        let compsList = [];
+        let activeTab = 'profile';
+        let winnerModal, galleryModal, deleteCmsModal;
+        let pendingDelete = null;
+        let winObjUrl = null;
+        let galObjUrl = null;
+
+        const SITE_MEDIA_BUCKET = 'site-media';
+
+        function revokeObjUrl(type) {
+            if (type === 'winner' && winObjUrl) { URL.revokeObjectURL(winObjUrl); winObjUrl = null; }
+            if (type === 'gallery' && galObjUrl) { URL.revokeObjectURL(galObjUrl); galObjUrl = null; }
+        }
+
+        function updateImgPreview(wrapId, imgId, url) {
+            const wrap = document.getElementById(wrapId);
+            const img = document.getElementById(imgId);
+            if (!wrap || !img) return;
+            const safe = safeHttpUrl(url) || (String(url || '').startsWith('blob:') ? url : '');
+            if (safe) {
+                img.src = safe;
+                wrap.classList.remove('d-none');
+            } else {
+                img.src = '';
+                wrap.classList.add('d-none');
+            }
+        }
+
+        function bindImageInput(fileId, urlId, clearId, previewWrapId, previewImgId, errId, type) {
+            const fileEl = document.getElementById(fileId);
+            const urlEl = document.getElementById(urlId);
+            const clearEl = document.getElementById(clearId);
+            const errEl = document.getElementById(errId);
+
+            fileEl.addEventListener('change', (e) => {
+                errEl.classList.add('d-none');
+                revokeObjUrl(type);
+                const file = e.target.files?.[0];
+                if (!file) {
+                    updateImgPreview(previewWrapId, previewImgId, urlEl.value.trim());
+                    return;
+                }
+                if (!file.type.startsWith('image/')) {
+                    fileEl.value = '';
+                    errEl.textContent = 'Please select a valid image (PNG, JPG, WebP, or GIF).';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    fileEl.value = '';
+                    errEl.textContent = 'Image must be 5 MB or smaller.';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+                const objUrl = URL.createObjectURL(file);
+                if (type === 'winner') winObjUrl = objUrl;
+                else galObjUrl = objUrl;
+                updateImgPreview(previewWrapId, previewImgId, objUrl);
+            });
+
+            urlEl.addEventListener('input', () => {
+                fileEl.value = '';
+                revokeObjUrl(type);
+                updateImgPreview(previewWrapId, previewImgId, urlEl.value.trim());
+            });
+
+            clearEl.addEventListener('click', () => {
+                fileEl.value = '';
+                urlEl.value = '';
+                revokeObjUrl(type);
+                updateImgPreview(previewWrapId, previewImgId, '');
+            });
+        }
+
+        async function uploadToSiteMedia(file, folder) {
+            const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+            const ext = extMatch ? extMatch[1].toLowerCase() : 'png';
+            const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            const { error } = await sb.storage
+                .from(SITE_MEDIA_BUCKET)
+                .upload(path, file, { cacheControl: '3600', upsert: false });
+            if (error) throw new Error(`Image upload failed: ${error.message}`);
+            const { data } = sb.storage.from(SITE_MEDIA_BUCKET).getPublicUrl(path);
+            return data.publicUrl;
+        }
+
+        async function removeOldSiteMedia(url) {
+            const marker = `/storage/v1/object/public/${SITE_MEDIA_BUCKET}/`;
+            const idx = String(url || '').indexOf(marker);
+            if (idx === -1) return;
+            const path = decodeURIComponent(String(url).slice(idx + marker.length).split('?')[0]);
+            if (path) await sb.storage.from(SITE_MEDIA_BUCKET).remove([path]).catch(() => {});
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('#cmsTabs .filter-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tab);
+            });
+            document.getElementById('tabProfilePane').classList.toggle('d-none', tab !== 'profile');
+            document.getElementById('tabWinnersPane').classList.toggle('d-none', tab !== 'winners');
+            document.getElementById('tabGalleryPane').classList.toggle('d-none', tab !== 'gallery');
+            document.getElementById('quickAddWinnerBtn').classList.toggle('d-none', tab !== 'winners');
+            document.getElementById('quickAddGalleryBtn').classList.toggle('d-none', tab !== 'gallery');
+        }
+
+        function populateProfileForm(row) {
+            const base = getSiteConfig();
+            const d = row || {};
+            document.getElementById('profEyebrow').value = d.hero_eyebrow ?? base.heroEyebrow;
+            document.getElementById('profFounded').value = d.founded_year ?? base.foundedYear;
+            document.getElementById('profAnnouncement').value = d.hero_announcement ?? base.heroAnnouncement ?? '';
+            document.getElementById('profTagline').value = d.organization_tagline ?? base.tagline;
+            document.getElementById('profAboutHeadline').value = d.about_headline ?? base.aboutHeadline;
+            document.getElementById('profAboutStory').value = d.about_story ?? base.aboutStory;
+            document.getElementById('profMission').value = d.mission_text ?? base.missionText;
+            document.getElementById('profVision').value = d.vision_text ?? base.visionText;
+            document.getElementById('profAwards').value = d.awards_summary ?? base.awardsSummary;
+            document.getElementById('profEmail').value = d.support_email ?? base.supportEmail;
+            const phones = Array.isArray(d.support_phones) && d.support_phones.length ? d.support_phones : base.supportPhones;
+            document.getElementById('profPhones').value = phones.join(', ');
+            document.getElementById('profWhatsapp').value = d.whatsapp_number ?? base.paymentWhatsApp;
+            document.getElementById('profLocation').value = d.office_location ?? base.officeLocation;
+            document.getElementById('profHours').value = d.office_hours ?? base.officeHours;
+            const socials = d.social_links || {};
+            document.getElementById('profSocialFb').value = socials.facebook || '';
+            document.getElementById('profSocialIg').value = socials.instagram || '';
+            document.getElementById('profSocialTt').value = socials.tiktok || '';
+            document.getElementById('profSocialYt').value = socials.youtube || '';
+        }
+
+        async function loadAllCmsData() {
+            const [profRes, winRes, galRes, compRes] = await Promise.all([
+                sb.from('site_profile').select('*').eq('id', 1).maybeSingle(),
+                sb.from('competition_winners').select('*').order('edition_year', { ascending: false }).order('sort_order', { ascending: true }),
+                sb.from('site_gallery').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+                sb.from('competitions').select('id, name, event_date').order('event_date', { ascending: false }),
+            ]);
+
+            if (profRes.error && isSchemaMissingError(profRes.error)) {
+                showSchemaUpgradeNotice(profRes.error.message);
+            }
+            if (winRes.error && isSchemaMissingError(winRes.error)) {
+                showSchemaUpgradeNotice(winRes.error.message);
+            }
+            if (galRes.error && isSchemaMissingError(galRes.error)) {
+                showSchemaUpgradeNotice(galRes.error.message);
+            }
+
+            populateProfileForm(profRes.data || null);
+
+            compsList = compRes.data || [];
+            const compSelect = document.getElementById('winCompSelect');
+            compSelect.innerHTML = '<option value="">Custom / Manual Competition Name</option>' +
+                compsList.map(c => {
+                    const yr = c.event_date ? String(c.event_date).slice(0, 4) : '';
+                    return `<option value="${c.id}" data-name="${escapeHtml(c.name)}" data-year="${escapeHtml(yr)}">${escapeHtml(c.name)}${yr ? ` (${yr})` : ''}</option>`;
+                }).join('');
+
+            winnersList = winRes.data || [];
+            galleryList = galRes.data || [];
+
+            document.getElementById('winnersCountPill').textContent = winnersList.length;
+            document.getElementById('galleryCountPill').textContent = galleryList.length;
+
+            syncWinnerYearFilter();
+            renderWinnersTable();
+            renderGalleryGrid();
+        }
+
+        function syncWinnerYearFilter() {
+            const sel = document.getElementById('winnerYearFilter');
+            const prev = sel.value;
+            const years = [...new Set(winnersList.map(w => String(w.edition_year)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
+            sel.innerHTML = '<option value="all">All Years</option>' +
+                years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+            if (years.includes(prev)) sel.value = prev;
+        }
+
+        function renderWinnersTable() {
+            const tbody = document.getElementById('winnersTbody');
+            const q = document.getElementById('winnerSearch').value.trim().toLowerCase();
+            const yrFilter = document.getElementById('winnerYearFilter').value;
+
+            const filtered = winnersList.filter(w => {
+                if (yrFilter !== 'all' && String(w.edition_year) !== yrFilter) return false;
+                if (!q) return true;
+                return [w.winner_name, w.competition_name, w.school_name, w.position_title, w.prize_awarded, w.grade_label]
+                    .some(v => String(v || '').toLowerCase().includes(q));
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted-sb">No winners recorded yet. Click "Add Competition Winner" to publish your first champion.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(w => {
+                const photo = safeHttpUrl(w.photo_url);
+                return `
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      ${photo
+                          ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(w.winner_name)}" class="rounded border flex-shrink-0" style="width:42px;height:42px;object-fit:cover;">`
+                          : `<span class="avatar-circle flex-shrink-0">${escapeHtml(initialsFromName(w.winner_name))}</span>`}
+                      <div>
+                        <div class="fw-bold">${escapeHtml(w.winner_name)}</div>
+                        <div class="small text-muted-sb">${escapeHtml([w.grade_label, w.school_name].filter(Boolean).join(' • ') || '—')}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="fw-semibold">${escapeHtml(w.competition_name)}</div>
+                    <div class="small text-muted-sb">Edition ${escapeHtml(w.edition_year)} • Order #${escapeHtml(w.sort_order)}</div>
+                  </td>
+                  <td>
+                    <span class="badge-approved">${escapeHtml(w.position_title)}</span>
+                    ${w.prize_awarded ? `<div class="small text-muted-sb mt-1">${escapeHtml(w.prize_awarded)}</div>` : ''}
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column gap-1">
+                      <span class="${w.is_published ? 'badge-open' : 'badge-inactive'}">${w.is_published ? 'Published' : 'Hidden'}</span>
+                      ${w.is_featured ? '<span class="small text-purple fw-semibold"><i class="bi bi-star-fill me-1"></i>Homepage</span>' : ''}
+                    </div>
+                  </td>
+                  <td class="text-end">
+                    <div class="action-group justify-content-end">
+                      <button type="button" class="btn-icon" title="Edit winner" onclick="openWinnerModal('${w.id}')">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button type="button" class="btn-icon text-danger" title="Delete winner" onclick="askDeleteCms('winner', '${w.id}')">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderGalleryGrid() {
+            const grid = document.getElementById('galleryAdminGrid');
+            if (!galleryList.length) {
+                grid.innerHTML = '<div class="col-12"><div class="sb-card text-center py-5 text-muted-sb">No gallery highlights uploaded yet. Click "Add Gallery Highlight" to add photos.</div></div>';
+                return;
+            }
+            grid.innerHTML = galleryList.map(g => {
+                const img = safeHttpUrl(g.image_url);
+                return `
+                <div class="col-md-6 col-lg-4">
+                  <div class="sb-card p-0 overflow-hidden h-100 d-flex flex-column">
+                    ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(g.title)}" style="width:100%;height:190px;object-fit:cover;">` : ''}
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                      <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span class="badge-inactive">${escapeHtml(g.category || 'Highlight')}</span>
+                        <span class="${g.is_published ? 'badge-open' : 'badge-closed'}">${g.is_published ? 'Published' : 'Hidden'}</span>
+                      </div>
+                      <h6 class="mb-1">${escapeHtml(g.title)}</h6>
+                      ${g.event_date ? `<div class="small text-purple fw-semibold mb-1">${escapeHtml(formatDate(g.event_date))}</div>` : ''}
+                      ${g.caption ? `<p class="small text-muted-sb mb-3">${escapeHtml(g.caption)}</p>` : '<div class="mb-3"></div>'}
+                      <div class="mt-auto d-flex justify-content-end gap-2 pt-2 border-top">
+                        <button type="button" class="btn btn-outline-navy btn-sm" onclick="openGalleryModal('${g.id}')">
+                          <i class="bi bi-pencil me-1"></i>Edit
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="askDeleteCms('gallery', '${g.id}')">
+                          <i class="bi bi-trash3"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.openWinnerModal = (id = null) => {
+            const form = document.getElementById('winnerForm');
+            form.reset();
+            document.getElementById('winId').value = '';
+            document.getElementById('winFormErr').classList.add('d-none');
+            revokeObjUrl('winner');
+            updateImgPreview('winPhotoPreviewWrap', 'winPhotoPreviewImg', '');
+
+            if (id) {
+                const w = winnersList.find(x => String(x.id) === String(id));
+                if (!w) return;
+                document.getElementById('winnerModalTitle').textContent = 'Edit Competition Winner';
+                document.getElementById('winId').value = w.id;
+                document.getElementById('winCompSelect').value = w.competition_id || '';
+                document.getElementById('winYear').value = w.edition_year || new Date().getFullYear();
+                document.getElementById('winCompName').value = w.competition_name || '';
+                document.getElementById('winName').value = w.winner_name || '';
+                document.getElementById('winPosition').value = w.position_title || '';
+                document.getElementById('winGrade').value = w.grade_label || '';
+                document.getElementById('winSchool').value = w.school_name || '';
+                document.getElementById('winPrize').value = w.prize_awarded || '';
+                document.getElementById('winSortOrder').value = w.sort_order ?? 1;
+                document.getElementById('winQuote').value = w.quote_or_note || '';
+                document.getElementById('winPhotoUrl').value = w.photo_url || '';
+                document.getElementById('winFeatured').checked = w.is_featured !== false;
+                document.getElementById('winPublished').checked = w.is_published !== false;
+                updateImgPreview('winPhotoPreviewWrap', 'winPhotoPreviewImg', w.photo_url || '');
+            } else {
+                document.getElementById('winnerModalTitle').textContent = 'Add Competition Winner';
+                document.getElementById('winYear').value = new Date().getFullYear();
+                document.getElementById('winPosition').value = '1st Place — Champion';
+                document.getElementById('winSortOrder').value = winnersList.length + 1;
+                document.getElementById('winFeatured').checked = true;
+                document.getElementById('winPublished').checked = true;
+            }
+            winnerModal.show();
+        };
+
+        window.openGalleryModal = (id = null) => {
+            const form = document.getElementById('galleryForm');
+            form.reset();
+            document.getElementById('galId').value = '';
+            document.getElementById('galFormErr').classList.add('d-none');
+            revokeObjUrl('gallery');
+            updateImgPreview('galPhotoPreviewWrap', 'galPhotoPreviewImg', '');
+
+            if (id) {
+                const g = galleryList.find(x => String(x.id) === String(id));
+                if (!g) return;
+                document.getElementById('galleryModalTitle').textContent = 'Edit Gallery Highlight';
+                document.getElementById('galId').value = g.id;
+                document.getElementById('galTitle').value = g.title || '';
+                document.getElementById('galCategory').value = g.category || 'Competition Day';
+                document.getElementById('galDate').value = g.event_date ? String(g.event_date).slice(0, 10) : '';
+                document.getElementById('galCaption').value = g.caption || '';
+                document.getElementById('galSortOrder').value = g.sort_order ?? 1;
+                document.getElementById('galPublished').checked = g.is_published !== false;
+                document.getElementById('galPhotoUrl').value = g.image_url || '';
+                updateImgPreview('galPhotoPreviewWrap', 'galPhotoPreviewImg', g.image_url || '');
+            } else {
+                document.getElementById('galleryModalTitle').textContent = 'Add Gallery Highlight';
+                document.getElementById('galSortOrder').value = galleryList.length + 1;
+                document.getElementById('galPublished').checked = true;
+            }
+            galleryModal.show();
+        };
+
+        window.askDeleteCms = (kind, id) => {
+            const item = kind === 'winner'
+                ? winnersList.find(x => String(x.id) === String(id))
+                : galleryList.find(x => String(x.id) === String(id));
+            if (!item) return;
+            pendingDelete = { kind, item };
+            document.getElementById('deleteCmsPrompt').innerHTML = kind === 'winner'
+                ? `Remove winner <strong>${escapeHtml(item.winner_name)}</strong> (${escapeHtml(item.competition_name)}) permanently from the public website?`
+                : `Remove gallery photo <strong>${escapeHtml(item.title)}</strong> permanently from the public website?`;
+            deleteCmsModal.show();
+        };
+
+        async function saveProfile(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('profileErr');
+            const btn = document.getElementById('saveProfileBtn');
+            errEl.classList.add('d-none');
+
+            const email = document.getElementById('profEmail').value.trim();
+            if (email && !isValidEmail(email)) {
+                errEl.textContent = 'Please enter a valid support email address.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+
+            const phones = document.getElementById('profPhones').value
+                .split(/[\n,;]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const validateSocial = (id) => {
+                const v = document.getElementById(id).value.trim();
+                if (v && !/^https?:\/\//i.test(v)) throw new Error('Social links must start with http:// or https://.');
+                return v;
+            };
+
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                const payload = {
+                    id: 1,
+                    hero_eyebrow: document.getElementById('profEyebrow').value.trim() || DEFAULT_SITE_PROFILE.hero_eyebrow,
+                    founded_year: document.getElementById('profFounded').value.trim() || DEFAULT_SITE_PROFILE.founded_year,
+                    hero_announcement: document.getElementById('profAnnouncement').value.trim() || null,
+                    organization_tagline: document.getElementById('profTagline').value.trim() || DEFAULT_SITE_PROFILE.organization_tagline,
+                    about_headline: document.getElementById('profAboutHeadline').value.trim() || DEFAULT_SITE_PROFILE.about_headline,
+                    about_story: document.getElementById('profAboutStory').value.trim() || DEFAULT_SITE_PROFILE.about_story,
+                    mission_text: document.getElementById('profMission').value.trim() || DEFAULT_SITE_PROFILE.mission_text,
+                    vision_text: document.getElementById('profVision').value.trim() || DEFAULT_SITE_PROFILE.vision_text,
+                    awards_summary: document.getElementById('profAwards').value.trim() || DEFAULT_SITE_PROFILE.awards_summary,
+                    support_email: email || null,
+                    support_phones: phones,
+                    whatsapp_number: document.getElementById('profWhatsapp').value.trim() || null,
+                    office_location: document.getElementById('profLocation').value.trim() || DEFAULT_SITE_PROFILE.office_location,
+                    office_hours: document.getElementById('profHours').value.trim() || DEFAULT_SITE_PROFILE.office_hours,
+                    social_links: {
+                        facebook: validateSocial('profSocialFb'),
+                        instagram: validateSocial('profSocialIg'),
+                        tiktok: validateSocial('profSocialTt'),
+                        youtube: validateSocial('profSocialYt'),
+                    },
+                };
+
+                const { error } = await sb.from('site_profile').upsert(payload, { onConflict: 'id' });
+                if (error) {
+                    if (isSchemaMissingError(error)) showSchemaUpgradeNotice(error.message);
+                    throw new Error(error.message);
+                }
+
+                await fetchSiteProfile(true);
+                renderSiteFooter({ root: '../', target: document.querySelector('.admin-main'), adminMode: true });
+                showToast('Website details updated live', 'success');
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('d-none');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        async function saveWinner(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('winFormErr');
+            const btn = document.getElementById('saveWinnerBtn');
+            errEl.classList.add('d-none');
+
+            const id = document.getElementById('winId').value.trim();
+            const prev = id ? winnersList.find(x => String(x.id) === String(id)) : null;
+            const compName = document.getElementById('winCompName').value.trim();
+            const winnerName = document.getElementById('winName').value.trim();
+            const position = document.getElementById('winPosition').value.trim();
+            const year = Number(document.getElementById('winYear').value || new Date().getFullYear());
+            let photoUrl = document.getElementById('winPhotoUrl').value.trim() || null;
+            const photoFile = document.getElementById('winPhotoFile').files?.[0];
+
+            if (!compName || !winnerName || !position) {
+                errEl.textContent = 'Competition title, winner name, and award/position are required.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            if (photoUrl && !/^https?:\/\//i.test(photoUrl)) {
+                errEl.textContent = 'Photo URL must start with http:// or https://.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                if (photoFile) {
+                    photoUrl = await uploadToSiteMedia(photoFile, 'winners');
+                }
+                const payload = {
+                    competition_id: document.getElementById('winCompSelect').value || null,
+                    competition_name: compName,
+                    edition_year: year,
+                    winner_name: winnerName,
+                    position_title: position,
+                    grade_label: document.getElementById('winGrade').value.trim() || null,
+                    school_name: document.getElementById('winSchool').value.trim() || null,
+                    prize_awarded: document.getElementById('winPrize').value.trim() || null,
+                    quote_or_note: document.getElementById('winQuote').value.trim() || null,
+                    sort_order: Number(document.getElementById('winSortOrder').value || 100),
+                    photo_url: photoUrl,
+                    is_featured: document.getElementById('winFeatured').checked,
+                    is_published: document.getElementById('winPublished').checked,
+                };
+
+                const { error } = id
+                    ? await sb.from('competition_winners').update(payload).eq('id', id)
+                    : await sb.from('competition_winners').insert(payload);
+
+                if (error) {
+                    if (isSchemaMissingError(error)) showSchemaUpgradeNotice(error.message);
+                    throw new Error(error.message);
+                }
+
+                if (prev?.photo_url && prev.photo_url !== photoUrl) {
+                    await removeOldSiteMedia(prev.photo_url);
+                }
+
+                winnerModal.hide();
+                showToast(id ? 'Winner updated' : 'Winner published', 'success');
+                await loadAllCmsData();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('d-none');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        async function saveGalleryItem(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('galFormErr');
+            const btn = document.getElementById('saveGalleryBtn');
+            errEl.classList.add('d-none');
+
+            const id = document.getElementById('galId').value.trim();
+            const prev = id ? galleryList.find(x => String(x.id) === String(id)) : null;
+            const title = document.getElementById('galTitle').value.trim();
+            let imageUrl = document.getElementById('galPhotoUrl').value.trim();
+            const photoFile = document.getElementById('galPhotoFile').files?.[0];
+
+            if (!title) {
+                errEl.textContent = 'Please enter a photo title.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            if (!photoFile && !/^https?:\/\//i.test(imageUrl)) {
+                errEl.textContent = 'Upload an image file or enter a valid https:// image URL.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+
+            setBtnLoading(btn, true, 'Saving…');
+            try {
+                if (photoFile) {
+                    imageUrl = await uploadToSiteMedia(photoFile, 'gallery');
+                }
+                const payload = {
+                    title,
+                    category: document.getElementById('galCategory').value,
+                    event_date: document.getElementById('galDate').value || null,
+                    caption: document.getElementById('galCaption').value.trim() || null,
+                    sort_order: Number(document.getElementById('galSortOrder').value || 100),
+                    is_published: document.getElementById('galPublished').checked,
+                    image_url: imageUrl,
+                };
+
+                const { error } = id
+                    ? await sb.from('site_gallery').update(payload).eq('id', id)
+                    : await sb.from('site_gallery').insert(payload);
+
+                if (error) {
+                    if (isSchemaMissingError(error)) showSchemaUpgradeNotice(error.message);
+                    throw new Error(error.message);
+                }
+
+                if (prev?.image_url && prev.image_url !== imageUrl) {
+                    await removeOldSiteMedia(prev.image_url);
+                }
+
+                galleryModal.hide();
+                showToast(id ? 'Gallery photo updated' : 'Gallery photo added', 'success');
+                await loadAllCmsData();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('d-none');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        async function confirmDeleteCms() {
+            if (!pendingDelete) return;
+            const btn = document.getElementById('confirmDeleteCmsBtn');
+            const { kind, item } = pendingDelete;
+            const table = kind === 'winner' ? 'competition_winners' : 'site_gallery';
+            const mediaUrl = kind === 'winner' ? item.photo_url : item.image_url;
+
+            setBtnLoading(btn, true, 'Deleting…');
+            try {
+                const { error } = await sb.from(table).delete().eq('id', item.id);
+                if (error) throw new Error(error.message);
+                if (mediaUrl) await removeOldSiteMedia(mediaUrl);
+                deleteCmsModal.hide();
+                pendingDelete = null;
+                showToast(kind === 'winner' ? 'Winner deleted' : 'Gallery photo deleted', 'success');
+                await loadAllCmsData();
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                setBtnLoading(btn, false);
+            }
+        }
+
+        (async function () {
+            const ctx = await requireAdmin(); if (!ctx) return;
+            renderShell('website.html', ctx.admin);
+
+            winnerModal = new bootstrap.Modal(document.getElementById('winnerModal'));
+            galleryModal = new bootstrap.Modal(document.getElementById('galleryModal'));
+            deleteCmsModal = new bootstrap.Modal(document.getElementById('deleteCmsModal'));
+
+            document.querySelectorAll('#cmsTabs .filter-pill').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            document.getElementById('addWinnerBtn').addEventListener('click', () => openWinnerModal());
+            document.getElementById('quickAddWinnerBtn').addEventListener('click', () => openWinnerModal());
+            document.getElementById('addGalleryBtn').addEventListener('click', () => openGalleryModal());
+            document.getElementById('quickAddGalleryBtn').addEventListener('click', () => openGalleryModal());
+
+            document.getElementById('winCompSelect').addEventListener('change', (e) => {
+                const opt = e.target.options[e.target.selectedIndex];
+                if (opt && opt.value) {
+                    if (opt.dataset.name) document.getElementById('winCompName').value = opt.dataset.name;
+                    if (opt.dataset.year) document.getElementById('winYear').value = opt.dataset.year;
+                }
+            });
+
+            document.getElementById('winnerSearch').addEventListener('input', renderWinnersTable);
+            document.getElementById('winnerYearFilter').addEventListener('change', renderWinnersTable);
+
+            bindImageInput('winPhotoFile', 'winPhotoUrl', 'clearWinPhotoBtn', 'winPhotoPreviewWrap', 'winPhotoPreviewImg', 'winFormErr', 'winner');
+            bindImageInput('galPhotoFile', 'galPhotoUrl', 'clearGalPhotoBtn', 'galPhotoPreviewWrap', 'galPhotoPreviewImg', 'galFormErr', 'gallery');
+
+            document.getElementById('profileForm').addEventListener('submit', saveProfile);
+            document.getElementById('resetProfileDefaultsBtn').addEventListener('click', () => {
+                populateProfileForm({
+                    ...DEFAULT_SITE_PROFILE,
+                    support_email: SITE_INFO.supportEmail,
+                    support_phones: SITE_INFO.supportPhones,
+                    whatsapp_number: SITE_INFO.paymentWhatsApp,
+                });
+                showToast('Built-in defaults filled into the form (click Save to apply)', 'info');
+            });
+
+            document.getElementById('winnerForm').addEventListener('submit', saveWinner);
+            document.getElementById('galleryForm').addEventListener('submit', saveGalleryItem);
+            document.getElementById('confirmDeleteCmsBtn').addEventListener('click', confirmDeleteCms);
+
+            await loadAllCmsData();
+        })();
+    </script>
+</body>
+
+</html>

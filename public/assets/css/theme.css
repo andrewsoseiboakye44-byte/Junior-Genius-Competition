@@ -159,12 +159,47 @@ a:hover {
 }
 
 .sb-navbar .nav-link {
-    color: rgba(255, 255, 255, .84);
+    color: rgba(255, 255, 255, .86);
     font-weight: 500;
-    font-size: .94rem;
-    padding: .48rem .9rem;
+    font-size: .92rem;
+    padding: .46rem .78rem;
     border-radius: 10px;
+    white-space: nowrap;
     transition: color .15s, background .15s;
+}
+
+@media (min-width: 1200px) {
+    .sb-navbar .w-xl-auto {
+        width: auto !important;
+    }
+}
+
+.sb-footer-socials {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+
+.sb-social-link {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .16);
+    color: var(--sb-white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .92rem;
+    transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+
+.sb-social-link:hover,
+.sb-social-link:focus-visible {
+    background: var(--sb-honey);
+    border-color: var(--sb-honey);
+    color: var(--sb-navy);
+    transform: translateY(-1px);
 }
 
 .sb-navbar .nav-link:hover {

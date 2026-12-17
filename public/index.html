@@ -3,10 +3,10 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <title>Junior Genius Competition — Spelling Bee Registration</title>
+        <title>Junior Genius Competition — Official Organization &amp; Registration Portal</title>
         <meta
             name="description"
-            content="Register your child for the Junior Genius spelling bee competition. Fast, simple, and confirmed by SMS."
+            content="Official website for Junior Genius Competition: empowering young spellers across Ghana. Learn about us, view active competitions, celebrate winners, track entries, and register online."
         />
 
         <link rel="canonical" href="https://juniorgeniuscompetition.com/" />
@@ -21,6 +21,7 @@
         />
         <link href="assets/css/theme.css" rel="stylesheet" />
         <link href="assets/css/home.css" rel="stylesheet" />
+        <link href="assets/css/pages.css" rel="stylesheet" />
     </head>
 
     <body>
@@ -31,9 +32,12 @@
             <div class="container position-relative" style="z-index: 2">
                 <div class="row align-items-center g-4 g-xl-5">
                     <div class="col-lg-7 hero-copy-col">
-                        <span class="hero-badge" id="statusBadge">
-                            <i class="bi bi-hourglass-split"></i> Loading…
-                        </span>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="hero-badge" id="statusBadge">
+                                <i class="bi bi-hourglass-split"></i> Loading…
+                            </span>
+                            <span class="hero-chip d-none" id="heroAnnouncementPill"></span>
+                        </div>
                         <h1 class="mt-3 mb-2" id="heroTitle">Junior Genius Competition</h1>
                         <p class="lead mb-3" id="heroDesc">Loading competition details. Please wait a moment…</p>
                         <div class="hero-meta-strip d-none" id="heroMetaStrip"></div>
@@ -149,6 +153,83 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        <!-- ===== ABOUT & EXPLORE THE ORGANIZATION ===== -->
+        <section class="container my-4 my-lg-5" id="orgOverviewSection">
+            <div class="sb-card sb-card-lg sb-card-accent">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-6">
+                        <span class="section-eyebrow">About the Organization</span>
+                        <h2 class="mb-2" id="homeAboutHeadline">Nurturing Confident Young Scholars Across Ghana</h2>
+                        <p class="text-muted-sb mb-3" id="homeMissionText">
+                            To inspire excellence in spelling, comprehension, and public expression through fair, welcoming, stage-structured academic competitions for students across Ghana.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="about.html" class="btn btn-navy">
+                                <i class="bi bi-info-circle me-1"></i> About Our Organization
+                            </a>
+                            <a href="contact.html" class="btn btn-outline-navy">
+                                <i class="bi bi-chat-dots me-1"></i> School &amp; Partner Inquiries
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <a href="competitions.html" class="text-decoration-none d-block h-100">
+                                    <div class="org-card p-3">
+                                        <span class="org-icon-box org-icon-purple mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-layers-fill"></i></span>
+                                        <h6 class="mb-1">Competitions &amp; Rules</h6>
+                                        <p class="small text-muted-sb mb-0">Explore active editions, multi-stage rules &amp; archive.</p>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-sm-6">
+                                <a href="gallery.html" class="text-decoration-none d-block h-100">
+                                    <div class="org-card p-3">
+                                        <span class="org-icon-box org-icon-honey mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-trophy-fill"></i></span>
+                                        <h6 class="mb-1">Winners &amp; Gallery</h6>
+                                        <p class="small text-muted-sb mb-0">Celebrate champions, awards &amp; event moments.</p>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-sm-6">
+                                <a href="lookup.html" class="text-decoration-none d-block h-100">
+                                    <div class="org-card p-3">
+                                        <span class="org-icon-box org-icon-sky mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-search"></i></span>
+                                        <h6 class="mb-1">Track Registration</h6>
+                                        <p class="small text-muted-sb mb-0">Follow stages, verify payment &amp; get PDF forms.</p>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-sm-6">
+                                <a href="contact.html" class="text-decoration-none d-block h-100">
+                                    <div class="org-card p-3">
+                                        <span class="org-icon-box org-icon-emerald mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-headset"></i></span>
+                                        <h6 class="mb-1">Support &amp; Schools</h6>
+                                        <p class="small text-muted-sb mb-0">Direct WhatsApp &amp; Email desk for guardians &amp; schools.</p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== FEATURED CHAMPIONS (shown when published winners exist) ===== -->
+        <section class="container my-4 my-lg-5 d-none" id="homeWinnersSection">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+                <div>
+                    <span class="section-eyebrow">Hall of Fame</span>
+                    <h2 class="mb-0">Meet Our Champions</h2>
+                </div>
+                <a href="gallery.html" class="btn btn-outline-navy btn-sm">
+                    View Winners &amp; Gallery <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="row g-4" id="homeWinnersGrid"></div>
         </section>
 
         <!-- ===== FAQ ===== -->
@@ -274,8 +355,8 @@
                         Reach our support team directly on WhatsApp or phone for payment confirmation and registration assistance.
                     </p>
                     <div class="faq-help-actions" id="faqHelpActions"></div>
-                    <a href="lookup.html" class="faq-lookup-link">
-                        <span>Track or check a registration</span>
+                    <a href="contact.html" class="faq-lookup-link">
+                        <span>Visit Contact &amp; Support Page</span>
                         <i class="bi bi-arrow-right"></i>
                     </a>
                 </aside>
@@ -307,6 +388,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="assets/js/config.js"></script>
         <script src="assets/js/utils.js"></script>
+        <script src="assets/js/org.js"></script>
         <script src="assets/js/home.js"></script>
     </body>
 </html>
