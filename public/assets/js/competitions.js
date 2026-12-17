@@ -129,6 +129,75 @@ function renderEmptyCompetitionState(errorMsg = '') {
       </div>`;
 }
 
+function formatNoticeBodyHtml(rawText, tagClass = '') {
+    const clean = String(rawText || '').trim();
+    if (!clean) return '';
+    const match = clean.match(/^(IMPORTANT|NOTE|NOTICE|WARNING)\s*:\s*([\s\S]+)$/i);
+    if (match) {
+        const tag = match[1].charAt(0).toUpperCase() + match[1].slice(1).toLowerCase();
+        return `<span class="comp-notice-tag ${tagClass}">${escapeHtml(tag)}</span> ${escapeHtml(match[2].trim())}`;
+    }
+    return escapeHtml(clean);
+}
+
+function buildNoticesRowHtml(comp, displayFeeLabel, displayFeeText, displayFeeNote) {
+    const elig = getEligibilityBreakdown(comp);
+    const hasGradeChips = elig.gradesList.length > 0;
+    const hasEligNote = Boolean(elig.note);
+    const showEligCard = hasGradeChips || hasEligNote || Boolean(elig.ageLabel);
+    const hasFeeNote = Boolean(displayFeeNote && String(displayFeeNote).trim());
+
+    if (!showEligCard && !hasFeeNote) return '';
+
+    const colClass = showEligCard && hasFeeNote ? 'col-lg-6' : 'col-12';
+
+    const eligTitle = elig.mode === 'grade'
+        ? 'Grade Eligibility &amp; Entry Notice'
+        : elig.mode === 'grade_and_age'
+            ? 'Grade, Age &amp; Entry Notice'
+            : elig.mode === 'age'
+                ? 'Age Eligibility &amp; Entry Notice'
+                : 'Eligibility &amp; Entry Notice';
+    const eligIcon = elig.mode === 'age' ? 'bi-calendar-heart-fill' : 'bi-mortarboard-fill';
+
+    const bracketHtml = hasGradeChips
+        ? `<div class="comp-grade-chips">
+            ${elig.gradesList.map(g => `<span class="comp-grade-chip">${escapeHtml(g)}</span>`).join('')}
+            ${elig.ageLabel ? `<span class="comp-grade-chip is-age">${escapeHtml(elig.ageLabel)}</span>` : ''}
+          </div>`
+        : elig.bracketLabel && elig.bracketLabel !== 'Open to all'
+            ? `<div class="comp-grade-chips"><span class="comp-grade-chip ${elig.mode === 'age' ? 'is-age' : ''}">${escapeHtml(elig.bracketLabel)}</span></div>`
+            : '';
+
+    const eligCardHtml = showEligCard ? `
+      <div class="${colClass}">
+        <div class="comp-notice-card is-eligibility">
+          <div class="comp-notice-header">
+            <span class="comp-notice-icon icon-purple"><i class="bi ${eligIcon}"></i></span>
+            <h6 class="mb-0">${eligTitle}</h6>
+          </div>
+          ${bracketHtml}
+          ${hasEligNote ? `<p class="comp-notice-text mb-0">${formatNoticeBodyHtml(elig.note)}</p>` : ''}
+        </div>
+      </div>` : '';
+
+    const feeCardHtml = hasFeeNote ? `
+      <div class="${colClass}">
+        <div class="comp-notice-card is-payment">
+          <div class="comp-notice-header justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              <span class="comp-notice-icon icon-honey"><i class="bi bi-wallet2"></i></span>
+              <h6 class="mb-0">Payment &amp; Registration Note</h6>
+            </div>
+            <span class="comp-notice-amount">${escapeHtml(displayFeeLabel)}: ${escapeHtml(displayFeeText)}</span>
+          </div>
+          <p class="comp-notice-text mb-0">${formatNoticeBodyHtml(displayFeeNote, 'is-honey')}</p>
+        </div>
+      </div>` : '';
+
+    return `<div class="row g-3 mt-3">${eligCardHtml}${feeCardHtml}</div>`;
+}
+
 function renderActiveCompetitionBox(comp) {
     const box = document.getElementById('activeCompBox');
     if (!box) return;
@@ -151,6 +220,8 @@ function renderActiveCompetitionBox(comp) {
         ? (spotlightStage.fee_amount ?? (spotlightNum === 1 ? comp.fee_amount : 0) ?? 0)
         : (comp.fee_amount ?? 0);
     const displayFeeNote = spotlightStage?.fee_note || (spotlightNum === 1 ? comp.fee_note : '');
+    const displayFeeLabel = comp.has_stages ? `Stage ${spotlightNum} Fee` : 'Entry Fee';
+    const displayFeeText = Number(displayFee) > 0 ? `GHS ${displayFee}` : 'Free';
     const displayCloses = spotlightStage?.registration_closes_at || comp.registration_closes_at;
     const displayOpens = spotlightStage?.registration_opens_at || comp.registration_opens_at;
 
@@ -167,58 +238,55 @@ function renderActiveCompetitionBox(comp) {
         primaryStatusPill = `<span class="comp-pill comp-pill-closed"><i class="bi bi-x-circle-fill"></i> ${closedLabel}</span>`;
     }
 
+    const elig = getEligibilityBreakdown(comp);
     const flyerUrl = safeHttpUrl(comp.flyer_url);
     const hasFlyer = Boolean(flyerUrl);
     const rulesText = String(comp.competition_rules || '').trim();
     const isAdvWindowOpen = Boolean(!win.open && activeAdvStage);
+    const noticesHtml = buildNoticesRowHtml(comp, displayFeeLabel, displayFeeText, displayFeeNote);
 
     box.innerHTML = `
       <div class="sb-card sb-card-lg sb-card-accent">
-        <div class="row g-4 align-items-start">
-          <div class="${hasFlyer ? 'col-lg-8' : 'col-12'}" id="compMainCol">
+        <div class="row g-4 align-items-lg-center">
+          <div class="${hasFlyer ? 'col-lg-6 col-xl-5 order-2 order-lg-1' : 'col-12'}" id="compMainCol">
             <div class="comp-spotlight-pills">
               ${primaryStatusPill}
               ${comp.has_stages ? `<span class="comp-pill comp-pill-purple"><i class="bi bi-layers-fill"></i> ${stages.length} Stage${stages.length === 1 ? '' : 's'}</span>` : ''}
+              <span class="comp-pill comp-pill-grade"><i class="bi bi-mortarboard-fill"></i> ${escapeHtml(elig.bracketLabel)}</span>
             </div>
 
             <h2 class="mb-2">${escapeHtml(comp.name)}</h2>
-            <p class="text-muted-sb mb-3">${escapeHtml(comp.description || 'Official Junior Genius competition edition.')}</p>
+            <p class="text-muted-sb mb-3" style="white-space:pre-line;">${escapeHtml(comp.description || 'Official Junior Genius competition edition.')}</p>
 
-            <div class="comp-kpi-grid">
-              <div class="comp-kpi-tile">
-                <span class="comp-kpi-icon icon-purple"><i class="bi bi-calendar-event"></i></span>
-                <div class="comp-kpi-body">
-                  <div class="comp-kpi-label">${isAdvWindowOpen ? `Stage ${spotlightNum} Date` : 'Event Date'}</div>
-                  <div class="comp-kpi-value">${escapeHtml(formatDate(displayDate) || 'TBA')}</div>
+            <div class="comp-facts-grid">
+              <div class="comp-fact-item">
+                <span class="comp-fact-icon icon-purple"><i class="bi bi-calendar-event"></i></span>
+                <div class="comp-fact-body">
+                  <span class="comp-fact-label">${isAdvWindowOpen ? `Stage ${spotlightNum} Date` : 'Event Date'}</span>
+                  <strong class="comp-fact-value">${escapeHtml(formatDate(displayDate) || 'TBA')}</strong>
                 </div>
               </div>
-              <div class="comp-kpi-tile">
-                <span class="comp-kpi-icon icon-pink"><i class="bi bi-geo-alt"></i></span>
-                <div class="comp-kpi-body">
-                  <div class="comp-kpi-label">${isAdvWindowOpen ? `Stage ${spotlightNum} Venue` : 'Venue'}</div>
-                  <div class="comp-kpi-value">${escapeHtml(displayVenue)}</div>
+              <div class="comp-fact-item">
+                <span class="comp-fact-icon icon-pink"><i class="bi bi-geo-alt"></i></span>
+                <div class="comp-fact-body">
+                  <span class="comp-fact-label">${isAdvWindowOpen ? `Stage ${spotlightNum} Venue` : 'Venue'}</span>
+                  <strong class="comp-fact-value">${escapeHtml(displayVenue)}</strong>
                 </div>
               </div>
-              <div class="comp-kpi-tile">
-                <span class="comp-kpi-icon icon-honey"><i class="bi bi-cash-coin"></i></span>
-                <div class="comp-kpi-body">
-                  <div class="comp-kpi-label">${comp.has_stages ? `Stage ${spotlightNum} Fee` : 'Entry Fee'}</div>
-                  <div class="comp-kpi-value">${Number(displayFee) > 0 ? `GHS ${escapeHtml(displayFee)}` : 'Free'}</div>
-                  ${displayFeeNote ? `<div class="small text-muted-sb">${escapeHtml(displayFeeNote)}</div>` : ''}
+              <div class="comp-fact-item">
+                <span class="comp-fact-icon icon-honey"><i class="bi bi-cash-coin"></i></span>
+                <div class="comp-fact-body">
+                  <span class="comp-fact-label">${escapeHtml(displayFeeLabel)}</span>
+                  <strong class="comp-fact-value">${escapeHtml(displayFeeText)}</strong>
                 </div>
               </div>
-              <div class="comp-kpi-tile">
-                <span class="comp-kpi-icon icon-sky"><i class="bi bi-clock-history"></i></span>
-                <div class="comp-kpi-body">
-                  <div class="comp-kpi-label">${win.state === 'scheduled' && !activeAdvStage ? 'Opens' : 'Closes'}</div>
-                  <div class="comp-kpi-value">${escapeHtml(formatDateTime(win.state === 'scheduled' && !activeAdvStage ? displayOpens : displayCloses))}</div>
+              <div class="comp-fact-item">
+                <span class="comp-fact-icon icon-sky"><i class="bi bi-clock-history"></i></span>
+                <div class="comp-fact-body">
+                  <span class="comp-fact-label">${win.state === 'scheduled' && !activeAdvStage ? 'Registration Opens' : 'Registration Closes'}</span>
+                  <strong class="comp-fact-value">${escapeHtml(formatDateTime(win.state === 'scheduled' && !activeAdvStage ? displayOpens : displayCloses))}</strong>
                 </div>
               </div>
-            </div>
-
-            <div class="comp-elig-banner">
-              <i class="bi bi-shield-check text-purple fs-5 flex-shrink-0"></i>
-              <div><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}</div>
             </div>
 
             <div class="d-flex flex-wrap gap-2 comp-cta-row">
@@ -240,18 +308,23 @@ function renderActiveCompetitionBox(comp) {
             </div>
           </div>
           ${hasFlyer ? `
-          <div class="col-lg-4" id="compFlyerCol">
+          <div class="col-lg-6 col-xl-7 order-1 order-lg-2" id="compFlyerCol">
             <div class="comp-flyer-card">
               <button type="button" class="comp-flyer-preview-btn" id="compFlyerPreview" aria-label="View full competition flyer">
                 <img src="${escapeHtml(flyerUrl)}" alt="${escapeHtml(comp.name)} flyer"
-                  onerror="document.getElementById('compFlyerCol')?.remove();document.getElementById('compMainCol')?.classList.replace('col-lg-8','col-12');">
+                  onerror="document.getElementById('compFlyerCol')?.remove();const m=document.getElementById('compMainCol');if(m)m.className='col-12';">
               </button>
-              <button type="button" class="btn btn-ghost btn-sm mt-2" id="compFlyerZoomBtn">
-                <i class="bi bi-arrows-fullscreen me-1"></i>View Full Flyer
-              </button>
+              <div class="comp-flyer-footer">
+                <span class="small fw-semibold text-muted-sb"><i class="bi bi-image me-1 text-purple"></i>Official Competition Flyer</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="compFlyerZoomBtn">
+                  <i class="bi bi-arrows-fullscreen me-1"></i>Enlarge Flyer
+                </button>
+              </div>
             </div>
           </div>` : ''}
         </div>
+
+        ${noticesHtml}
 
         ${comp.has_stages && stages.length ? `
           <hr class="my-4">
@@ -281,7 +354,7 @@ function renderActiveCompetitionBox(comp) {
                       </div>
                       <h6 class="mb-1">${escapeHtml(st.name)}</h6>
                       <div class="comp-stage-fee">${Number(st.fee_amount || 0) > 0 ? `GHS ${escapeHtml(st.fee_amount)}` : 'Free'}</div>
-                      <div class="stage-detail-list">
+                      <div class="stage-detail-list mb-3">
                         <div class="stage-detail"><i class="bi bi-calendar-event"></i><span class="stage-detail-label">Date</span><strong>${escapeHtml(formatDate(stDate) || 'TBA')}</strong></div>
                         <div class="stage-detail"><i class="bi bi-geo-alt"></i><span class="stage-detail-label">Venue</span><strong>${escapeHtml(stVenue || 'TBA')}</strong></div>
                       </div>
@@ -345,7 +418,7 @@ function renderPastEditions(past) {
                 ${p.event_date ? escapeHtml(formatDate(p.event_date)) : 'Completed Edition'}
               </div>
               <h6 class="mb-1">${escapeHtml(p.name)}</h6>
-              <div class="small text-muted-sb mb-2">${escapeHtml(formatEligibilitySummary(p))}</div>
+              <div class="small text-muted-sb mb-2">${escapeHtml(getEligibilityBreakdown(p).bracketLabel)}</div>
               ${p.venue ? `<div class="small text-muted-sb"><i class="bi bi-geo-alt me-1 text-purple"></i>${escapeHtml(p.venue)}</div>` : ''}
               ${p.description ? `<p class="small text-muted-sb mt-2 mb-0">${escapeHtml(p.description)}</p>` : ''}
             </article>

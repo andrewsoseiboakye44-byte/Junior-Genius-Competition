@@ -262,52 +262,81 @@ function getGradeDisplay(reg) {
     return reg?.grade_label || reg?.grade?.label || '—';
 }
 
-function formatEligibilitySummary(c) {
-    if (!c) return 'Open to all';
+function getEligibilityBreakdown(c) {
+    if (!c) {
+        return {
+            mode: 'open',
+            bracketLabel: 'Open to all',
+            gradesList: [],
+            gradeLabel: '',
+            ageLabel: '',
+            note: '',
+        };
+    }
+
     const mode = getCompetitionMode(c);
     const note = c.eligibility_note && String(c.eligibility_note).trim()
         ? String(c.eligibility_note).trim()
         : '';
 
-    const parts = [];
+    let ageLabel = '';
     if (mode === 'age' || mode === 'grade_and_age') {
         if (c.min_age != null && c.max_age != null) {
-            parts.push(`Age ${c.min_age}–${c.max_age}`);
+            ageLabel = `Age ${c.min_age}–${c.max_age}`;
         } else if (c.min_age != null) {
-            parts.push(`Age ${c.min_age}+`);
+            ageLabel = `Age ${c.min_age}+`;
         } else if (c.max_age != null) {
-            parts.push(`Up to age ${c.max_age}`);
+            ageLabel = `Up to age ${c.max_age}`;
         }
     }
 
+    const gradesList = [];
+    let gradeLabel = '';
     if (mode === 'grade' || mode === 'grade_and_age') {
         const manualGrades = Array.isArray(c.eligible_grades)
             ? c.eligible_grades.map(g => String(g).trim()).filter(Boolean)
             : [];
+        manualGrades.forEach(g => gradesList.push(g));
+
         if (manualGrades.length === 1) {
-            parts.push(manualGrades[0]);
+            gradeLabel = manualGrades[0];
         } else if (manualGrades.length > 1 && manualGrades.length <= 3) {
-            parts.push(manualGrades.join(', '));
+            gradeLabel = manualGrades.join(', ');
         } else if (manualGrades.length > 3) {
-            parts.push(`${manualGrades[0]} to ${manualGrades[manualGrades.length - 1]}`);
+            gradeLabel = `${manualGrades[0]} to ${manualGrades[manualGrades.length - 1]}`;
         } else if (c.min_grade?.label || c.max_grade?.label) {
             if (c.min_grade?.label && c.max_grade?.label) {
-                parts.push(`${c.min_grade.label} to ${c.max_grade.label}`);
+                gradeLabel = `${c.min_grade.label} to ${c.max_grade.label}`;
             } else if (c.min_grade?.label) {
-                parts.push(`From ${c.min_grade.label} up`);
+                gradeLabel = `From ${c.min_grade.label} up`;
             } else {
-                parts.push(`Up to ${c.max_grade.label}`);
+                gradeLabel = `Up to ${c.max_grade.label}`;
             }
         }
     }
 
-    const baseSummary = parts.join(' • ');
-    if (note && baseSummary) {
-        return note.toLowerCase() === baseSummary.toLowerCase()
+    const parts = [ageLabel, gradeLabel].filter(Boolean);
+    const bracketLabel = parts.join(' • ') || 'Open to all';
+
+    return {
+        mode,
+        bracketLabel,
+        gradesList,
+        gradeLabel,
+        ageLabel,
+        note,
+    };
+}
+
+function formatEligibilitySummary(c) {
+    if (!c) return 'Open to all';
+    const { bracketLabel, note } = getEligibilityBreakdown(c);
+    if (note && bracketLabel && bracketLabel !== 'Open to all') {
+        return note.toLowerCase() === bracketLabel.toLowerCase()
             ? note
-            : `${baseSummary} • ${note}`;
+            : `${bracketLabel} • ${note}`;
     }
-    return baseSummary || note || 'Open to all';
+    return note || bracketLabel || 'Open to all';
 }
 
 function getQualificationStatusMeta(qStatus) {

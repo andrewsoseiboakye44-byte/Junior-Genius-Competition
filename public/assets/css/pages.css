@@ -479,100 +479,212 @@
     border: 1px solid #ddd6fe;
 }
 
-.comp-kpi-grid {
+.comp-pill-grade {
+    background: var(--sb-cream);
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+/* Open editorial key-facts layout (replaces tall bordered table boxes) */
+.comp-facts-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.7rem;
-    margin-bottom: 1rem;
+    gap: 1rem 1.35rem;
+    padding: 0.95rem 0;
+    margin-bottom: 1.15rem;
+    border-top: 1px solid var(--sb-gray-light);
+    border-bottom: 1px solid var(--sb-gray-light);
 }
 
-@media (min-width: 1200px) {
-    .comp-kpi-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-.comp-kpi-tile {
+.comp-fact-item {
     display: flex;
-    align-items: flex-start;
-    gap: 0.6rem;
-    background: var(--sb-bg);
-    border: 1px solid var(--sb-gray-light);
-    border-radius: 12px;
-    padding: 0.75rem 0.82rem;
+    align-items: center;
+    gap: 0.72rem;
     min-width: 0;
 }
 
-.comp-kpi-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+.comp-fact-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 0.95rem;
+    font-size: 1rem;
 }
 
-.comp-kpi-body {
+.comp-fact-body {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.comp-kpi-label {
+.comp-fact-label {
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--sb-gray);
+    line-height: 1.2;
 }
 
-.comp-kpi-value {
+.comp-fact-value {
     font-weight: 700;
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     color: var(--sb-ink);
     line-height: 1.3;
-    margin-top: 0.1rem;
+    margin-top: 0.12rem;
 }
 
-.comp-elig-banner {
+/* Full-width / balanced notices row (Eligibility & Payment Note) */
+.comp-notice-card {
+    background: #faf9fd;
+    border: 1px solid var(--sb-gray-light);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.comp-notice-card.is-eligibility {
+    background: linear-gradient(145deg, var(--sb-purple-soft) 0%, #faf9fd 100%);
+    border-color: #ddd6fe;
+}
+
+.comp-notice-card.is-payment {
+    background: linear-gradient(145deg, var(--sb-cream) 0%, #fffdf7 100%);
+    border-color: #fde68a;
+}
+
+.comp-notice-header {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.82rem 1rem;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--sb-purple-soft) 0%, #faf9fd 100%);
-    border: 1px solid #ddd6fe;
-    margin-bottom: 1.15rem;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.comp-notice-header h6 {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--sb-ink);
+}
+
+.comp-notice-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     font-size: 0.9rem;
 }
 
+.comp-notice-amount {
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 0.2rem 0.62rem;
+    border-radius: 999px;
+    background: var(--sb-cream-deep);
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    white-space: nowrap;
+}
+
+.comp-grade-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.36rem;
+}
+
+.comp-grade-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.62rem;
+    border-radius: 999px;
+    background: var(--sb-white);
+    border: 1px solid #d4c8f5;
+    color: var(--sb-purple);
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.comp-grade-chip.is-age {
+    border-color: #fbcfe8;
+    color: #9d174d;
+}
+
+.comp-notice-text {
+    font-size: 0.875rem;
+    line-height: 1.52;
+    color: var(--sb-ink);
+}
+
+.comp-notice-tag {
+    display: inline-block;
+    padding: 0.08rem 0.45rem;
+    border-radius: 6px;
+    background: rgba(109, 40, 217, 0.12);
+    color: var(--sb-purple);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 0.25rem;
+    vertical-align: 1px;
+}
+
+.comp-notice-tag.is-honey {
+    background: rgba(217, 119, 6, 0.15);
+    color: #92400e;
+}
+
+/* Large crisp flyer showcase on desktop & mobile */
 .comp-flyer-card {
     background: radial-gradient(circle at top, var(--sb-white) 0%, var(--sb-purple-soft) 100%);
     border: 1px solid #ddd6fe;
     border-radius: var(--sb-radius);
-    padding: 0.85rem;
-    text-align: center;
+    padding: 0.6rem;
+    overflow: hidden;
 }
 
 .comp-flyer-preview-btn {
     border: none;
-    background: transparent;
+    background: rgba(255, 255, 255, 0.6);
     padding: 0;
     width: 100%;
     cursor: zoom-in;
     display: block;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
 .comp-flyer-preview-btn img {
-    max-height: 340px;
-    width: auto;
-    max-width: 100%;
+    width: 100%;
+    height: auto;
+    max-height: 460px;
     object-fit: contain;
-    border-radius: 10px;
+    border-radius: 12px;
     display: block;
     margin: 0 auto;
-    box-shadow: 0 8px 22px rgba(30, 16, 60, 0.1);
+    transition: transform 0.2s ease;
+}
+
+.comp-flyer-preview-btn:hover img {
+    transform: scale(1.015);
+}
+
+.comp-flyer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.4rem 0.15rem;
 }
 
 .comp-stage-card {
@@ -666,12 +778,22 @@
         height: 190px;
     }
 
-    .comp-kpi-grid {
-        grid-template-columns: 1fr;
+    .comp-facts-grid {
+        gap: 0.85rem 1rem;
+    }
+
+    .comp-flyer-footer {
+        flex-wrap: wrap;
     }
 
     .sb-page-banner-actions .btn,
     .comp-cta-row .btn {
         width: 100%;
+    }
+}
+
+@media (max-width: 479.98px) {
+    .comp-facts-grid {
+        grid-template-columns: 1fr;
     }
 }

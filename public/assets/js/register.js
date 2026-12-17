@@ -276,7 +276,16 @@ function configureStep1Fields(effectiveDate) {
     const eligIntro = document.getElementById('eligIntro');
     const regDob = document.getElementById('regDob');
 
-    eligReqs.innerHTML = `<i class="bi bi-info-circle me-2"></i><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(competition))}`;
+    const elig = getEligibilityBreakdown(competition);
+    const eligNoteMatch = elig.note.match(/^(IMPORTANT|NOTE|NOTICE|WARNING)\s*:\s*([\s\S]+)$/i);
+    const eligNoteHtml = elig.note
+        ? `<div class="mt-2 pt-2 border-top small" style="border-color:#d8ccf8 !important;">${
+            eligNoteMatch
+                ? `<strong class="text-uppercase" style="font-size:.74rem;letter-spacing:.04em;">${escapeHtml(eligNoteMatch[1])}:</strong> ${escapeHtml(eligNoteMatch[2].trim())}`
+                : escapeHtml(elig.note)
+        }</div>`
+        : '';
+    eligReqs.innerHTML = `<div class="d-flex align-items-center gap-2"><i class="bi bi-info-circle flex-shrink-0"></i><div><strong>Eligibility:</strong> ${escapeHtml(elig.bracketLabel)}</div></div>${eligNoteHtml}`;
 
     if (effectiveDate) {
         dobInput.max = String(effectiveDate).slice(0, 10);
