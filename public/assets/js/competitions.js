@@ -71,31 +71,36 @@ function renderActiveCompetitionBox(comp) {
             <p class="text-muted-sb mb-3">${escapeHtml(comp.description || 'Official competition edition.')}</p>
 
             <div class="row g-3 mb-4">
-              <div class="col-sm-6 col-md-3">
+              <div class="col-sm-6 col-lg-3">
                 <div class="p-3 rounded border h-100" style="background:#faf9fd;">
                   <div class="small text-muted-sb">Event Date</div>
                   <div class="fw-bold">${escapeHtml(formatDate(displayDate) || 'TBA')}</div>
                 </div>
               </div>
-              <div class="col-sm-6 col-md-3">
+              <div class="col-sm-6 col-lg-3">
                 <div class="p-3 rounded border h-100" style="background:#faf9fd;">
                   <div class="small text-muted-sb">Venue</div>
                   <div class="fw-bold">${escapeHtml(displayVenue)}</div>
                 </div>
               </div>
-              <div class="col-sm-6 col-md-3">
+              <div class="col-sm-6 col-lg-3">
                 <div class="p-3 rounded border h-100" style="background:#faf9fd;">
                   <div class="small text-muted-sb">${comp.has_stages ? 'Stage 1 Fee' : 'Entry Fee'}</div>
                   <div class="fw-bold">${Number(displayFee) > 0 ? `GHS ${escapeHtml(displayFee)}` : 'Free'}</div>
                   ${displayFeeNote ? `<div class="small text-muted-sb">${escapeHtml(displayFeeNote)}</div>` : ''}
                 </div>
               </div>
-              <div class="col-sm-6 col-md-3">
+              <div class="col-sm-6 col-lg-3">
                 <div class="p-3 rounded border h-100" style="background:#faf9fd;">
-                  <div class="small text-muted-sb">${win.state === 'scheduled' ? 'Opens' : 'Closes'}</div>
+                  <div class="small text-muted-sb">${win.state === 'scheduled' ? 'Registration Opens' : 'Registration Closes'}</div>
                   <div class="fw-bold small">${escapeHtml(formatDateTime(win.state === 'scheduled' ? displayOpens : displayCloses))}</div>
                 </div>
               </div>
+            </div>
+
+            <div class="p-3 rounded border mb-3 d-flex align-items-center gap-2" style="background:var(--sb-purple-soft);border-color:#ddd6fe !important;">
+              <i class="bi bi-shield-check text-purple fs-5"></i>
+              <div class="small"><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}</div>
             </div>
 
             <div class="d-flex flex-wrap gap-2 mb-3">
@@ -116,7 +121,7 @@ function renderActiveCompetitionBox(comp) {
           <div class="col-lg-4">
             <div class="p-2 rounded border text-center" style="background:#faf9fd;">
               <img src="${escapeHtml(comp.flyer_url)}" alt="${escapeHtml(comp.name)} flyer"
-                id="compFlyerPreview" class="img-fluid rounded" style="max-height:290px;cursor:zoom-in;"
+                id="compFlyerPreview" class="img-fluid rounded" style="max-height:310px;cursor:zoom-in;"
                 onerror="this.closest('.col-lg-4')?.remove()">
               <div class="mt-2">
                 <button type="button" class="btn btn-ghost btn-sm" id="compFlyerZoomBtn">
@@ -129,7 +134,10 @@ function renderActiveCompetitionBox(comp) {
 
         ${comp.has_stages && stages.length ? `
           <hr class="my-4">
-          <h5 class="mb-3"><i class="bi bi-layers me-2 text-purple"></i>Competition Stages (${stages.length}) &amp; Fees</h5>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="mb-0"><i class="bi bi-layers me-2 text-purple"></i>Competition Stages (${stages.length}) &amp; Entry Fees</h5>
+          </div>
+          <p class="small text-muted-sb mb-3">New applicants start at Stage 1. Only qualified contestants receive a pass to advance to the next stage — eliminated contestants cannot advance.</p>
           <div class="row g-3">
             ${stages.map(st => {
                 const stWin = getStageWindowState(comp, st);

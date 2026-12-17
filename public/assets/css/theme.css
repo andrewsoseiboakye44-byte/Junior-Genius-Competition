@@ -140,10 +140,12 @@ a:hover {
 
 /* ===== Navbar ===== */
 .sb-navbar {
-    background: linear-gradient(90deg, var(--sb-navy) 0%, #2b1454 100%);
-    padding: .8rem 0;
-    border-bottom: 2px solid rgba(245, 158, 11, .35);
-    box-shadow: 0 4px 20px rgba(30, 16, 60, .14);
+    background: linear-gradient(90deg, rgba(24, 12, 52, 0.96) 0%, rgba(43, 20, 84, 0.95) 100%);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    padding: .68rem 0;
+    border-bottom: 1px solid rgba(252, 211, 77, .26);
+    box-shadow: 0 8px 26px rgba(15, 7, 34, .18);
     position: sticky;
     top: 0;
     z-index: 1030;
@@ -158,14 +160,59 @@ a:hover {
     padding: 0;
 }
 
+.sb-navbar .navbar-toggler {
+    border: 1px solid rgba(255, 255, 255, .18) !important;
+    border-radius: 10px;
+    padding: .34rem .55rem;
+    background: rgba(255, 255, 255, .07);
+}
+
+.sb-navbar .navbar-toggler:focus {
+    box-shadow: 0 0 0 3px rgba(252, 211, 77, .28);
+}
+
 .sb-navbar .nav-link {
     color: rgba(255, 255, 255, .86);
     font-weight: 500;
-    font-size: .92rem;
-    padding: .46rem .78rem;
-    border-radius: 10px;
+    font-size: .9rem;
+    padding: .46rem .8rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
     white-space: nowrap;
-    transition: color .15s, background .15s;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+
+.sb-navbar .nav-link:hover,
+.sb-navbar .nav-link:focus-visible {
+    color: var(--sb-white);
+    background: rgba(255, 255, 255, .1);
+}
+
+.sb-navbar .nav-link.active {
+    color: var(--sb-honey-light);
+    background: rgba(245, 158, 11, .14);
+    border-color: rgba(252, 211, 77, .32);
+    font-weight: 600;
+}
+
+.sb-navbar .btn-honey {
+    border-radius: 999px;
+    padding-inline: 1.05rem !important;
+}
+
+@media (max-width: 1199.98px) {
+    .sb-navbar .navbar-collapse {
+        margin-top: .75rem;
+        padding: .75rem;
+        border-radius: 14px;
+        background: rgba(18, 8, 38, .92);
+        border: 1px solid rgba(255, 255, 255, .12);
+    }
+
+    .sb-navbar .nav-link {
+        border-radius: 10px;
+        padding: .56rem .85rem;
+    }
 }
 
 @media (min-width: 1200px) {
@@ -200,17 +247,6 @@ a:hover {
     border-color: var(--sb-honey);
     color: var(--sb-navy);
     transform: translateY(-1px);
-}
-
-.sb-navbar .nav-link:hover {
-    color: var(--sb-white);
-    background: rgba(255, 255, 255, .1);
-}
-
-.sb-navbar .nav-link.active {
-    color: var(--sb-honey-light);
-    background: rgba(255, 255, 255, .12);
-    font-weight: 600;
 }
 
 /* ===== Footer (unified across all public & admin pages) ===== */
