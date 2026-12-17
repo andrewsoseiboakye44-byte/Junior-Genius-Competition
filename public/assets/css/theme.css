@@ -221,6 +221,109 @@ a:hover {
     }
 }
 
+/* ===== Left-Side Mobile Navigation Drawer ===== */
+.sb-nav-drawer {
+    --bs-offcanvas-width: min(300px, 84vw);
+    --bs-offcanvas-transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    background:
+        radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.16), transparent 45%),
+        linear-gradient(180deg, #1b0e36 0%, #2a1352 60%, #170a2e 100%);
+    color: var(--sb-white);
+    border-right: 1px solid rgba(252, 211, 77, 0.26);
+    box-shadow: 12px 0 36px rgba(10, 4, 24, 0.42);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.sb-nav-drawer .offcanvas-header {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    gap: 0.72rem;
+}
+
+.sb-nav-drawer .brand-logo {
+    height: 30px;
+}
+
+.sb-drawer-brand {
+    min-width: 0;
+}
+
+.sb-drawer-brand div {
+    font-size: 0.88rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sb-drawer-brand small {
+    display: block;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.sb-nav-drawer .offcanvas-body {
+    padding: 1rem 0.9rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.sb-drawer-nav {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.35rem;
+}
+
+.sb-drawer-link {
+    display: flex;
+    align-items: center;
+    gap: 0.78rem;
+    min-height: 46px;
+    padding: 0.68rem 0.95rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    touch-action: manipulation;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sb-drawer-link i {
+    font-size: 1.05rem;
+    color: rgba(255, 255, 255, 0.72);
+    width: 1.25rem;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sb-drawer-link:hover,
+.sb-drawer-link:focus-visible {
+    color: var(--sb-white);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sb-drawer-link:hover i,
+.sb-drawer-link:focus-visible i {
+    color: var(--sb-white);
+}
+
+.sb-drawer-link.active {
+    color: var(--sb-honey-light);
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(252, 211, 77, 0.36);
+    font-weight: 600;
+}
+
+.sb-drawer-link.active i {
+    color: var(--sb-honey-light);
+}
+
 .sb-footer-socials {
     display: inline-flex;
     flex-wrap: wrap;

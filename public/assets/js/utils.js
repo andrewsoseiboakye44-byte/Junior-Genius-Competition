@@ -490,12 +490,12 @@ function renderPublicNav(activeHref = '') {
 
     const site = getSiteConfig();
     const links = [
-        { href: 'index.html', label: 'Home' },
-        { href: 'about.html', label: 'About Us' },
-        { href: 'competitions.html', label: 'Competitions' },
-        { href: 'gallery.html', label: 'Winners & Gallery' },
-        { href: 'lookup.html', label: 'Find Registration' },
-        { href: 'contact.html', label: 'Contact' },
+        { href: 'index.html', label: 'Home', icon: 'bi-house-door' },
+        { href: 'about.html', label: 'About Us', icon: 'bi-info-circle' },
+        { href: 'competitions.html', label: 'Competitions', icon: 'bi-trophy' },
+        { href: 'gallery.html', label: 'Winners & Gallery', icon: 'bi-images' },
+        { href: 'lookup.html', label: 'Find Registration', icon: 'bi-search' },
+        { href: 'contact.html', label: 'Contact', icon: 'bi-chat-dots' },
     ];
 
     mount.innerHTML = `
@@ -506,12 +506,12 @@ function renderPublicNav(activeHref = '') {
             <img src="assets/img/logo.png" alt="${escapeHtml(site.brandName)}" class="brand-logo">
           </span>
         </a>
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
-          aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer"
+          aria-controls="navDrawer" aria-label="Open navigation menu">
           <i class="bi bi-list text-white fs-3"></i>
         </button>
-        <div class="collapse navbar-collapse" id="navMenu">
-          <ul class="navbar-nav ms-auto align-items-xl-center gap-1 gap-xl-1 mt-2 mt-xl-0">
+        <div class="collapse navbar-collapse d-none d-xl-flex" id="navMenu">
+          <ul class="navbar-nav ms-auto align-items-xl-center gap-1 mt-0">
             ${links.map(l => `
               <li class="nav-item">
                 <a class="nav-link ${l.href === activeHref ? 'active' : ''}" href="${l.href}"${l.href === activeHref ? ' aria-current="page"' : ''}>${escapeHtml(l.label)}</a>
@@ -520,7 +520,46 @@ function renderPublicNav(activeHref = '') {
           </ul>
         </div>
       </div>
-    </nav>`;
+    </nav>
+    <div class="offcanvas offcanvas-start sb-nav-drawer d-xl-none" tabindex="-1" id="navDrawer" aria-labelledby="navDrawerLabel">
+      <div class="offcanvas-header">
+        <a class="navbar-brand d-inline-flex align-items-center gap-2 text-decoration-none" href="index.html" aria-label="${escapeHtml(site.brandName)}">
+          <span class="brand-logo-pill">
+            <img src="assets/img/logo.png" alt="${escapeHtml(site.brandName)}" class="brand-logo">
+          </span>
+        </a>
+        <div class="sb-drawer-brand" id="navDrawerLabel">
+          <div class="fw-bold text-white lh-sm">${escapeHtml(site.brandName)}</div>
+          <small>Menu</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="offcanvas" aria-label="Close navigation menu"></button>
+      </div>
+      <div class="offcanvas-body">
+        <ul class="sb-drawer-nav" role="list">
+          ${links.map(l => `
+            <li>
+              <a class="sb-drawer-link ${l.href === activeHref ? 'active' : ''}" href="${l.href}"${l.href === activeHref ? ' aria-current="page"' : ''}>
+                <i class="bi ${l.icon}" aria-hidden="true"></i>
+                <span>${escapeHtml(l.label)}</span>
+              </a>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    </div>`;
+
+    if (typeof window.matchMedia === 'function') {
+        const mq = window.matchMedia('(min-width: 1200px)');
+        const closeOnDesktop = () => {
+            if (!mq.matches) return;
+            const drawerEl = document.getElementById('navDrawer');
+            const inst = drawerEl && window.bootstrap?.Offcanvas?.getInstance?.(drawerEl);
+            if (inst) inst.hide();
+        };
+        if (typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', closeOnDesktop);
+        }
+    }
 
     // Refresh footer/brand dynamically if admin updated site_profile in Supabase
     if (sb && !_siteProfileCache && !_siteProfilePromise) {
