@@ -517,15 +517,6 @@ function renderPublicNav(activeHref = '') {
                 <a class="nav-link ${l.href === activeHref ? 'active' : ''}" href="${l.href}"${l.href === activeHref ? ' aria-current="page"' : ''}>${escapeHtml(l.label)}</a>
               </li>
             `).join('')}
-            ${activeHref !== 'register.html' ? `
-              <li class="nav-item ms-xl-2 mt-2 mt-xl-0">
-                <a class="btn btn-honey btn-sm px-3 py-2 text-nowrap w-100 w-xl-auto" href="register.html">
-                  Register Now <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-              </li>` : `
-              <li class="nav-item">
-                <a class="nav-link active" href="register.html" aria-current="page">Register</a>
-              </li>`}
           </ul>
         </div>
       </div>

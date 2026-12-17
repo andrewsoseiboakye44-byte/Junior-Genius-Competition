@@ -181,18 +181,5 @@ async function loadHomeWinners() {
         step1EligCopy.textContent = 'This competition is open to all eligible contestants — proceed directly to complete contestant details.';
       }
     }
-
-    const entryStage = comp.has_stages ? getCompetitionEntryStage(comp) : null;
-    const win = entryStage ? getStageWindowState(comp, entryStage) : getCompetitionWindowState(comp);
-    const ctaBtn = document.getElementById('ctaBtn');
-    if (ctaBtn && !win.open) {
-      ctaBtn.classList.add('disabled');
-      ctaBtn.setAttribute('aria-disabled', 'true');
-      ctaBtn.setAttribute('tabindex', '-1');
-      ctaBtn.removeAttribute('href');
-      ctaBtn.textContent = win.state === 'scheduled'
-        ? `Opens ${formatDate(entryStage?.registration_opens_at || comp.registration_opens_at)}`
-        : 'Registration Closed';
-    }
   }
 })();
