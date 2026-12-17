@@ -259,7 +259,7 @@ function renderStagesAndRules(comp) {
     if (step1EligCopy) {
         const mode = getCompetitionMode(comp);
         if (mode === 'grade') {
-            step1EligCopy.textContent = 'Select your child\'s current grade or class — we instantly confirm they qualify before showing the registration form.';
+            step1EligCopy.textContent = 'Select from the competition\'s eligible grades — we confirm qualification before showing the registration form.';
         } else if (mode === 'age') {
             step1EligCopy.textContent = 'Enter your child\'s date of birth — we instantly confirm their age qualifies before showing the registration form.';
         } else if (mode === 'open') {

@@ -10,7 +10,7 @@ const SITE_INFO = {
     tagline: 'Celebrating young spellers, building confidence — one word at a time.',
     website: 'https://juniorgeniuscompetition.com',
     supportEmail: 'juniorgeniuscompetition@gmail.com',
-    supportPhones: ['+233 54 727 7233', '+233 55 677 5815'],
+    supportPhones: ['+233 547272733', '+233 55 677 5815'],
     momoNumber: '0591380741',
     momoAccountName: 'E. DARKO 77 ENTERPRISE',
     paymentWhatsApp: '0547272733',

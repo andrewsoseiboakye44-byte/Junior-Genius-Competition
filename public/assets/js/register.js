@@ -218,67 +218,44 @@ function renderStagesOverview(comp, stages) {
     `;
 }
 
-function populateFullGradeDropdown(selectEl) {
+function populateEligibleGradeDropdown(selectEl) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '<option value="">Select eligible grade…</option>';
+
     const known = new Map();
-    allGrades.forEach(g => known.set(g.label.toLowerCase(), g));
+    allGrades.forEach(g => known.set(String(g.label || '').trim().toLowerCase(), g));
 
-    const groups = [
-        { label: 'Grades (1–12)', items: Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`) },
-        { label: 'Primary School', items: Array.from({ length: 6 }, (_, i) => `Primary ${i + 1}`) },
-        { label: 'Junior High (JHS)', items: ['JHS 1', 'JHS 2', 'JHS 3'] },
-        { label: 'Senior High (SHS)', items: ['SHS 1', 'SHS 2', 'SHS 3'] },
-        { label: 'Kindergarten', items: ['KG 1', 'KG 2'] },
-    ];
+    const options = [];
+    const seen = new Set();
 
-    const usedKeys = new Set();
-    groups.forEach(grp => {
-        const optgroup = document.createElement('optgroup');
-        optgroup.label = grp.label;
-        grp.items.forEach(lbl => {
-            const k = lbl.toLowerCase();
-            usedKeys.add(k);
-            const row = known.get(k);
-            const opt = document.createElement('option');
-            opt.value = lbl;
-            opt.textContent = lbl;
-            if (row) opt.dataset.gradeId = row.id;
-            optgroup.appendChild(opt);
+    if (manualGrades.length > 0) {
+        manualGrades.forEach(lbl => {
+            const clean = String(lbl || '').trim();
+            const key = clean.toLowerCase();
+            if (!clean || seen.has(key)) return;
+            seen.add(key);
+            const row = known.get(key);
+            options.push({ id: row?.id || '', label: clean });
         });
-        selectEl.appendChild(optgroup);
-    });
-
-    // Include any extra DB or competition custom grades not yet listed
-    const extraLabels = [];
-    allGrades.forEach(g => {
-        if (!usedKeys.has(g.label.toLowerCase())) {
-            usedKeys.add(g.label.toLowerCase());
-            extraLabels.push({ id: g.id, label: g.label });
-        }
-    });
-    manualGrades.forEach(lbl => {
-        if (!usedKeys.has(lbl.toLowerCase())) {
-            usedKeys.add(lbl.toLowerCase());
-            extraLabels.push({ id: '', label: lbl });
-        }
-    });
-
-    if (extraLabels.length) {
-        const customGrp = document.createElement('optgroup');
-        customGrp.label = 'Other Classes';
-        extraLabels.forEach(item => {
-            const opt = document.createElement('option');
-            opt.value = item.label;
-            opt.textContent = item.label;
-            if (item.id) opt.dataset.gradeId = item.id;
-            customGrp.appendChild(opt);
+    } else {
+        allGrades.forEach(g => {
+            if (competition?.min_grade && g.sort_order < competition.min_grade.sort_order) return;
+            if (competition?.max_grade && g.sort_order > competition.max_grade.sort_order) return;
+            const clean = String(g.label || '').trim();
+            const key = clean.toLowerCase();
+            if (!clean || seen.has(key)) return;
+            seen.add(key);
+            options.push({ id: g.id, label: clean });
         });
-        selectEl.appendChild(customGrp);
     }
 
-    const otherOpt = document.createElement('option');
-    otherOpt.value = '__OTHER__';
-    otherOpt.textContent = 'Other / Grade not listed';
-    selectEl.appendChild(otherOpt);
+    options.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.label;
+        opt.textContent = item.label;
+        if (item.id) opt.dataset.gradeId = item.id;
+        selectEl.appendChild(opt);
+    });
 }
 
 function configureStep1Fields(effectiveDate) {
@@ -318,10 +295,10 @@ function configureStep1Fields(effectiveDate) {
         gradeSelectWrap.className = 'col-12';
         gradeSelect.required = true;
         gradeTextWrap.classList.add('d-none');
-        gradeLabelEl.textContent = 'Select Your Current Grade / Class *';
-        populateFullGradeDropdown(gradeSelect);
-        gradeHint.textContent = 'Select your current grade — the system will check if you qualify for this competition.';
-        eligIntro.textContent = 'Select your current grade below to verify whether you qualify.';
+        gradeLabelEl.textContent = 'Select Eligible Grade / Class *';
+        populateEligibleGradeDropdown(gradeSelect);
+        gradeHint.textContent = 'Only grades selected by the organizers for this competition are listed.';
+        eligIntro.textContent = 'Select your eligible grade or class below to continue to the registration form.';
     } else if (eligMode === 'age') {
         // Strict Age-only mode: hide Grade completely
         dobWrap.classList.remove('d-none');
@@ -343,9 +320,9 @@ function configureStep1Fields(effectiveDate) {
         gradeSelectWrap.className = 'col-md-6';
         gradeSelect.required = true;
         gradeTextWrap.classList.add('d-none');
-        gradeLabelEl.textContent = 'Select Your Current Grade / Class *';
-        populateFullGradeDropdown(gradeSelect);
-        gradeHint.textContent = 'Both age and grade are checked against competition requirements.';
+        gradeLabelEl.textContent = 'Select Eligible Grade / Class *';
+        populateEligibleGradeDropdown(gradeSelect);
+        gradeHint.textContent = 'Only eligible grades for this competition are listed; age is also checked against competition requirements.';
     } else {
         dobWrap.classList.add('d-none');
         dobInput.required = false;
@@ -606,14 +583,7 @@ function checkEligibility(e) {
         const gradeSel = document.getElementById('checkGrade');
         const val = gradeSel.value;
         if (!val) {
-            out.innerHTML = '<div class="sb-alert sb-alert-warning">Please select your child\'s current grade or class.</div>';
-            return;
-        }
-        if (val === '__OTHER__') {
-            out.innerHTML = `<div class="sb-alert sb-alert-danger">
-              <i class="bi bi-x-circle me-2"></i>
-              <strong>Not eligible.</strong> Eligible grades for this competition: <strong>${escapeHtml(formatEligibilitySummary(competition))}</strong>.
-            </div>`;
+            out.innerHTML = '<div class="sb-alert sb-alert-warning">Please select your child\'s eligible grade or class.</div>';
             return;
         }
 

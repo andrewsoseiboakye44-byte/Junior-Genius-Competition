@@ -5,9 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Register — Junior Genius Competition</title>
-    <meta name="description"
-        content="Register your child for the Junior Genius spelling bee. Check eligibility, submit contestant details, and receive SMS confirmation.">
-    <link rel="canonical" href="https://juniorgeniuscompetition.com/register.html">
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -33,11 +30,8 @@
 
         <!-- Closed / not open yet -->
         <div id="closedMsg" class="sb-alert sb-alert-danger d-none mx-auto" style="max-width:680px;">
-            <div id="closedMsgText">
-                <i class="bi bi-x-circle me-2"></i>
-                <strong>Registration is not open.</strong> Check back later.
-            </div>
-            <div class="small mt-2 d-none" id="closedSupport"></div>
+            <i class="bi bi-x-circle me-2"></i>
+            <strong>Registration is not open.</strong> Check back later.
         </div>
 
         <!-- Main content -->
@@ -57,58 +51,6 @@
                 </div>
                 <div class="comp-meta-pills" id="compMeta"></div>
             </div>
-
-            <!-- Registration support contacts (populated from SITE_INFO) -->
-            <aside class="register-support" id="registerSupport" aria-label="Registration support">
-                <span class="register-support-icon" aria-hidden="true">
-                    <i class="bi bi-headset"></i>
-                </span>
-                <div class="register-support-body">
-                    <p class="register-support-title">Need help with your registration?</p>
-                    <p class="register-support-text">
-                        For more information or technical support with the registration process, contact us:
-                    </p>
-                    <div class="register-support-links" id="registerSupportLinks"></div>
-                </div>
-            </aside>
-
-            <!-- Mobile Money payment (populated from SITE_INFO) -->
-            <aside class="register-payment" id="paymentAside" aria-label="Mobile Money payment instructions">
-                <span class="register-payment-icon" aria-hidden="true">
-                    <i class="bi bi-phone"></i>
-                </span>
-                <div class="register-payment-body">
-                    <p class="register-payment-title">Pay via Mobile Money</p>
-                    <p class="register-payment-text">
-                        After submitting your registration, pay the stage fee using your
-                        <strong>Registration ID</strong> as the reference. Then send your payment
-                        screenshot to us on WhatsApp so we can confirm it before approval.
-                    </p>
-                    <div class="momo-inline">
-                        <div class="momo-inline-item">
-                            <span class="momo-inline-label">MoMo Number</span>
-                            <span class="momo-inline-value">
-                                <span id="momoNumberText"></span>
-                                <button type="button" class="momo-copy-btn" id="copyMomoBtn"
-                                    aria-label="Copy Mobile Money number">
-                                    <i class="bi bi-clipboard"></i>
-                                </button>
-                            </span>
-                        </div>
-                        <div class="momo-inline-item">
-                            <span class="momo-inline-label">Account Name</span>
-                            <span class="momo-inline-value" id="momoAccountNameText"></span>
-                        </div>
-                    </div>
-                    <div class="register-payment-actions" id="paymentActions">
-                        <a class="btn btn-whatsapp btn-sm" id="momoWhatsAppLink"
-                            target="_blank" rel="noopener">
-                            <i class="bi bi-whatsapp"></i> Send screenshot on WhatsApp
-                        </a>
-                        <span class="register-payment-wa" id="momoWhatsAppNumber"></span>
-                    </div>
-                </div>
-            </aside>
 
             <!-- Competition Stages & Rules Disclosure -->
             <div id="stagesOverviewBox" class="sb-card mb-4 d-none"></div>
@@ -133,7 +75,8 @@
                     <div class="sb-card sb-card-lg sb-card-accent" id="step1">
 
                         <!-- Stage 1 vs Stage 2+ Mode Toggle (visible when Stage 2+ is active) -->
-                        <div id="entryModeTabs" class="mode-switch-tabs w-100 mb-4 d-none" role="group" aria-label="Registration stage mode">
+                        <div id="entryModeTabs" class="mode-switch-tabs w-100 mb-4 d-none" role="group"
+                            aria-label="Registration stage mode">
                             <button type="button" class="btn btn-navy active" id="tabStage1">
                                 <i class="bi bi-person-plus me-1"></i>Stage 1 — New Entry
                             </button>
@@ -160,12 +103,12 @@
                                         <div class="small text-muted-sb mt-1" id="dobHint"></div>
                                     </div>
                                     <div class="col-md-6" id="gradeSelectWrap">
-                                        <label class="form-label" for="checkGrade" id="checkGradeLabel">Current Grade
+                                        <label class="form-label" for="checkGrade" id="checkGradeLabel">Eligible Grade
                                             *</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
                                             <select id="checkGrade" class="form-select">
-                                                <option value="">Select your current grade…</option>
+                                                <option value="">Select eligible grade…</option>
                                             </select>
                                         </div>
                                         <div class="small text-muted-sb mt-1" id="checkGradeHint"></div>
@@ -245,7 +188,7 @@
                                 <i class="bi bi-person-badge"></i> Contestant Information
                             </div>
                             <div class="row g-3 mb-4">
-                                <div class="col-md-6">
+                                <div class="col-md-8">
                                     <label class="form-label" for="contestantName">Full Name *</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-person"></i></span>
@@ -253,14 +196,7 @@
                                             class="form-control" placeholder="Enter child's full name" required>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <label class="form-label" for="regDob">Date of Birth *</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-calendar-heart"></i></span>
-                                        <input type="date" name="dob" id="regDob" class="form-control" required>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
+                                <div class="col-md-4">
                                     <label class="form-label" for="gender">Gender</label>
                                     <select name="gender" id="gender" class="form-select">
                                         <option value="">—</option>
@@ -268,21 +204,13 @@
                                         <option value="Female">Female</option>
                                     </select>
                                 </div>
-                                <div class="col-md-8">
+                                <div class="col-12">
                                     <label class="form-label" for="school">School Name</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-building"></i></span>
                                         <input type="text" name="school_name" id="school" class="form-control"
                                             placeholder="Optional">
                                     </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label" for="regDate">Date of Registration</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
-                                        <input type="date" id="regDate" class="form-control" readonly>
-                                    </div>
-                                    <div class="small text-muted-sb mt-1">Recorded automatically when you submit.</div>
                                 </div>
                             </div>
 
@@ -382,7 +310,7 @@
                         </li>
                     </ul>
                     <a href="lookup.html" class="btn btn-outline-navy btn-sm w-100">
-                        <i class="bi bi-search me-1"></i> Already registered? Find your registration
+                        <i class="bi bi-search me-1"></i> Already registered? Find your slip
                     </a>
                 </div>
 
