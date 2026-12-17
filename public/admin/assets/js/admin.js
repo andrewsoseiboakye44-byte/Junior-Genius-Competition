@@ -117,7 +117,7 @@ function renderShell(active, admin) {
         {
             label: 'Public Website',
             items: [
-                { href: 'website.html', label: 'Website & Winners', icon: 'globe2' },
+                { href: 'website.html', label: 'Website, Winners & Ads', icon: 'globe2' },
             ],
         },
         {

@@ -52,6 +52,25 @@ async function fetchPublishedGallery(opts = {}) {
     }
 }
 
+async function fetchPublishedSponsors(opts = {}) {
+    if (!sb) return [];
+    const limit = Math.min(Math.max(Number(opts.limit || 24), 1), 60);
+    try {
+        const q = sb.from('site_sponsors')
+            .select('id, name, tier, tagline, logo_url, website_url, sort_order')
+            .eq('is_published', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false })
+            .limit(limit);
+
+        const { data, error } = await _withTimeout(q, 6500, 'Sponsors lookup timed out');
+        if (error || !Array.isArray(data)) return [];
+        return data;
+    } catch {
+        return [];
+    }
+}
+
 async function fetchPastCompetitions(limit = 12) {
     if (!sb) return [];
     try {
@@ -119,4 +138,33 @@ function renderGalleryCard(item) {
         ${item.caption ? `<p class="small text-muted-sb mb-0">${escapeHtml(item.caption)}</p>` : ''}
       </div>
     </article>`;
+}
+
+function renderSponsorCard(s) {
+    const logoUrl = safeHttpUrl(s.logo_url);
+    const webUrl = safeHttpUrl(s.website_url);
+    const initials = personInitials(s.name);
+    const logoInner = logoUrl
+        ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(s.name)}" class="sponsor-logo-img" data-initials="${escapeHtml(initials)}" loading="lazy"
+             onload="if(this.naturalWidth&&this.naturalHeight){const r=this.naturalWidth/this.naturalHeight;if(r>1.32||r<0.75)this.classList.add('is-contain');}"
+             onerror="const sp=document.createElement('span');sp.className='sponsor-initials';sp.textContent=this.dataset.initials||'JG';this.replaceWith(sp);">`
+        : `<span class="sponsor-initials" aria-hidden="true">${escapeHtml(initials)}</span>`;
+
+    const tag = webUrl ? 'a' : 'article';
+    const linkAttrs = webUrl
+        ? ` href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(s.name)} — Visit website"`
+        : '';
+
+    return `
+    <${tag} class="sponsor-card${webUrl ? ' is-linked' : ''}"${linkAttrs}>
+      <div class="sponsor-logo-wrap">
+        ${logoInner}
+      </div>
+      <div class="sponsor-info">
+        ${s.tier ? `<span class="sponsor-tier">${escapeHtml(s.tier)}</span>` : ''}
+        <h6 class="sponsor-name">${escapeHtml(s.name)}</h6>
+        ${s.tagline ? `<p class="sponsor-tagline">${escapeHtml(s.tagline)}</p>` : ''}
+        ${webUrl ? `<span class="sponsor-link-cue">Visit Partner <i class="bi bi-arrow-up-right"></i></span>` : ''}
+      </div>
+    </${tag}>`;
 }

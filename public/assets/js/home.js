@@ -40,6 +40,21 @@ function setupFaqSupport() {
   }
   actionsEl.innerHTML = btns.join('');
   actionsEl.classList.toggle('d-none', btns.length === 0);
+
+  const sponsorPromoActions = document.getElementById('sponsorPromoActions');
+  if (sponsorPromoActions) {
+    const sponsorMsg = `Hello ${brandName || 'Junior Genius'}, we are interested in sponsoring or advertising on your website.`;
+    sponsorPromoActions.innerHTML = [
+      paymentWhatsApp
+        ? `<a class="btn btn-whatsapp btn-sm" href="${escapeHtml(whatsappHref(paymentWhatsApp, sponsorMsg))}" target="_blank" rel="noopener">
+             <i class="bi bi-whatsapp me-1"></i>WhatsApp Partnerships
+           </a>`
+        : '',
+      `<a href="contact.html" class="btn btn-honey btn-sm">
+         <i class="bi bi-envelope me-1"></i>Sponsor / Advertise
+       </a>`,
+    ].filter(Boolean).join('');
+  }
 }
 
 function applyHomeProfile() {
@@ -150,6 +165,25 @@ async function loadHomeWinners() {
   sec.classList.remove('d-none');
 }
 
+async function loadHomeSponsors() {
+  if (typeof fetchPublishedSponsors !== 'function') return;
+  const rows = await fetchPublishedSponsors({ limit: 24 });
+  const grid = document.getElementById('sponsorsGrid');
+  const emptyPromo = document.getElementById('sponsorsEmptyPromo');
+  if (!grid || !emptyPromo) return;
+
+  if (!rows.length) {
+    grid.innerHTML = '';
+    grid.classList.add('d-none');
+    emptyPromo.classList.remove('d-none');
+    return;
+  }
+
+  grid.innerHTML = rows.map(s => renderSponsorCard(s)).join('');
+  grid.classList.remove('d-none');
+  emptyPromo.classList.add('d-none');
+}
+
 (async function init() {
   applyHomeProfile();
 
@@ -159,6 +193,7 @@ async function loadHomeWinners() {
 
   loadHeroRollingMedia(compPromise).catch(() => { });
   loadHomeWinners().catch(() => { });
+  loadHomeSponsors().catch(() => { });
 
   if (!sb) return;
 
