@@ -1,133 +1,254 @@
 /* ============================================================
    competitions.js — Programs, Active Edition & Archive (competitions.html)
+   Handles active competition (Stage 1 & Stage 2+ progression),
+   error retry state, between-seasons state (including when all
+   active and past competitions have been deleted), and past archive.
    Depends on: config.js, utils.js, org.js
    ============================================================ */
 
 renderPublicNav('competitions.html');
 renderSiteFooter();
 
-function renderActiveCompetitionBox(comp) {
+let flyerModalInstance = null;
+
+function openFlyerModal(title, imgUrl) {
+    const safeUrl = safeHttpUrl(imgUrl);
+    if (!safeUrl || !flyerModalInstance) return;
+    document.getElementById('compFlyerTitle').textContent = title || 'Competition Flyer';
+    document.getElementById('compFlyerModalImg').src = safeUrl;
+    flyerModalInstance.show();
+}
+
+function updateBannerAction(comp, entryWin, activeAdvStage) {
+    const btn = document.getElementById('bannerRegisterBtn');
+    if (!btn) return;
+
+    if (!comp) {
+        btn.href = 'contact.html';
+        btn.className = 'btn btn-honey';
+        btn.innerHTML = '<i class="bi bi-bell me-1"></i> Get Season Updates';
+        return;
+    }
+
+    if (entryWin.open) {
+        btn.href = 'register.html';
+        btn.className = 'btn btn-honey';
+        btn.innerHTML = `${comp.has_stages ? 'Register Stage 1' : 'Register Now'} <i class="bi bi-arrow-right ms-1"></i>`;
+        return;
+    }
+
+    if (activeAdvStage) {
+        btn.href = `register.html?stage=${encodeURIComponent(activeAdvStage.stage_number)}`;
+        btn.className = 'btn btn-honey';
+        btn.innerHTML = `<i class="bi bi-award me-1"></i> Stage ${escapeHtml(activeAdvStage.stage_number)} Pass`;
+        return;
+    }
+
+    btn.href = 'contact.html';
+    btn.className = 'btn btn-outline-light';
+    btn.innerHTML = '<i class="bi bi-chat-dots me-1"></i> Ask About Next Edition';
+}
+
+function renderEmptyCompetitionState(errorMsg = '') {
     const box = document.getElementById('activeCompBox');
     if (!box) return;
 
-    if (!comp) {
+    const site = getSiteConfig();
+    const wa = site.paymentWhatsApp;
+    const waUrl = wa
+        ? whatsappHref(wa, `Hello ${site.brandName || 'Junior Genius'}, please notify me when the next competition opens for registration.`)
+        : '';
+
+    if (errorMsg) {
         box.innerHTML = `
-          <div class="sb-card sb-card-lg sb-card-accent">
-            <div class="row align-items-center g-4">
-              <div class="col-lg-8">
-                <span class="badge-scheduled mb-2">Next Season Upcoming</span>
-                <h2 class="mb-2">Registration Is Currently Between Editions</h2>
-                <p class="text-muted-sb mb-3">
-                  We are preparing the next Junior Genius Competition edition. Already registered for an earlier stage or need school group details? Track your record anytime or reach our organizing team on WhatsApp or email.
-                </p>
-                <div class="d-flex flex-wrap gap-2">
-                  <a href="lookup.html" class="btn btn-navy"><i class="bi bi-search me-1"></i> Find Registration</a>
-                  <a href="contact.html" class="btn btn-honey"><i class="bi bi-chat-dots me-1"></i> Contact Organizing Desk</a>
-                </div>
-              </div>
-              <div class="col-lg-4 text-center">
-                <div class="p-4 rounded border" style="background:#faf9fd;">
-                  <i class="bi bi-calendar2-week text-purple" style="font-size:2.6rem;"></i>
-                  <div class="fw-bold mt-2">Stay Updated</div>
-                  <div class="small text-muted-sb">Check back soon or message us on WhatsApp for upcoming dates.</div>
-                </div>
-              </div>
+          <div class="sb-card sb-card-lg sb-card-accent text-center py-4">
+            <span class="comp-pill comp-pill-closed mb-2"><i class="bi bi-exclamation-triangle-fill"></i> Connection Notice</span>
+            <h3 class="mb-2">Unable to Load Live Competition Details</h3>
+            <p class="text-muted-sb mb-3 mx-auto" style="max-width:52ch;">${escapeHtml(errorMsg)}</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2 comp-cta-row">
+              <button type="button" class="btn btn-honey" onclick="location.reload()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Try Again
+              </button>
+              <a href="contact.html" class="btn btn-outline-navy">
+                <i class="bi bi-chat-dots me-1"></i> Contact Support
+              </a>
             </div>
           </div>`;
         return;
     }
 
+    box.innerHTML = `
+      <div class="sb-card sb-card-lg sb-card-accent">
+        <div class="row g-4 align-items-stretch">
+          <div class="col-lg-7 d-flex flex-column justify-content-center">
+            <div class="comp-spotlight-pills">
+              <span class="comp-pill comp-pill-scheduled"><i class="bi bi-calendar2-week"></i> Between Seasons</span>
+              <span class="comp-pill comp-pill-purple"><i class="bi bi-stars"></i> Upcoming Edition</span>
+            </div>
+            <h2 class="mb-2">No Active Competition Open Right Now</h2>
+            <p class="text-muted-sb mb-4">
+              Our organizing team is preparing the upcoming Junior Genius Competition season. Dates, venue, eligibility rules, entry fees, and official flyers will be published right here as soon as registration opens.
+            </p>
+            <div class="d-flex flex-wrap gap-2 comp-cta-row">
+              ${waUrl ? `
+                <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+                  <i class="bi bi-whatsapp me-1"></i> Notify Me on WhatsApp
+                </a>` : ''}
+              <a href="contact.html" class="btn btn-honey">
+                <i class="bi bi-envelope-fill me-1"></i> School &amp; Parent Inquiry
+              </a>
+              <a href="lookup.html" class="btn btn-outline-navy">
+                <i class="bi bi-search me-1"></i> Track Earlier Registration
+              </a>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="comp-season-panel">
+              <span class="comp-season-badge"><i class="bi bi-trophy-fill"></i> What Every Edition Offers</span>
+              <h5 class="mt-3 mb-1">Structured, Fair &amp; Rewarding</h5>
+              <p class="small mb-0" style="color:rgba(255,255,255,0.82);">
+                ${escapeHtml(site.awardsSummary || 'Top performers earn trophies, educational packages, certificates, and Hall of Fame honours.')}
+              </p>
+              <ul class="comp-season-list">
+                <li>
+                  <i class="bi bi-check-circle-fill"></i>
+                  <span><strong>Clear Grade or Age Brackets:</strong> Contestants compete safely within matching academic levels.</span>
+                </li>
+                <li>
+                  <i class="bi bi-signpost-split-fill"></i>
+                  <span><strong>Stage-by-Stage Progression:</strong> Transparent advancement with SMS pass links for qualifiers.</span>
+                </li>
+                <li>
+                  <i class="bi bi-file-earmark-pdf-fill"></i>
+                  <span><strong>Verified Registration Slips:</strong> Unique IDs, online tracking, and downloadable PDF slips.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>`;
+}
+
+function renderActiveCompetitionBox(comp) {
+    const box = document.getElementById('activeCompBox');
+    if (!box) return;
+
     const stages = getStageList(comp);
     const entryStage = comp.has_stages ? getCompetitionEntryStage(comp) : null;
     const win = entryStage ? getStageWindowState(comp, entryStage) : getCompetitionWindowState(comp);
-    const activeAdvStage = stages.find(s => Number(s.stage_number) >= 2 && getStageWindowState(comp, s).open);
+    const activeAdvStage = comp.has_stages
+        ? stages.find(s => Number(s.stage_number) >= 2 && getStageWindowState(comp, s).open)
+        : null;
 
-    const displayDate = entryStage?.event_date || comp.event_date;
-    const displayVenue = entryStage?.venue || comp.venue || 'To be announced';
-    const displayFee = entryStage ? (entryStage.fee_amount ?? comp.fee_amount ?? 0) : (comp.fee_amount ?? 0);
-    const displayFeeNote = entryStage?.fee_note || comp.fee_note;
-    const displayCloses = entryStage?.registration_closes_at || comp.registration_closes_at;
-    const displayOpens = entryStage?.registration_opens_at || comp.registration_opens_at;
+    updateBannerAction(comp, win, activeAdvStage);
 
-    const statusBadge = win.open
-        ? `<span class="badge-open"><i class="bi bi-check-circle me-1"></i>${comp.has_stages && entryStage ? escapeHtml(entryStage.name) + ' Open' : 'Registration Open'}</span>`
-        : win.state === 'scheduled'
-          ? `<span class="badge-scheduled"><i class="bi bi-clock me-1"></i>Opens ${escapeHtml(formatDate(displayOpens))}</span>`
-          : `<span class="badge-closed"><i class="bi bi-x-circle me-1"></i>Stage 1 Closed</span>`;
+    // If Stage 1 is closed and a later stage is currently open, spotlight that open stage's date/venue/fee too
+    const spotlightStage = (!win.open && activeAdvStage) ? activeAdvStage : entryStage;
+    const spotlightNum = Number(spotlightStage?.stage_number || 1);
+    const displayDate = spotlightStage?.event_date || (spotlightNum === 1 ? comp.event_date : null);
+    const displayVenue = spotlightStage?.venue || (spotlightNum === 1 ? comp.venue : null) || 'To be announced';
+    const displayFee = spotlightStage
+        ? (spotlightStage.fee_amount ?? (spotlightNum === 1 ? comp.fee_amount : 0) ?? 0)
+        : (comp.fee_amount ?? 0);
+    const displayFeeNote = spotlightStage?.fee_note || (spotlightNum === 1 ? comp.fee_note : '');
+    const displayCloses = spotlightStage?.registration_closes_at || comp.registration_closes_at;
+    const displayOpens = spotlightStage?.registration_opens_at || comp.registration_opens_at;
 
-    const hasFlyer = Boolean(safeHttpUrl(comp.flyer_url));
+    let primaryStatusPill = '';
+    if (win.open) {
+        const label = comp.has_stages && entryStage ? `${entryStage.name} Open` : 'Registration Open';
+        primaryStatusPill = `<span class="comp-pill comp-pill-open"><i class="bi bi-check-circle-fill"></i> ${escapeHtml(label)}</span>`;
+    } else if (activeAdvStage) {
+        primaryStatusPill = `<span class="comp-pill comp-pill-open"><i class="bi bi-award-fill"></i> ${escapeHtml(activeAdvStage.name)} Open (Qualified)</span>`;
+    } else if (win.state === 'scheduled') {
+        primaryStatusPill = `<span class="comp-pill comp-pill-scheduled"><i class="bi bi-clock-fill"></i> Opens ${escapeHtml(formatDate(displayOpens))}</span>`;
+    } else {
+        const closedLabel = comp.has_stages ? 'Stage 1 Closed' : 'Registration Closed';
+        primaryStatusPill = `<span class="comp-pill comp-pill-closed"><i class="bi bi-x-circle-fill"></i> ${closedLabel}</span>`;
+    }
+
+    const flyerUrl = safeHttpUrl(comp.flyer_url);
+    const hasFlyer = Boolean(flyerUrl);
     const rulesText = String(comp.competition_rules || '').trim();
+    const isAdvWindowOpen = Boolean(!win.open && activeAdvStage);
 
     box.innerHTML = `
       <div class="sb-card sb-card-lg sb-card-accent">
         <div class="row g-4 align-items-start">
-          <div class="${hasFlyer ? 'col-lg-8' : 'col-12'}">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              ${statusBadge}
-              <span class="badge-inactive">${escapeHtml(formatEligibilitySummary(comp))}</span>
-              ${comp.has_stages ? `<span class="badge-approved">${stages.length} Stage${stages.length === 1 ? '' : 's'}</span>` : ''}
+          <div class="${hasFlyer ? 'col-lg-8' : 'col-12'}" id="compMainCol">
+            <div class="comp-spotlight-pills">
+              ${primaryStatusPill}
+              ${comp.has_stages ? `<span class="comp-pill comp-pill-purple"><i class="bi bi-layers-fill"></i> ${stages.length} Stage${stages.length === 1 ? '' : 's'}</span>` : ''}
             </div>
-            <h2 class="mb-2">${escapeHtml(comp.name)}</h2>
-            <p class="text-muted-sb mb-3">${escapeHtml(comp.description || 'Official competition edition.')}</p>
 
-            <div class="row g-3 mb-4">
-              <div class="col-sm-6 col-lg-3">
-                <div class="p-3 rounded border h-100" style="background:#faf9fd;">
-                  <div class="small text-muted-sb">Event Date</div>
-                  <div class="fw-bold">${escapeHtml(formatDate(displayDate) || 'TBA')}</div>
+            <h2 class="mb-2">${escapeHtml(comp.name)}</h2>
+            <p class="text-muted-sb mb-3">${escapeHtml(comp.description || 'Official Junior Genius competition edition.')}</p>
+
+            <div class="comp-kpi-grid">
+              <div class="comp-kpi-tile">
+                <span class="comp-kpi-icon icon-purple"><i class="bi bi-calendar-event"></i></span>
+                <div class="comp-kpi-body">
+                  <div class="comp-kpi-label">${isAdvWindowOpen ? `Stage ${spotlightNum} Date` : 'Event Date'}</div>
+                  <div class="comp-kpi-value">${escapeHtml(formatDate(displayDate) || 'TBA')}</div>
                 </div>
               </div>
-              <div class="col-sm-6 col-lg-3">
-                <div class="p-3 rounded border h-100" style="background:#faf9fd;">
-                  <div class="small text-muted-sb">Venue</div>
-                  <div class="fw-bold">${escapeHtml(displayVenue)}</div>
+              <div class="comp-kpi-tile">
+                <span class="comp-kpi-icon icon-pink"><i class="bi bi-geo-alt"></i></span>
+                <div class="comp-kpi-body">
+                  <div class="comp-kpi-label">${isAdvWindowOpen ? `Stage ${spotlightNum} Venue` : 'Venue'}</div>
+                  <div class="comp-kpi-value">${escapeHtml(displayVenue)}</div>
                 </div>
               </div>
-              <div class="col-sm-6 col-lg-3">
-                <div class="p-3 rounded border h-100" style="background:#faf9fd;">
-                  <div class="small text-muted-sb">${comp.has_stages ? 'Stage 1 Fee' : 'Entry Fee'}</div>
-                  <div class="fw-bold">${Number(displayFee) > 0 ? `GHS ${escapeHtml(displayFee)}` : 'Free'}</div>
+              <div class="comp-kpi-tile">
+                <span class="comp-kpi-icon icon-honey"><i class="bi bi-cash-coin"></i></span>
+                <div class="comp-kpi-body">
+                  <div class="comp-kpi-label">${comp.has_stages ? `Stage ${spotlightNum} Fee` : 'Entry Fee'}</div>
+                  <div class="comp-kpi-value">${Number(displayFee) > 0 ? `GHS ${escapeHtml(displayFee)}` : 'Free'}</div>
                   ${displayFeeNote ? `<div class="small text-muted-sb">${escapeHtml(displayFeeNote)}</div>` : ''}
                 </div>
               </div>
-              <div class="col-sm-6 col-lg-3">
-                <div class="p-3 rounded border h-100" style="background:#faf9fd;">
-                  <div class="small text-muted-sb">${win.state === 'scheduled' ? 'Registration Opens' : 'Registration Closes'}</div>
-                  <div class="fw-bold small">${escapeHtml(formatDateTime(win.state === 'scheduled' ? displayOpens : displayCloses))}</div>
+              <div class="comp-kpi-tile">
+                <span class="comp-kpi-icon icon-sky"><i class="bi bi-clock-history"></i></span>
+                <div class="comp-kpi-body">
+                  <div class="comp-kpi-label">${win.state === 'scheduled' && !activeAdvStage ? 'Opens' : 'Closes'}</div>
+                  <div class="comp-kpi-value">${escapeHtml(formatDateTime(win.state === 'scheduled' && !activeAdvStage ? displayOpens : displayCloses))}</div>
                 </div>
               </div>
             </div>
 
-            <div class="p-3 rounded border mb-3 d-flex align-items-center gap-2" style="background:var(--sb-purple-soft);border-color:#ddd6fe !important;">
-              <i class="bi bi-shield-check text-purple fs-5"></i>
-              <div class="small"><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}</div>
+            <div class="comp-elig-banner">
+              <i class="bi bi-shield-check text-purple fs-5 flex-shrink-0"></i>
+              <div><strong>Eligibility:</strong> ${escapeHtml(formatEligibilitySummary(comp))}</div>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2 comp-cta-row">
               ${win.open ? `
                 <a href="register.html" class="btn btn-honey">
                   <i class="bi bi-pencil-square me-1"></i>Register for ${comp.has_stages ? 'Stage 1' : 'Competition'}
                 </a>` : ''}
               ${activeAdvStage ? `
                 <a href="register.html?stage=${encodeURIComponent(activeAdvStage.stage_number)}" class="btn btn-navy">
-                  <i class="bi bi-award me-1"></i>Register for Stage ${escapeHtml(activeAdvStage.stage_number)} (Qualified)
+                  <i class="bi bi-award me-1"></i>Register for ${escapeHtml(activeAdvStage.name)} (Qualified)
                 </a>` : ''}
               <a href="lookup.html" class="btn btn-outline-navy">
                 <i class="bi bi-search me-1"></i>Check Registration / Download PDF
               </a>
+              ${(!win.open && !activeAdvStage) ? `
+                <a href="contact.html" class="btn btn-honey">
+                  <i class="bi bi-chat-dots me-1"></i>Inquire / Notify Me
+                </a>` : ''}
             </div>
           </div>
           ${hasFlyer ? `
-          <div class="col-lg-4">
-            <div class="p-2 rounded border text-center" style="background:#faf9fd;">
-              <img src="${escapeHtml(comp.flyer_url)}" alt="${escapeHtml(comp.name)} flyer"
-                id="compFlyerPreview" class="img-fluid rounded" style="max-height:310px;cursor:zoom-in;"
-                onerror="this.closest('.col-lg-4')?.remove()">
-              <div class="mt-2">
-                <button type="button" class="btn btn-ghost btn-sm" id="compFlyerZoomBtn">
-                  <i class="bi bi-arrows-fullscreen me-1"></i>View Full Flyer
-                </button>
-              </div>
+          <div class="col-lg-4" id="compFlyerCol">
+            <div class="comp-flyer-card">
+              <button type="button" class="comp-flyer-preview-btn" id="compFlyerPreview" aria-label="View full competition flyer">
+                <img src="${escapeHtml(flyerUrl)}" alt="${escapeHtml(comp.name)} flyer"
+                  onerror="document.getElementById('compFlyerCol')?.remove();document.getElementById('compMainCol')?.classList.replace('col-lg-8','col-12');">
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm mt-2" id="compFlyerZoomBtn">
+                <i class="bi bi-arrows-fullscreen me-1"></i>View Full Flyer
+              </button>
             </div>
           </div>` : ''}
         </div>
@@ -137,34 +258,34 @@ function renderActiveCompetitionBox(comp) {
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <h5 class="mb-0"><i class="bi bi-layers me-2 text-purple"></i>Competition Stages (${stages.length}) &amp; Entry Fees</h5>
           </div>
-          <p class="small text-muted-sb mb-3">New applicants start at Stage 1. Only qualified contestants receive a pass to advance to the next stage — eliminated contestants cannot advance.</p>
+          <p class="small text-muted-sb mb-3">All new contestants start at Stage 1. Only qualified contestants receive a private pass link to advance to the next stage — eliminated contestants cannot advance.</p>
           <div class="row g-3">
             ${stages.map(st => {
                 const stWin = getStageWindowState(comp, st);
                 const stNum = Number(st.stage_number || 1);
                 const stDate = st.event_date || (stNum === 1 ? comp.event_date : null);
                 const stVenue = st.venue || (stNum === 1 ? comp.venue : null);
-                const badge = stWin.open
-                    ? '<span class="badge-open">Open</span>'
+                const pill = stWin.open
+                    ? '<span class="comp-pill comp-pill-open">Open</span>'
                     : stWin.state === 'scheduled'
-                      ? '<span class="badge-scheduled">Upcoming</span>'
+                      ? '<span class="comp-pill comp-pill-scheduled">Upcoming</span>'
                       : stWin.state === 'closed'
-                        ? '<span class="badge-closed">Closed</span>'
-                        : '<span class="badge-inactive">Locked</span>';
+                        ? '<span class="comp-pill comp-pill-closed">Closed</span>'
+                        : '<span class="comp-pill comp-pill-purple">Locked</span>';
                 return `
                   <div class="col-md-6 col-lg-4">
-                    <div class="p-3 rounded border h-100" style="background:#faf9fd;">
-                      <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-bold text-purple">Stage ${escapeHtml(st.stage_number)}</span>
-                        ${badge}
+                    <div class="comp-stage-card ${stWin.open ? 'is-open' : ''}">
+                      <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <span class="small fw-bold text-purple text-uppercase" style="letter-spacing:.05em;">Stage ${escapeHtml(st.stage_number)} of ${stages.length}</span>
+                        ${pill}
                       </div>
-                      <div class="fw-bold mb-2">${escapeHtml(st.name)}</div>
+                      <h6 class="mb-1">${escapeHtml(st.name)}</h6>
+                      <div class="comp-stage-fee">${Number(st.fee_amount || 0) > 0 ? `GHS ${escapeHtml(st.fee_amount)}` : 'Free'}</div>
                       <div class="stage-detail-list">
                         <div class="stage-detail"><i class="bi bi-calendar-event"></i><span class="stage-detail-label">Date</span><strong>${escapeHtml(formatDate(stDate) || 'TBA')}</strong></div>
                         <div class="stage-detail"><i class="bi bi-geo-alt"></i><span class="stage-detail-label">Venue</span><strong>${escapeHtml(stVenue || 'TBA')}</strong></div>
-                        <div class="stage-detail"><i class="bi bi-cash-coin"></i><span class="stage-detail-label">Fee</span><strong>${Number(st.fee_amount || 0) > 0 ? `GHS ${escapeHtml(st.fee_amount)}` : 'Free'}</strong></div>
                       </div>
-                      ${st.rules ? `<div class="small text-muted-sb mt-2 pt-2 border-top">${escapeHtml(st.rules)}</div>` : ''}
+                      ${st.rules ? `<div class="small text-muted-sb mt-auto pt-2 border-top">${escapeHtml(st.rules)}</div>` : ''}
                     </div>
                   </div>`;
             }).join('')}
@@ -177,26 +298,93 @@ function renderActiveCompetitionBox(comp) {
           </div>` : ''}
       </div>`;
 
-    if (hasFlyer && window.bootstrap?.Modal) {
-        const modal = new bootstrap.Modal(document.getElementById('compFlyerModal'));
-        const openModal = () => {
-            document.getElementById('compFlyerTitle').textContent = comp.name;
-            document.getElementById('compFlyerModalImg').src = comp.flyer_url;
-            modal.show();
-        };
-        document.getElementById('compFlyerPreview')?.addEventListener('click', openModal);
-        document.getElementById('compFlyerZoomBtn')?.addEventListener('click', openModal);
+    if (hasFlyer) {
+        const open = () => openFlyerModal(comp.name, flyerUrl);
+        document.getElementById('compFlyerPreview')?.addEventListener('click', open);
+        document.getElementById('compFlyerZoomBtn')?.addEventListener('click', open);
     }
 }
 
+function configureBetweenSeasonsCallout() {
+    const site = getSiteConfig();
+    const noteEl = document.getElementById('betweenSeasonsAwardsNote');
+    const actionsEl = document.getElementById('betweenSeasonsActions');
+    if (noteEl && site.awardsSummary) {
+        noteEl.textContent = `Next season details will be announced soon. ${site.awardsSummary}`;
+    }
+    if (actionsEl && site.paymentWhatsApp) {
+        const waUrl = whatsappHref(site.paymentWhatsApp, `Hello ${site.brandName || 'Junior Genius'}, I would like information about upcoming competition editions or school participation.`);
+        actionsEl.innerHTML = `
+          <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            <i class="bi bi-whatsapp me-1"></i> WhatsApp Desk
+          </a>
+          <a href="contact.html" class="btn btn-honey">
+            <i class="bi bi-envelope me-1"></i> Contact Us
+          </a>`;
+    }
+    document.getElementById('betweenSeasonsCallout')?.classList.remove('d-none');
+}
+
+function renderPastEditions(past) {
+    if (!past.length) return;
+    const sec = document.getElementById('pastEditionsSection');
+    const grid = document.getElementById('pastEditionsGrid');
+    if (!sec || !grid) return;
+
+    grid.innerHTML = past.map((p, idx) => {
+        const poster = safeHttpUrl(p.flyer_url);
+        return `
+          <div class="col-md-6 col-lg-4">
+            <article class="past-comp-card">
+              ${poster ? `
+                <button type="button" class="past-comp-poster" data-past-poster="${escapeHtml(poster)}" data-past-title="${escapeHtml(p.name)}" aria-label="View poster for ${escapeHtml(p.name)}">
+                  <img src="${escapeHtml(poster)}" alt="${escapeHtml(p.name)} poster" loading="lazy"
+                    onerror="this.closest('.past-comp-poster')?.remove()">
+                </button>` : ''}
+              <div class="small text-purple fw-bold mb-1">
+                ${p.event_date ? escapeHtml(formatDate(p.event_date)) : 'Completed Edition'}
+              </div>
+              <h6 class="mb-1">${escapeHtml(p.name)}</h6>
+              <div class="small text-muted-sb mb-2">${escapeHtml(formatEligibilitySummary(p))}</div>
+              ${p.venue ? `<div class="small text-muted-sb"><i class="bi bi-geo-alt me-1 text-purple"></i>${escapeHtml(p.venue)}</div>` : ''}
+              ${p.description ? `<p class="small text-muted-sb mt-2 mb-0">${escapeHtml(p.description)}</p>` : ''}
+            </article>
+          </div>`;
+    }).join('');
+
+    sec.classList.remove('d-none');
+    grid.querySelectorAll('button[data-past-poster]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            openFlyerModal(btn.dataset.pastTitle, btn.dataset.pastPoster);
+        });
+    });
+}
+
 (async function init() {
-    const [{ data: comp }, winners, past] = await Promise.all([
+    const modalEl = document.getElementById('compFlyerModal');
+    if (modalEl && window.bootstrap?.Modal) {
+        flyerModalInstance = new bootstrap.Modal(modalEl);
+    }
+
+    const [, compRes, winners, past] = await Promise.all([
+        fetchSiteProfile().catch(() => null),
         fetchActiveCompetition(),
         fetchPublishedWinners({ limit: 3 }),
         fetchPastCompetitions(9),
     ]);
 
-    renderActiveCompetitionBox(comp);
+    const comp = compRes?.data || null;
+    const compErr = compRes?.error || null;
+
+    if (compErr) {
+        updateBannerAction(null, { open: false }, null);
+        renderEmptyCompetitionState(compErr.message);
+    } else if (comp) {
+        renderActiveCompetitionBox(comp);
+    } else {
+        updateBannerAction(null, { open: false }, null);
+        renderEmptyCompetitionState();
+    }
 
     if (winners.length) {
         const sec = document.getElementById('compWinnersSection');
@@ -207,23 +395,9 @@ function renderActiveCompetitionBox(comp) {
         }
     }
 
-    if (past.length) {
-        const sec = document.getElementById('pastEditionsSection');
-        const grid = document.getElementById('pastEditionsGrid');
-        if (sec && grid) {
-            grid.innerHTML = past.map(p => `
-              <div class="col-md-6 col-lg-4">
-                <div class="past-comp-card">
-                  <div class="small text-purple fw-bold mb-1">
-                    ${p.event_date ? escapeHtml(formatDate(p.event_date)) : 'Completed Edition'}
-                  </div>
-                  <h6 class="mb-1">${escapeHtml(p.name)}</h6>
-                  <div class="small text-muted-sb mb-2">${escapeHtml(formatEligibilitySummary(p))}</div>
-                  ${p.venue ? `<div class="small text-muted-sb"><i class="bi bi-geo-alt me-1 text-purple"></i>${escapeHtml(p.venue)}</div>` : ''}
-                  ${p.description ? `<p class="small text-muted-sb mt-2 mb-0">${escapeHtml(p.description)}</p>` : ''}
-                </div>
-              </div>`).join('');
-            sec.classList.remove('d-none');
-        }
+    renderPastEditions(past);
+
+    if (!comp && !past.length) {
+        configureBetweenSeasonsCallout();
     }
 })();
