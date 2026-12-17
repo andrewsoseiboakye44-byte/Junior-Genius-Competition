@@ -172,6 +172,60 @@ function applyHomeProfile() {
   setupFaqSupport();
 }
 
+async function loadHeroRollingMedia() {
+  const container = document.getElementById('heroBgRoll');
+  if (!container || typeof fetchPublishedGallery !== 'function') return;
+
+  try {
+    const [galleryRows, winnerRows, pastComps] = await Promise.all([
+      fetchPublishedGallery({ limit: 16 }),
+      fetchPublishedWinners({ limit: 12 }),
+      fetchPastCompetitions(8),
+    ]);
+
+    const seen = new Set();
+    const items = [];
+    const pushItem = (url, alt) => {
+      const clean = safeHttpUrl(url);
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      items.push({ url: clean, alt: String(alt || 'Junior Genius Competition highlight').trim() });
+    };
+
+    galleryRows.forEach(g => pushItem(g.image_url, g.title));
+    winnerRows.forEach(w => pushItem(w.photo_url, w.winner_name));
+    pastComps.forEach(c => pushItem(c.flyer_url, c.name));
+
+    if (!items.length) return;
+
+    const buildRow = (sourceItems, reverse = false) => {
+      const minCards = 6;
+      const expanded = [];
+      while (expanded.length < minCards) {
+        expanded.push(...sourceItems);
+      }
+      const doubled = [...expanded, ...expanded];
+      return `
+        <div class="hero-roll-track ${reverse ? 'is-reverse' : 'is-forward'}">
+          ${doubled.map(item => `
+            <div class="hero-roll-tile">
+              <img src="${escapeHtml(item.url)}" alt="" decoding="async"
+                onerror="this.closest('.hero-roll-tile')?.remove()">
+            </div>
+          `).join('')}
+        </div>`;
+    };
+
+    const rowOne = items;
+    const rowTwo = items.length > 2 ? [...items.slice(Math.floor(items.length / 2)), ...items.slice(0, Math.floor(items.length / 2))] : [...items].reverse();
+
+    container.innerHTML = buildRow(rowOne, false) + buildRow(rowTwo, true);
+    requestAnimationFrame(() => container.classList.add('is-active'));
+  } catch {
+    // Keep clean gradient hero fallback when no media is loaded
+  }
+}
+
 async function loadHomeWinners() {
   let rows = await fetchPublishedWinners({ featuredOnly: true, limit: 3 });
   if (!rows.length) rows = await fetchPublishedWinners({ limit: 3 });
@@ -184,6 +238,7 @@ async function loadHomeWinners() {
 
 (async function init() {
   applyHomeProfile();
+  loadHeroRollingMedia().catch(() => { });
   loadHomeWinners().catch(() => { });
   if (!sb) {
     document.getElementById('statusBadge').innerHTML =

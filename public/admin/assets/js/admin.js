@@ -330,10 +330,216 @@ function showSchemaUpgradeNotice(detail = '') {
       <div class="fw-bold mb-1"><i class="bi bi-database-exclamation me-1"></i>Database Upgrade Required</div>
       <div class="small">
         Some database tables or columns (such as stages, grade links, or SMS RPCs) are not created in Supabase yet.
-        Open <strong>Supabase Dashboard → SQL Editor</strong> and run <code>supabase/UPGRADE_DATABASE.sql</code> (or migrations <code>002</code> &amp; <code>003</code>) once, then refresh.
+        Open <strong>Supabase Dashboard → SQL Editor</strong> and run <code>supabase/UPGRADE_DATABASE.sql</code> once, then refresh.
         ${detail ? `<div class="mt-1 text-muted-sb"><code>${escapeHtml(detail)}</code></div>` : ''}
       </div>`;
     const header = host.querySelector('.dash-hero, .sb-page-banner, .admin-page-header, .admin-hero-banner');
     if (header) header.insertAdjacentElement('afterend', div);
     else host.prepend(div);
+}
+
+/* ===== Client-Side Image Optimization (Resize + Low-Size WebP/JPEG Conversion) ===== */
+function formatFileSize(bytes) {
+    const n = Number(bytes || 0);
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function _loadImageSource(file) {
+    return new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            URL.revokeObjectURL(objUrl);
+            resolve({ source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, cleanup: () => {} });
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error('Could not decode image file. Please try another PNG, JPG, or WebP file.'));
+        };
+        img.src = objUrl;
+    });
+}
+
+function _canvasToBlob(canvas, mime, quality) {
+    return new Promise((resolve) => {
+        try {
+            canvas.toBlob((blob) => resolve(blob || null), mime, quality);
+        } catch {
+            resolve(null);
+        }
+    });
+}
+
+function _extFromMime(mime, fallbackName = 'image.webp') {
+    if (mime === 'image/webp') return 'webp';
+    if (mime === 'image/jpeg') return 'jpg';
+    if (mime === 'image/png') return 'png';
+    if (mime === 'image/gif') return 'gif';
+    const m = String(fallbackName).match(/\.([a-zA-Z0-9]+)$/);
+    return m ? m[1].toLowerCase() : 'webp';
+}
+
+async function optimizeImageForUpload(file, opts = {}) {
+    if (!file || !String(file.type || '').startsWith('image/')) {
+        throw new Error('Please select a valid image file.');
+    }
+
+    const originalSize = Number(file.size || 0);
+    const maxWidth = Number(opts.maxWidth || 1400);
+    const maxHeight = Number(opts.maxHeight || 1400);
+    const targetMaxBytes = Number(opts.targetMaxBytes || 280 * 1024);
+    const hardMaxBytes = Number(opts.hardMaxBytes || 4.5 * 1024 * 1024);
+
+    // Keep animated/compact GIFs untouched when already lightweight
+    if (file.type === 'image/gif' && originalSize <= Math.max(targetMaxBytes * 2, 700 * 1024)) {
+        return {
+            file,
+            ext: 'gif',
+            mime: 'image/gif',
+            originalSize,
+            finalSize: originalSize,
+            converted: false,
+        };
+    }
+
+    let decoded;
+    if (typeof createImageBitmap === 'function') {
+        try {
+            const bitmap = await createImageBitmap(file);
+            decoded = {
+                source: bitmap,
+                width: bitmap.width,
+                height: bitmap.height,
+                cleanup: () => { try { bitmap.close(); } catch {} },
+            };
+        } catch {
+            decoded = await _loadImageSource(file);
+        }
+    } else {
+        decoded = await _loadImageSource(file);
+    }
+
+    try {
+        const srcW = Math.max(1, decoded.width);
+        const srcH = Math.max(1, decoded.height);
+        const baseScale = Math.min(1, maxWidth / srcW, maxHeight / srcH);
+        let targetW = Math.max(1, Math.round(srcW * baseScale));
+        let targetH = Math.max(1, Math.round(srcH * baseScale));
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            return {
+                file,
+                ext: _extFromMime(file.type, file.name),
+                mime: file.type,
+                originalSize,
+                finalSize: originalSize,
+                converted: false,
+            };
+        }
+
+        const drawFrame = (w, h, fillBg = false) => {
+            canvas.width = w;
+            canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+            if (fillBg) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+            }
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(decoded.source, 0, 0, w, h);
+        };
+
+        // Detect WebP encoding support cleanly (some older browsers fall back to PNG)
+        drawFrame(targetW, targetH, false);
+        let probeBlob = await _canvasToBlob(canvas, 'image/webp', 0.82);
+        const supportsWebp = Boolean(probeBlob && probeBlob.type === 'image/webp');
+        const outputMime = supportsWebp ? 'image/webp' : 'image/jpeg';
+
+        if (!supportsWebp) {
+            drawFrame(targetW, targetH, true);
+            probeBlob = await _canvasToBlob(canvas, 'image/jpeg', 0.82);
+        }
+
+        let bestBlob = probeBlob;
+        const qualities = opts.qualities || [0.82, 0.72, 0.62, 0.52];
+
+        for (let i = 0; i < qualities.length; i++) {
+            const q = qualities[i];
+            if (bestBlob && bestBlob.size <= targetMaxBytes) break;
+            const candidate = (i === 0 && bestBlob) ? bestBlob : await _canvasToBlob(canvas, outputMime, q);
+            if (candidate && (!bestBlob || candidate.size < bestBlob.size)) {
+                bestBlob = candidate;
+            }
+        }
+
+        // If still larger than targetMaxBytes, step down dimensions gently and re-encode
+        let shrinkPass = 0;
+        while (bestBlob && bestBlob.size > targetMaxBytes && shrinkPass < 2 && targetW > 640 && targetH > 480) {
+            shrinkPass++;
+            targetW = Math.max(480, Math.round(targetW * 0.78));
+            targetH = Math.max(360, Math.round(targetH * 0.78));
+            drawFrame(targetW, targetH, !supportsWebp);
+            const candidate = await _canvasToBlob(canvas, outputMime, 0.68);
+            if (candidate && candidate.size < bestBlob.size) {
+                bestBlob = candidate;
+            }
+        }
+
+        if (!bestBlob) {
+            if (originalSize > hardMaxBytes) {
+                throw new Error('Could not compress this image below the 5 MB limit.');
+            }
+            return {
+                file,
+                ext: _extFromMime(file.type, file.name),
+                mime: file.type,
+                originalSize,
+                finalSize: originalSize,
+                converted: false,
+            };
+        }
+
+        // Keep original only if it is already well under target AND smaller than re-encoded output
+        const resized = baseScale < 1 || shrinkPass > 0;
+        if (!resized && originalSize <= targetMaxBytes && bestBlob.size >= originalSize) {
+            const origExt = _extFromMime(file.type, file.name);
+            return {
+                file,
+                ext: origExt,
+                mime: file.type,
+                originalSize,
+                finalSize: originalSize,
+                converted: false,
+            };
+        }
+
+        if (bestBlob.size > hardMaxBytes) {
+            throw new Error(`Compressed image is still ${formatFileSize(bestBlob.size)}. Please choose a smaller image.`);
+        }
+
+        const ext = _extFromMime(bestBlob.type || outputMime, file.name);
+        const baseName = String(file.name || 'image').replace(/\.[^.]+$/, '') || 'image';
+        const optimizedFile = new File([bestBlob], `${baseName}.${ext}`, {
+            type: bestBlob.type || outputMime,
+            lastModified: Date.now(),
+        });
+
+        return {
+            file: optimizedFile,
+            ext,
+            mime: optimizedFile.type,
+            originalSize,
+            finalSize: optimizedFile.size,
+            width: targetW,
+            height: targetH,
+            converted: true,
+        };
+    } finally {
+        decoded.cleanup();
+    }
 }

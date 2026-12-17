@@ -29,6 +29,8 @@
 
         <!-- ===== HERO ===== -->
         <section class="sb-hero">
+            <div class="hero-bg-roll" id="heroBgRoll" aria-hidden="true"></div>
+            <div class="hero-bg-scrim" aria-hidden="true"></div>
             <div class="container position-relative" style="z-index: 2">
                 <div class="row align-items-center g-4 g-xl-5">
                     <div class="col-lg-7 hero-copy-col">
@@ -88,10 +90,24 @@
         </section>
 
         <!-- ===== STAGES & COMPETITION RULES ===== -->
-        <section class="container my-4 my-lg-5 d-none" id="stagesRulesSection"></section>
+        <section class="container home-section-tight d-none" id="stagesRulesSection"></section>
+
+        <!-- ===== FEATURED CHAMPIONS (shown when published winners exist) ===== -->
+        <section class="container home-section-tight d-none" id="homeWinnersSection">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                <div>
+                    <span class="section-eyebrow">Hall of Fame</span>
+                    <h2 class="mb-0">Meet Our Champions</h2>
+                </div>
+                <a href="gallery.html" class="btn btn-outline-navy btn-sm">
+                    View Winners &amp; Gallery <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="row g-4" id="homeWinnersGrid"></div>
+        </section>
 
         <!-- ===== HOW IT WORKS ===== -->
-        <section class="container my-4 my-lg-5 py-2">
+        <section class="container home-section">
             <div class="text-center mb-4">
                 <span class="section-eyebrow">Simple Registration</span>
                 <h2>How It Works</h2>
@@ -100,9 +116,11 @@
             <div class="row g-4">
                 <div class="col-md-4">
                     <div class="sb-card feature-card h-100">
-                        <div class="feature-icon icon-sky"><i class="bi bi-shield-check"></i></div>
-                        <div class="step-tag">Step 01</div>
-                        <h5>Check Eligibility</h5>
+                        <div class="feature-card-top">
+                            <div class="feature-icon icon-sky m-0"><i class="bi bi-shield-check"></i></div>
+                            <div class="step-tag m-0">Step 01</div>
+                        </div>
+                        <h5 class="mt-3">Check Eligibility</h5>
                         <p class="text-muted-sb mb-0" id="howStep1Text">
                             Confirm your child's eligibility criteria — we instantly verify they qualify before
                             showing the form.
@@ -111,9 +129,11 @@
                 </div>
                 <div class="col-md-4">
                     <div class="sb-card feature-card h-100">
-                        <div class="feature-icon icon-pink"><i class="bi bi-pencil-square"></i></div>
-                        <div class="step-tag">Step 02</div>
-                        <h5>Complete Details</h5>
+                        <div class="feature-card-top">
+                            <div class="feature-icon icon-pink m-0"><i class="bi bi-pencil-square"></i></div>
+                            <div class="step-tag m-0">Step 02</div>
+                        </div>
+                        <h5 class="mt-3">Complete Details</h5>
                         <p class="text-muted-sb mb-0">
                             Provide contestant and guardian details. Each child gets their own unique registration
                             number and registration form.
@@ -122,9 +142,11 @@
                 </div>
                 <div class="col-md-4">
                     <div class="sb-card feature-card h-100">
-                        <div class="feature-icon icon-honey"><i class="bi bi-file-earmark-arrow-down"></i></div>
-                        <div class="step-tag">Step 03</div>
-                        <h5>Pay &amp; Get Approved</h5>
+                        <div class="feature-card-top">
+                            <div class="feature-icon icon-honey m-0"><i class="bi bi-file-earmark-arrow-down"></i></div>
+                            <div class="step-tag m-0">Step 03</div>
+                        </div>
+                        <h5 class="mt-3">Pay &amp; Get Approved</h5>
                         <p class="text-muted-sb mb-0">
                             Pay via Mobile Money and send your payment screenshot on WhatsApp. Once approved, download
                             and print your official registration form.
@@ -134,8 +156,75 @@
             </div>
         </section>
 
+        <!-- ===== ABOUT & EXPLORE THE ORGANIZATION ===== -->
+        <section class="container home-section-tight" id="orgOverviewSection">
+            <div class="sb-card sb-card-lg sb-card-accent">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-6">
+                        <span class="section-eyebrow">About the Organization</span>
+                        <h2 class="mb-2" id="homeAboutHeadline">Nurturing Confident Young Scholars Across Ghana</h2>
+                        <p class="text-muted-sb mb-4" id="homeMissionText">
+                            To inspire excellence in spelling, comprehension, and public expression through fair, welcoming, stage-structured academic competitions for students across Ghana.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="about.html" class="btn btn-navy">
+                                <i class="bi bi-info-circle me-1"></i> About Our Organization
+                            </a>
+                            <a href="contact.html" class="btn btn-outline-navy">
+                                <i class="bi bi-chat-dots me-1"></i> School &amp; Partner Inquiries
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <a href="competitions.html" class="org-card org-link-card p-3">
+                                    <div class="org-link-top">
+                                        <span class="org-icon-box org-icon-purple m-0"><i class="bi bi-layers-fill"></i></span>
+                                        <i class="bi bi-arrow-up-right org-link-arrow"></i>
+                                    </div>
+                                    <h6 class="mt-3 mb-1">Competitions &amp; Rules</h6>
+                                    <p class="small text-muted-sb mb-0">Explore active editions, stages &amp; archive.</p>
+                                </a>
+                            </div>
+                            <div class="col-sm-6">
+                                <a href="gallery.html" class="org-card org-link-card p-3">
+                                    <div class="org-link-top">
+                                        <span class="org-icon-box org-icon-honey m-0"><i class="bi bi-trophy-fill"></i></span>
+                                        <i class="bi bi-arrow-up-right org-link-arrow"></i>
+                                    </div>
+                                    <h6 class="mt-3 mb-1">Winners &amp; Gallery</h6>
+                                    <p class="small text-muted-sb mb-0">Celebrate champions &amp; event highlights.</p>
+                                </a>
+                            </div>
+                            <div class="col-sm-6">
+                                <a href="lookup.html" class="org-card org-link-card p-3">
+                                    <div class="org-link-top">
+                                        <span class="org-icon-box org-icon-sky m-0"><i class="bi bi-search"></i></span>
+                                        <i class="bi bi-arrow-up-right org-link-arrow"></i>
+                                    </div>
+                                    <h6 class="mt-3 mb-1">Track Registration</h6>
+                                    <p class="small text-muted-sb mb-0">Check status &amp; download PDF slips.</p>
+                                </a>
+                            </div>
+                            <div class="col-sm-6">
+                                <a href="contact.html" class="org-card org-link-card p-3">
+                                    <div class="org-link-top">
+                                        <span class="org-icon-box org-icon-emerald m-0"><i class="bi bi-headset"></i></span>
+                                        <i class="bi bi-arrow-up-right org-link-arrow"></i>
+                                    </div>
+                                    <h6 class="mt-3 mb-1">Support &amp; Schools</h6>
+                                    <p class="small text-muted-sb mb-0">WhatsApp &amp; Email organizing desk.</p>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ===== QUICK LOOKUP CALLOUT ===== -->
-        <section class="container mb-4 mb-lg-5">
+        <section class="container home-section-tight">
             <div class="lookup-callout">
                 <div class="row align-items-center g-3">
                     <div class="col-lg-8">
@@ -155,85 +244,8 @@
             </div>
         </section>
 
-        <!-- ===== ABOUT & EXPLORE THE ORGANIZATION ===== -->
-        <section class="container my-4 my-lg-5" id="orgOverviewSection">
-            <div class="sb-card sb-card-lg sb-card-accent">
-                <div class="row g-4 align-items-center">
-                    <div class="col-lg-6">
-                        <span class="section-eyebrow">About the Organization</span>
-                        <h2 class="mb-2" id="homeAboutHeadline">Nurturing Confident Young Scholars Across Ghana</h2>
-                        <p class="text-muted-sb mb-3" id="homeMissionText">
-                            To inspire excellence in spelling, comprehension, and public expression through fair, welcoming, stage-structured academic competitions for students across Ghana.
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a href="about.html" class="btn btn-navy">
-                                <i class="bi bi-info-circle me-1"></i> About Our Organization
-                            </a>
-                            <a href="contact.html" class="btn btn-outline-navy">
-                                <i class="bi bi-chat-dots me-1"></i> School &amp; Partner Inquiries
-                            </a>
-                        </div>
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="row g-3">
-                            <div class="col-sm-6">
-                                <a href="competitions.html" class="text-decoration-none d-block h-100">
-                                    <div class="org-card p-3">
-                                        <span class="org-icon-box org-icon-purple mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-layers-fill"></i></span>
-                                        <h6 class="mb-1">Competitions &amp; Rules</h6>
-                                        <p class="small text-muted-sb mb-0">Explore active editions, multi-stage rules &amp; archive.</p>
-                                    </div>
-                                </a>
-                            </div>
-                            <div class="col-sm-6">
-                                <a href="gallery.html" class="text-decoration-none d-block h-100">
-                                    <div class="org-card p-3">
-                                        <span class="org-icon-box org-icon-honey mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-trophy-fill"></i></span>
-                                        <h6 class="mb-1">Winners &amp; Gallery</h6>
-                                        <p class="small text-muted-sb mb-0">Celebrate champions, awards &amp; event moments.</p>
-                                    </div>
-                                </a>
-                            </div>
-                            <div class="col-sm-6">
-                                <a href="lookup.html" class="text-decoration-none d-block h-100">
-                                    <div class="org-card p-3">
-                                        <span class="org-icon-box org-icon-sky mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-search"></i></span>
-                                        <h6 class="mb-1">Track Registration</h6>
-                                        <p class="small text-muted-sb mb-0">Follow stages, verify payment &amp; get PDF forms.</p>
-                                    </div>
-                                </a>
-                            </div>
-                            <div class="col-sm-6">
-                                <a href="contact.html" class="text-decoration-none d-block h-100">
-                                    <div class="org-card p-3">
-                                        <span class="org-icon-box org-icon-emerald mb-2" style="width:40px;height:40px;font-size:1.1rem;"><i class="bi bi-headset"></i></span>
-                                        <h6 class="mb-1">Support &amp; Schools</h6>
-                                        <p class="small text-muted-sb mb-0">Direct WhatsApp &amp; Email desk for guardians &amp; schools.</p>
-                                    </div>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===== FEATURED CHAMPIONS (shown when published winners exist) ===== -->
-        <section class="container my-4 my-lg-5 d-none" id="homeWinnersSection">
-            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
-                <div>
-                    <span class="section-eyebrow">Hall of Fame</span>
-                    <h2 class="mb-0">Meet Our Champions</h2>
-                </div>
-                <a href="gallery.html" class="btn btn-outline-navy btn-sm">
-                    View Winners &amp; Gallery <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-            <div class="row g-4" id="homeWinnersGrid"></div>
-        </section>
-
         <!-- ===== FAQ ===== -->
-        <section class="container my-4 my-lg-5 pb-4" id="faqSection">
+        <section class="container home-section pb-5" id="faqSection">
             <div class="faq-shell">
                 <div class="faq-intro text-center text-lg-start">
                     <span class="section-eyebrow">Helpful Answers</span>

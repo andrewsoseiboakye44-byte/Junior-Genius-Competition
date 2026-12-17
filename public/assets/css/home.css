@@ -20,11 +20,152 @@
     content: '';
     position: absolute;
     inset: 0;
+    z-index: 1;
     background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
     background-size: 24px 24px;
     -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 100%);
     mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 100%);
     pointer-events: none;
+}
+
+/* ===== Animated Past Competition Photo Backdrop ===== */
+.hero-bg-roll {
+    position: absolute;
+    inset: -14px 0;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.7s ease;
+    transform: rotate(-2deg) scale(1.06);
+}
+
+.hero-bg-roll.is-active {
+    opacity: 0.36;
+}
+
+.hero-bg-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 86% 18%, rgba(245, 158, 11, 0.18), transparent 46%),
+        linear-gradient(105deg, rgba(22, 10, 44, 0.92) 0%, rgba(43, 18, 86, 0.8) 54%, rgba(27, 14, 54, 0.88) 100%);
+}
+
+.hero-roll-track {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: max-content;
+    will-change: transform;
+}
+
+.hero-roll-track.is-forward {
+    animation: heroRollLeft 52s linear infinite;
+}
+
+.hero-roll-track.is-reverse {
+    animation: heroRollRight 60s linear infinite;
+}
+
+.hero-roll-tile {
+    width: 240px;
+    height: 150px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 26px rgba(10, 4, 24, 0.28);
+    flex: 0 0 auto;
+}
+
+.hero-roll-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: saturate(0.92);
+}
+
+@keyframes heroRollLeft {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@keyframes heroRollRight {
+    0% {
+        transform: translate3d(-50%, 0, 0);
+    }
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-roll-track.is-forward,
+    .hero-roll-track.is-reverse {
+        animation: none;
+    }
+}
+
+/* ===== Homepage Section Rhythm & Cards ===== */
+.home-section {
+    padding: 2.35rem 0;
+}
+
+.home-section-tight {
+    padding: 1.5rem 0;
+}
+
+.feature-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.org-link-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: var(--sb-ink);
+}
+
+.org-link-card:hover h6 {
+    color: var(--sb-purple);
+}
+
+.org-link-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.org-link-top .org-icon-box {
+    width: 40px;
+    height: 40px;
+    font-size: 1.08rem;
+}
+
+.org-link-arrow {
+    color: var(--sb-gray);
+    font-size: 0.9rem;
+    transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.org-link-card:hover .org-link-arrow {
+    color: var(--sb-purple);
+    transform: translate(2px, -2px);
 }
 
 .sb-hero h1 {
@@ -630,6 +771,20 @@
 
     .hero-feature-item {
         padding: 0.55rem 0.72rem;
+    }
+
+    .hero-roll-tile {
+        width: 170px;
+        height: 110px;
+        border-radius: 12px;
+    }
+
+    .home-section {
+        padding: 1.65rem 0;
+    }
+
+    .home-section-tight {
+        padding: 1.1rem 0;
     }
 }
 

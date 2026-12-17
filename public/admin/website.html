@@ -294,7 +294,7 @@
 
                             <!-- Photo Upload -->
                             <div class="col-12">
-                                <label class="form-label" for="winPhotoFile">Winner Photo (optional, max 5 MB)</label>
+                                <label class="form-label" for="winPhotoFile">Winner Photo (optional)</label>
                                 <input type="file" id="winPhotoFile" class="form-control mb-2"
                                     accept="image/png,image/jpeg,image/webp,image/gif">
                                 <div class="input-group input-group-sm">
@@ -302,6 +302,7 @@
                                     <input type="url" id="winPhotoUrl" class="form-control" placeholder="https://... (auto-filled on upload)">
                                     <button type="button" class="btn btn-outline-secondary" id="clearWinPhotoBtn">Clear</button>
                                 </div>
+                                <div class="small text-muted-sb mt-1">Auto-resized &amp; converted to lightweight WebP on save (max 15 MB source).</div>
                                 <div id="winPhotoPreviewWrap" class="mt-2 d-none">
                                     <img id="winPhotoPreviewImg" src="" alt="Winner preview" class="rounded border" style="max-height:140px;object-fit:cover;">
                                 </div>
@@ -383,7 +384,7 @@
                             </div>
                         </div>
                         <div class="mb-2">
-                            <label class="form-label" for="galPhotoFile">Photo * (max 5 MB)</label>
+                            <label class="form-label" for="galPhotoFile">Photo *</label>
                             <input type="file" id="galPhotoFile" class="form-control mb-2"
                                 accept="image/png,image/jpeg,image/webp,image/gif">
                             <div class="input-group input-group-sm">
@@ -391,6 +392,7 @@
                                 <input type="url" id="galPhotoUrl" class="form-control" placeholder="https://... (auto-filled on upload)">
                                 <button type="button" class="btn btn-outline-secondary" id="clearGalPhotoBtn">Clear</button>
                             </div>
+                            <div class="small text-muted-sb mt-1">Auto-resized &amp; converted to lightweight WebP on save (max 15 MB source).</div>
                             <div id="galPhotoPreviewWrap" class="mt-2 d-none">
                                 <img id="galPhotoPreviewImg" src="" alt="Gallery preview" class="rounded border" style="max-height:150px;object-fit:cover;">
                             </div>
@@ -484,9 +486,9 @@
                     errEl.classList.remove('d-none');
                     return;
                 }
-                if (file.size > 5 * 1024 * 1024) {
+                if (file.size > 15 * 1024 * 1024) {
                     fileEl.value = '';
-                    errEl.textContent = 'Image must be 5 MB or smaller.';
+                    errEl.textContent = 'Source image must be 15 MB or smaller.';
                     errEl.classList.remove('d-none');
                     return;
                 }
@@ -511,15 +513,17 @@
         }
 
         async function uploadToSiteMedia(file, folder) {
-            const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
-            const ext = extMatch ? extMatch[1].toLowerCase() : 'png';
-            const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            const presets = folder === 'winners'
+                ? { maxWidth: 960, maxHeight: 960, targetMaxBytes: 220 * 1024 }
+                : { maxWidth: 1600, maxHeight: 1200, targetMaxBytes: 320 * 1024 };
+            const opt = await optimizeImageForUpload(file, presets);
+            const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${opt.ext}`;
             const { error } = await sb.storage
                 .from(SITE_MEDIA_BUCKET)
-                .upload(path, file, { cacheControl: '3600', upsert: false });
+                .upload(path, opt.file, { cacheControl: '31536000', upsert: false, contentType: opt.mime });
             if (error) throw new Error(`Image upload failed: ${error.message}`);
             const { data } = sb.storage.from(SITE_MEDIA_BUCKET).getPublicUrl(path);
-            return data.publicUrl;
+            return { url: data.publicUrl, optimization: opt };
         }
 
         async function removeOldSiteMedia(url) {
@@ -881,10 +885,15 @@
                 return;
             }
 
-            setBtnLoading(btn, true, 'Saving…');
+            setBtnLoading(btn, true, 'Optimizing & saving…');
             try {
+                let sizeNote = '';
                 if (photoFile) {
-                    photoUrl = await uploadToSiteMedia(photoFile, 'winners');
+                    const up = await uploadToSiteMedia(photoFile, 'winners');
+                    photoUrl = up.url;
+                    if (up.optimization?.converted) {
+                        sizeNote = ` (${formatFileSize(up.optimization.originalSize)} → ${formatFileSize(up.optimization.finalSize)})`;
+                    }
                 }
                 const payload = {
                     competition_id: document.getElementById('winCompSelect').value || null,
@@ -916,7 +925,7 @@
                 }
 
                 winnerModal.hide();
-                showToast(id ? 'Winner updated' : 'Winner published', 'success');
+                showToast((id ? 'Winner updated' : 'Winner published') + sizeNote, 'success');
                 await loadAllCmsData();
             } catch (err) {
                 errEl.textContent = err.message;
@@ -949,10 +958,15 @@
                 return;
             }
 
-            setBtnLoading(btn, true, 'Saving…');
+            setBtnLoading(btn, true, 'Optimizing & saving…');
             try {
+                let sizeNote = '';
                 if (photoFile) {
-                    imageUrl = await uploadToSiteMedia(photoFile, 'gallery');
+                    const up = await uploadToSiteMedia(photoFile, 'gallery');
+                    imageUrl = up.url;
+                    if (up.optimization?.converted) {
+                        sizeNote = ` (${formatFileSize(up.optimization.originalSize)} → ${formatFileSize(up.optimization.finalSize)})`;
+                    }
                 }
                 const payload = {
                     title,
@@ -978,7 +992,7 @@
                 }
 
                 galleryModal.hide();
-                showToast(id ? 'Gallery photo updated' : 'Gallery photo added', 'success');
+                showToast((id ? 'Gallery photo updated' : 'Gallery photo added') + sizeNote, 'success');
                 await loadAllCmsData();
             } catch (err) {
                 errEl.textContent = err.message;
